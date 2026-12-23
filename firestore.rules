@@ -7,7 +7,8 @@ service cloud.firestore {
 
       allow create: if request.resource.data.keys().hasOnly(['name', 'score', 'createdAt'])
         && request.resource.data.name is string
-        && request.resource.data.name in ['パパ', 'ママ', 'むすめ']
+        && request.resource.data.name.size() > 0
+        && request.resource.data.name.size() <= 8
         && request.resource.data.score is int
         && request.resource.data.score >= 0
         && request.resource.data.score <= 100000
@@ -21,7 +22,8 @@ service cloud.firestore {
 
       allow create: if request.resource.data.keys().hasOnly(['name', 'score', 'createdAt'])
         && request.resource.data.name is string
-        && request.resource.data.name in ['パパ', 'ママ', 'むすめ']
+        && request.resource.data.name.size() > 0
+        && request.resource.data.name.size() <= 8
         && request.resource.data.score is int
         && request.resource.data.score >= 0
         && request.resource.data.score <= 100000

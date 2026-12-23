@@ -63,6 +63,7 @@ body{margin:0;background:var(--sky-bot);overscroll-behavior:none;}
   box-shadow:0 3px 0 rgba(181,120,160,.15);
 }
 .pill .num{font-variant-numeric:tabular-nums;}
+.topbar-left{display:flex;align-items:center;gap:8px;}
 .topbar-right{display:flex;align-items:center;gap:8px;}
 .pill-icon{padding:8px 12px;font-size:clamp(17px,4.6vw,20px);}
 
@@ -282,7 +283,10 @@ body{margin:0;background:var(--sky-bot);overscroll-behavior:none;}
 
 <div id="app">
   <div class="topbar">
-    <button class="pill" id="pointsPill" type="button">⭐<span class="num" id="pointsCount">0</span></button>
+    <div class="topbar-left">
+      <button class="pill" id="pointsPill" type="button">⭐<span class="num" id="pointsCount">0</span></button>
+      <button class="pill" id="namePill" type="button">👤 とうろく</button>
+    </div>
     <div class="topbar-right">
       <button class="pill pill-icon" id="openWardrobe" type="button" aria-label="きがえ">👗</button>
       <button class="pill" id="rankPill" type="button">🏆 ランキング</button>
@@ -342,14 +346,6 @@ body{margin:0;background:var(--sky-bot);overscroll-behavior:none;}
       <h2>🏆 ランキング</h2>
 
       <div id="rankSelectView">
-        <div id="playerNamePicker" style="margin-bottom:12px;">
-          <div style="font-size:11px;color:var(--ink-soft);font-weight:700;margin-bottom:6px;">だれが あそんでる?</div>
-          <div style="display:flex;gap:6px;justify-content:center;">
-            <button class="tab-btn" data-player="パパ" id="playerBtnPapa">パパ</button>
-            <button class="tab-btn" data-player="ママ" id="playerBtnMama">ママ</button>
-            <button class="tab-btn" data-player="むすめ" id="playerBtnKid">むすめ</button>
-          </div>
-        </div>
         <div style="display:flex;flex-direction:column;gap:10px;margin-bottom:4px;">
           <button class="gamerow gamerow-catch" id="rankSelectCatch" type="button">
             <span class="ic">👑</span><span class="label">プリンセスキャッチ</span><span class="arrow">›</span>
@@ -370,6 +366,22 @@ body{margin:0;background:var(--sky-bot);overscroll-behavior:none;}
       <div style="margin-top:10px;">
         <button id="resetDataBtn" style="border:none;background:none;color:var(--ink-soft);font-family:var(--font-body);font-size:11px;text-decoration:underline;cursor:pointer;">さいしょからやり直す</button>
       </div>
+    </div>
+  </div>
+
+  <!-- player name registration -->
+  <div class="overlay" id="nameOverlay">
+    <div class="backdrop-wash"></div>
+    <div class="rank-card">
+      <h2>👤 なまえ</h2>
+      <div style="margin:14px 0 18px;">
+        <input type="text" id="nameInput" maxlength="8" placeholder="おなまえ"
+          style="width:100%;box-sizing:border-box;border:2px solid var(--line);border-radius:14px;
+          padding:10px 14px;font-family:var(--font-body);font-size:16px;color:var(--ink);
+          background:rgba(255,255,255,.9);text-align:center;">
+      </div>
+      <button class="bigbtn" id="saveNameBtn">けってい</button>
+      <button class="bigbtn secondary" id="closeNameOverlay" style="margin-top:8px;">とじる</button>
     </div>
   </div>
 
@@ -497,15 +509,15 @@ body{margin:0;background:var(--sky-bot);overscroll-behavior:none;}
   }
   function setPlayerName(name){
     try{ localStorage.setItem(PLAYER_KEY, name); }catch(e){}
-    updatePlayerPickerUI();
+    updateNamePillUI();
   }
-  function updatePlayerPickerUI(){
+  function updateNamePillUI(){
+    var pill = document.getElementById("namePill");
+    if(!pill) return;
     var current = getPlayerName();
-    var map = {"パパ":"playerBtnPapa","ママ":"playerBtnMama","むすめ":"playerBtnKid"};
-    Object.keys(map).forEach(function(n){
-      var btn = document.getElementById(map[n]);
-      if(btn) btn.classList.toggle("active", n===current);
-    });
+    if(!current){ pill.textContent = "👤 とうろく"; return; }
+    var shown = current.length > 6 ? current.slice(0,6) + "…" : current;
+    pill.textContent = "👤 " + shown;
   }
   function submitSharedScore(finalScore){
     if(!sharedDb) return;
@@ -1197,10 +1209,22 @@ body{margin:0;background:var(--sky-bot);overscroll-behavior:none;}
     });
   });
 
-  document.getElementById("playerBtnPapa").addEventListener("click", function(){ setPlayerName("パパ"); });
-  document.getElementById("playerBtnMama").addEventListener("click", function(){ setPlayerName("ママ"); });
-  document.getElementById("playerBtnKid").addEventListener("click", function(){ setPlayerName("むすめ"); });
-  updatePlayerPickerUI();
+  var nameOverlay = document.getElementById("nameOverlay");
+  var nameInput = document.getElementById("nameInput");
+  document.getElementById("namePill").addEventListener("click", function(){
+    nameInput.value = getPlayerName() || "";
+    nameOverlay.classList.add("show");
+    nameInput.focus();
+  });
+  document.getElementById("saveNameBtn").addEventListener("click", function(){
+    var v = nameInput.value.trim();
+    if(v){ setPlayerName(v); }
+    nameOverlay.classList.remove("show");
+  });
+  document.getElementById("closeNameOverlay").addEventListener("click", function(){
+    nameOverlay.classList.remove("show");
+  });
+  updateNamePillUI();
 
   /* ---- init ---- */
   renderPrincess();
