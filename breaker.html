@@ -710,29 +710,64 @@
         break;
     }
   }
-  /* ---- background music (same looping-chiptune approach as the home screen) ---- */
-  var MUSIC_TUNES = [
-    [392,330,262,330,392,523,659,784,698,587,494,587,698,440,523,659],
-    [440,370,294,370,440,587,740,880,784,659,554,659,784,494,587,740],
-    [494,416,330,416,494,659,830,988,879,740,622,740,879,554,659,830],
-    [587,494,393,494,587,784,987,1175,1046,880,740,880,1046,659,784,987]
+  /* ---- background music: public-domain music-box tunes, picked at random ---- */
+  var MUSIC_LIBRARY = [
+    { name: "きらきら星", tempo: 420, notes: [
+      [523,1],[523,1],[784,1],[784,1],[880,1],[880,1],[784,2],
+      [698,1],[698,1],[659,1],[659,1],[587,1],[587,1],[523,2],
+      [784,1],[784,1],[698,1],[698,1],[659,1],[659,1],[587,2],
+      [784,1],[784,1],[698,1],[698,1],[659,1],[659,1],[587,2],
+      [523,1],[523,1],[784,1],[784,1],[880,1],[880,1],[784,2],
+      [698,1],[698,1],[659,1],[659,1],[587,1],[587,1],[523,2]
+    ] },
+    { name: "メリーさんのひつじ", tempo: 400, notes: [
+      [659,1],[587,1],[523,1],[587,1],
+      [659,1],[659,1],[659,2],
+      [587,1],[587,1],[587,2],
+      [659,1],[784,1],[784,2],
+      [659,1],[587,1],[523,1],[587,1],
+      [659,1],[659,1],[659,1],[659,1],
+      [587,1],[587,1],[659,1],[587,1],
+      [523,4]
+    ] },
+    { name: "むすんでひらいて", tempo: 380, notes: [
+      [523,1],[523,1],[587,1],[659,2],
+      [587,1],[659,1],[698,1],[784,2],
+      [784,1],[880,1],[784,1],[698,1],[659,1],[587,2],
+      [523,4]
+    ] },
+    { name: "エリーゼのために", tempo: 300, notes: [
+      [659,1],[622,1],[659,1],[622,1],[659,1],[494,1],[587,1],[523,1],[440,2],
+      [262,1],[330,1],[440,1],[494,2],
+      [330,1],[415,1],[494,1],[523,2]
+    ] },
+    { name: "ちょうちょう", tempo: 380, notes: [
+      [392,1],[330,1],[330,1],[349,1],[294,1],[294,1],[262,2],
+      [294,1],[330,1],[349,1],[392,1],[392,1],[392,2],
+      [392,1],[330,1],[330,1],[349,1],[294,1],[294,1],[262,2],
+      [294,1],[262,1],[294,1],[330,2],[262,2]
+    ] }
   ];
-  var MUSIC_TEMPO = [250,230,210,185];
-  var musicTimer = null, musicStep = 0;
-  function musicIdxForWave(wave) {
-    return Math.min(Math.floor((wave - 1) / 2), MUSIC_TUNES.length - 1);
+  function musicBoxNote(freq, dur) {
+    beep(freq, dur, "sine", 0.05);
+    beep(freq * 2, dur * 0.6, "sine", 0.015);
+  }
+  var musicTimer = null, musicStep = 0, currentTrack = null;
+  function musicSpeedFactor() {
+    return 1 - Math.min(G.wave - 1, 6) * 0.025; // slight hurry-up as waves climb
   }
   function musicStepLoop() {
-    if (G.muted) return;
-    var idx = musicIdxForWave(G.wave);
-    var tune = MUSIC_TUNES[idx], tempo = MUSIC_TEMPO[idx];
-    beep(tune[musicStep % tune.length], tempo / 1000 * 0.85, "triangle", 0.045);
+    if (G.muted || !currentTrack) return;
+    var note = currentTrack.notes[musicStep % currentTrack.notes.length];
+    var unit = currentTrack.tempo * musicSpeedFactor();
+    if (note[0]) musicBoxNote(note[0], unit / 1000 * note[1] * 0.9);
     musicStep++;
-    musicTimer = setTimeout(musicStepLoop, tempo);
+    musicTimer = setTimeout(musicStepLoop, unit * note[1]);
   }
   function startMusic() {
     clearTimeout(musicTimer);
     if (G.muted) return;
+    currentTrack = MUSIC_LIBRARY[Math.floor(Math.random() * MUSIC_LIBRARY.length)];
     musicStep = 0;
     musicStepLoop();
   }

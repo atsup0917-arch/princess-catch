@@ -690,46 +690,79 @@ body{margin:0;background:var(--sky-bot);overscroll-behavior:none;}
     }catch(e){}
   }
 
-  /* ---- background music (simple looping chiptune melody) ---- */
-  var MUSIC_TUNES = [
-    [523,659,784,659, 523,659,784,1047, 988,784,659,784, 659,523,587,659],
-    [587,698,880,698, 587,698,880,1175, 1047,880,698,880, 698,587,659,698],
-    [659,784,988,784, 659,784,988,1319, 1175,988,784,988, 784,659,698,784],
-    [698,880,1047,880, 698,880,1047,1397, 1319,1047,880,1047, 880,698,784,880],
-    [784,988,1175,988, 784,988,1175,1568, 1397,1175,988,1175, 988,784,880,988],
-    [880,1047,1319,1047, 880,1047,1319,1760, 1568,1319,1047,1319, 1047,880,988,1047]
+  /* ---- background music: public-domain music-box tunes, picked at random ---- */
+  var MUSIC_LIBRARY = [
+    { name: "きらきら星", tempo: 420, notes: [
+      [523,1],[523,1],[784,1],[784,1],[880,1],[880,1],[784,2],
+      [698,1],[698,1],[659,1],[659,1],[587,1],[587,1],[523,2],
+      [784,1],[784,1],[698,1],[698,1],[659,1],[659,1],[587,2],
+      [784,1],[784,1],[698,1],[698,1],[659,1],[659,1],[587,2],
+      [523,1],[523,1],[784,1],[784,1],[880,1],[880,1],[784,2],
+      [698,1],[698,1],[659,1],[659,1],[587,1],[587,1],[523,2]
+    ] },
+    { name: "メリーさんのひつじ", tempo: 400, notes: [
+      [659,1],[587,1],[523,1],[587,1],
+      [659,1],[659,1],[659,2],
+      [587,1],[587,1],[587,2],
+      [659,1],[784,1],[784,2],
+      [659,1],[587,1],[523,1],[587,1],
+      [659,1],[659,1],[659,1],[659,1],
+      [587,1],[587,1],[659,1],[587,1],
+      [523,4]
+    ] },
+    { name: "むすんでひらいて", tempo: 380, notes: [
+      [523,1],[523,1],[587,1],[659,2],
+      [587,1],[659,1],[698,1],[784,2],
+      [784,1],[880,1],[784,1],[698,1],[659,1],[587,2],
+      [523,4]
+    ] },
+    { name: "エリーゼのために", tempo: 300, notes: [
+      [659,1],[622,1],[659,1],[622,1],[659,1],[494,1],[587,1],[523,1],[440,2],
+      [262,1],[330,1],[440,1],[494,2],
+      [330,1],[415,1],[494,1],[523,2]
+    ] },
+    { name: "ちょうちょう", tempo: 380, notes: [
+      [392,1],[330,1],[330,1],[349,1],[294,1],[294,1],[262,2],
+      [294,1],[330,1],[349,1],[392,1],[392,1],[392,2],
+      [392,1],[330,1],[330,1],[349,1],[294,1],[294,1],[262,2],
+      [294,1],[262,1],[294,1],[330,2],[262,2]
+    ] }
   ];
-  var MUSIC_TEMPO = [260,245,230,215,200,185];
   var musicOn = true;
   try{ musicOn = localStorage.getItem("princesscatch-music") !== "off"; }catch(e){}
   var muteBtn = document.getElementById("muteBtn");
-  var musicTimer = null, musicStep = 0;
+  var musicTimer = null, musicStep = 0, currentTrack = null;
   function musicNote(freq, dur){
     try{
       if(!audioCtx){ audioCtx = new (window.AudioContext||window.webkitAudioContext)(); }
-      var o = audioCtx.createOscillator();
-      var g = audioCtx.createGain();
-      o.type = "triangle";
-      o.frequency.value = freq;
-      g.gain.value = 0.05;
-      o.connect(g); g.connect(audioCtx.destination);
-      o.start();
-      g.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + dur);
-      o.stop(audioCtx.currentTime + dur);
+      [[freq,0.05],[freq*2,0.015]].forEach(function(pair){
+        var o = audioCtx.createOscillator();
+        var g = audioCtx.createGain();
+        o.type = "sine";
+        o.frequency.value = pair[0];
+        g.gain.value = pair[1];
+        o.connect(g); g.connect(audioCtx.destination);
+        o.start();
+        g.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + dur);
+        o.stop(audioCtx.currentTime + dur);
+      });
     }catch(e){}
   }
+  function musicSpeedFactor(){
+    return 1 - Math.min(curStageIdx, 5) * 0.025;
+  }
   function musicStepLoop(){
-    if(!musicOn) return;
-    var si = Math.min(curStageIdx, MUSIC_TUNES.length-1);
-    var tune = MUSIC_TUNES[si];
-    var tempo = MUSIC_TEMPO[si];
-    musicNote(tune[musicStep % tune.length], tempo/1000*0.85);
+    if(!musicOn || !currentTrack) return;
+    var note = currentTrack.notes[musicStep % currentTrack.notes.length];
+    var unit = currentTrack.tempo * musicSpeedFactor();
+    if(note[0]) musicNote(note[0], unit/1000*note[1]*0.9);
     musicStep++;
-    musicTimer = setTimeout(musicStepLoop, tempo);
+    musicTimer = setTimeout(musicStepLoop, unit*note[1]);
   }
   function startMusic(){
     clearTimeout(musicTimer);
     if(!musicOn) return;
+    currentTrack = MUSIC_LIBRARY[Math.floor(Math.random()*MUSIC_LIBRARY.length)];
     musicStep = 0;
     musicStepLoop();
   }
