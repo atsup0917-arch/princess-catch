@@ -297,7 +297,6 @@
         <div class="hud-chip">ウェーブ <b id="waveVal">1</b></div>
       </div>
       <div class="hud-actions">
-        <button class="hud-chip mute-btn" id="btnRank" aria-label="かぞくランキング" type="button">🏆</button>
         <button class="hud-chip mute-btn" id="btnMute" aria-label="おとの きりかえ">🔊</button>
         <a class="hud-chip mute-btn closebtn" id="btnHome" href="index.html" aria-label="とじる">とじる</a>
       </div>
@@ -343,25 +342,6 @@
         </div>
       </div>
 
-      <div class="overlay" id="familyRankOverlay" hidden>
-        <div class="overlay-card">
-          <p class="overlay-emoji">🏆</p>
-          <h2>かぞくランキング</h2>
-          <div id="familyPlayerPicker" style="margin-bottom:10px;">
-            <div style="font-size:11px;color:var(--ink-soft);font-weight:700;margin-bottom:6px;">だれが あそんでる?</div>
-            <div style="display:flex;gap:6px;justify-content:center;">
-              <button class="secondary-btn" data-player="パパ" id="familyBtnPapa" type="button" style="padding:6px 10px;font-size:.78rem;">パパ</button>
-              <button class="secondary-btn" data-player="ママ" id="familyBtnMama" type="button" style="padding:6px 10px;font-size:.78rem;">ママ</button>
-              <button class="secondary-btn" data-player="むすめ" id="familyBtnKid" type="button" style="padding:6px 10px;font-size:.78rem;">むすめ</button>
-            </div>
-          </div>
-          <div class="score-board">
-            <p class="score-board-title">かぞく ぜんたい TOP5</p>
-            <div id="familyRankBoard"></div>
-          </div>
-          <button id="btnCloseFamilyRank" class="secondary-btn" style="width:100%;">とじる</button>
-        </div>
-      </div>
     </div>
 
   </div>
@@ -400,13 +380,13 @@
   var MUTE_KEY = "princessFruitBreaker_muted";
 
   var R = 7;                 // ball radius
-  var PADDLE_H = 16;
-  var PADDLE_W = 70;
-  var PADDLE_W_WIDE = 106;
+  var PADDLE_H = 20;
+  var PADDLE_W = 80;
+  var PADDLE_W_WIDE = 120;
   var PADDLE_Y = H - 46;     // center y of the paddle hit-box
   var WIDE_DURATION = 8000;
 
-  var BRICK_W = 40, BRICK_H = 24, BRICK_GAP = 4;
+  var BRICK_W = 40, BRICK_H = 34, BRICK_GAP = 5;
   var GRID_TOP = 40;
   var POP_DUR = 320;
   var LIVES_CAP = 4;
@@ -687,18 +667,6 @@
   function getPlayerName(){
     try{ return localStorage.getItem(PLAYER_KEY) || null; }catch(e){ return null; }
   }
-  function setPlayerName(name){
-    try{ localStorage.setItem(PLAYER_KEY, name); }catch(e){}
-    updateFamilyPickerUI();
-  }
-  function updateFamilyPickerUI(){
-    var current = getPlayerName();
-    var map = {"パパ":"familyBtnPapa","ママ":"familyBtnMama","むすめ":"familyBtnKid"};
-    Object.keys(map).forEach(function(n){
-      var btn = document.getElementById(map[n]);
-      if(btn) btn.classList.toggle("active", n===current);
-    });
-  }
   function submitSharedScore(finalScore){
     if(!sharedDb) return;
     var name = getPlayerName();
@@ -708,34 +676,6 @@
       score: finalScore,
       createdAt: firebase.firestore.FieldValue.serverTimestamp()
     }).catch(function(e){ /* offline or blocked: ignore, local score already saved */ });
-  }
-  function renderFamilySharedRankList(){
-    var container = document.getElementById("familyRankBoard");
-    if(!container) return;
-    if(!sharedDb){
-      container.innerHTML = '<p class="empty">いまは つながれないよ</p>';
-      return;
-    }
-    container.innerHTML = '<p class="empty">よみこみちゅう…</p>';
-    sharedDb.collection("breaker_scores").orderBy("score","desc").limit(5).get().then(function(snap){
-      if(snap.empty){
-        container.innerHTML = '<p class="empty">まだ きろくが ないよ</p>';
-        return;
-      }
-      var html = "<ol>";
-      var i = 0;
-      snap.forEach(function(doc){
-        i++;
-        var d = doc.data();
-        var nm = (d && typeof d.name === "string") ? d.name : "？";
-        var sc = (d && typeof d.score === "number") ? d.score : "?";
-        html += "<li><span>" + i + "い</span><b>" + sc + "</b><span>" + nm + "</span></li>";
-      });
-      html += "</ol>";
-      container.innerHTML = html;
-    }).catch(function(e){
-      container.innerHTML = '<p class="empty">いまは つながれないよ</p>';
-    });
   }
 
   function gameOver(reason) {
@@ -844,17 +784,6 @@
   document.getElementById("btnStart").addEventListener("click", startGame);
   document.getElementById("btnRetry").addEventListener("click", startGame);
   document.getElementById("btnClose").addEventListener("click", backToStart);
-  document.getElementById("btnRank").addEventListener("click", function(){
-    renderFamilySharedRankList();
-    document.getElementById("familyRankOverlay").hidden = false;
-  });
-  document.getElementById("btnCloseFamilyRank").addEventListener("click", function(){
-    document.getElementById("familyRankOverlay").hidden = true;
-  });
-  document.getElementById("familyBtnPapa").addEventListener("click", function(){ setPlayerName("パパ"); });
-  document.getElementById("familyBtnMama").addEventListener("click", function(){ setPlayerName("ママ"); });
-  document.getElementById("familyBtnKid").addEventListener("click", function(){ setPlayerName("むすめ"); });
-  updateFamilyPickerUI();
 
   // ---------- physics helpers ----------
   function circleRectCollide(cx, cy, cr, rx, ry, rw, rh) {
