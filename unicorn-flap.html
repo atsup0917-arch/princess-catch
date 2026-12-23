@@ -324,6 +324,7 @@
           <p class="overlay-emoji" id="goEmoji">💫</p>
           <h2 id="goReason">おつかれさま!</h2>
           <p class="overlay-score">スコア <span id="goScore">0</span> てん</p>
+          <p class="overlay-score" id="goStars" style="display:none;">⭐+<span>0</span> ゲット!</p>
           <p class="overlay-rank" id="goRank"></p>
           <div class="score-board">
             <p class="score-board-title">きろく TOP5</p>
@@ -756,6 +757,21 @@
     setTimeout(function(){ finalizeGameOver(reason); }, 260);
   }
 
+  // Shared ⭐ currency (same localStorage save file as the home screen's
+  // wardrobe). A pipe is worth far less here than Princess Catch's native
+  // item points, so this converts at a multiple to keep a typical
+  // session's ⭐ haul comparable across all three games.
+  function awardStars(amount) {
+    amount = Math.max(0, Math.round(amount));
+    if (!amount) return 0;
+    var KEY = "princesscatch-save-v1";
+    var state;
+    try { state = JSON.parse(localStorage.getItem(KEY) || "{}"); } catch (e) { state = {}; }
+    state.points = (state.points || 0) + amount;
+    try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {}
+    return amount;
+  }
+
   function finalizeGameOver(reason) {
     G.state = "gameover";
     var scores = loadScores();
@@ -765,6 +781,15 @@
     var top5 = scores.slice(0, 5);
     saveScores(top5);
     var idx = top5.indexOf(entry);
+
+    var starsGained = awardStars(G.score * 3);
+    var goStars = document.getElementById("goStars");
+    if (starsGained > 0) {
+      goStars.querySelector("span").textContent = starsGained;
+      goStars.style.display = "";
+    } else {
+      goStars.style.display = "none";
+    }
 
     document.getElementById("goReason").textContent = reason || "おつかれさま!";
     document.getElementById("goEmoji").textContent = idx === 0 ? "🏆" : "💫";
