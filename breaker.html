@@ -325,9 +325,11 @@
           <p class="overlay-desc">まほうの じゅうたんで たまを はじき<br>かわいい フルーツを こわしちゃおう!</p>
           <div class="howto">
             <div>ゆびで ドラッグして じゅうたんを うごかそう</div>
-            <div>たまが フルーツに あたると こわれるよ</div>
+            <div>れんぞくで フルーツを こわすと コンボで とくてんアップ!</div>
+            <div>🍓に あたると たまに いのちが かいふくするよ</div>
+            <div>🍈に あたると じゅうたんが おおきく なるよ</div>
+            <div>☁️の ブロックは こわれないよ、たまを はじき返そう</div>
             <div>たまを おとすと いのちが へるよ(のこり3かい)</div>
-            <div>✨キラキラが おちてきたら じゅうたんで キャッチ!</div>
           </div>
           <div class="score-board">
             <p class="score-board-title">これまでの きろく TOP5</p>
@@ -1459,7 +1461,6 @@
   // ---------- init ----------
   renderScoreBoard(document.getElementById("startScoreBoard"), loadScores());
   updateHUD();
-  startGame();
   requestAnimationFrame(loop);
 
 })();

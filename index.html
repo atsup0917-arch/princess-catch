@@ -235,6 +235,7 @@ body{margin:0;background:var(--sky-bot);overscroll-behavior:none;}
 .ranklist .rdate{font-size:11px;color:var(--ink-soft);font-weight:500;}
 .ranklist li.me{background:#FFE6F2;box-shadow:0 0 0 2px var(--accent-pink-deep) inset;}
 .rank-empty{color:var(--ink-soft);font-size:13px;margin:10px 0 16px;}
+.howto{display:flex;flex-direction:column;gap:5px;font-size:13px;color:var(--ink-soft);text-align:left;margin:0 0 10px;}
 
 /* ---------- dress sheet ---------- */
 .sheet{
@@ -335,6 +336,21 @@ body{margin:0;background:var(--sky-bot);overscroll-behavior:none;}
     </div>
     <div class="catchzone" id="catchzone"></div>
     <div class="stage-banner" id="stageBanner"></div>
+
+    <div class="summary-card" id="catchStartCard">
+      <h2>👑 プリンセスキャッチ</h2>
+      <p style="font-size:13px;color:var(--ink-soft);margin:0 0 10px;">おちてくる ものを タップで キャッチしよう!</p>
+      <div class="howto">
+        <div>⭐・💖は 5てん、ちいさい アイテムは 1てん</div>
+        <div>🪄を とると スローモーションに なるよ</div>
+        <div>🛡️を とると シールドが つく(ばくだんを 1かい まもってくれる)</div>
+        <div>💣は よけよう!あたると たいへん!</div>
+        <div>れんぞくで キャッチすると コンボで とくてんアップ!</div>
+      </div>
+      <div class="rank-note" style="font-size:12px;margin:0 0 4px;">これまでの きろく TOP5</div>
+      <ul class="ranklist" id="startRankList"></ul>
+      <button class="bigbtn" id="btnCatchStart">あそぶ</button>
+    </div>
 
     <div class="summary-card" id="summaryCard" style="display:none;">
       <h2 id="summaryTitle">ゲームオーバー</h2>
@@ -840,6 +856,7 @@ body{margin:0;background:var(--sky-bot);overscroll-behavior:none;}
   var comboTag = document.getElementById("comboTag");
   var stageBanner = document.getElementById("stageBanner");
   var summaryCard = document.getElementById("summaryCard");
+  var catchStartCard = document.getElementById("catchStartCard");
   var summaryTitle = document.getElementById("summaryTitle");
   var summaryScore = document.getElementById("summaryScore");
   var summaryRankNote = document.getElementById("summaryRankNote");
@@ -1022,14 +1039,24 @@ body{margin:0;background:var(--sky-bot);overscroll-behavior:none;}
   }
 
   function openGame(){
+    gameActive = false;
+    catchzone.innerHTML = "";
+    summaryCard.style.display = "none";
+    gameOverlay.classList.remove("combo-x3","combo-x5","game-shake");
+    gameBackdropWash.style.background = STAGE_TINTS[0];
+    renderRankList(document.getElementById("startRankList"));
+    catchStartCard.style.display = "block";
+    gameOverlay.classList.add("show");
+  }
+  function beginCatchPlay(){
     score=0; misses=0; combo=0; curStageIdx=0; gameActive=true;
     shieldCount=0; slowMoActive=false; clearTimeout(slowMoTimer); lastMultTier=1;
     gameOverlay.classList.remove("combo-x3","combo-x5");
     gameBackdropWash.style.background = STAGE_TINTS[0];
     catchzone.innerHTML = "";
     summaryCard.style.display = "none";
+    catchStartCard.style.display = "none";
     updateHud();
-    gameOverlay.classList.add("show");
     startSpawning();
     startMusic();
   }
@@ -1075,8 +1102,9 @@ body{margin:0;background:var(--sky-bot);overscroll-behavior:none;}
     gameOverlay.classList.remove("show");
   }
   document.getElementById("openGame").addEventListener("click", openGame);
+  document.getElementById("btnCatchStart").addEventListener("click", beginCatchPlay);
   document.getElementById("quitGame").addEventListener("click", closeGameOverlay);
-  document.getElementById("playAgain").addEventListener("click", openGame);
+  document.getElementById("playAgain").addEventListener("click", beginCatchPlay);
   document.getElementById("closeSummary").addEventListener("click", closeGameOverlay);
 
   /* ---- dress shop ---- */
