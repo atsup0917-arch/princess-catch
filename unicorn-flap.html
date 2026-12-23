@@ -315,7 +315,7 @@
             <p class="score-board-title">これまでの きろく TOP5</p>
             <div id="startScoreBoard"></div>
           </div>
-          <button id="btnStart" class="primary-btn">はじめる</button>
+          <button id="btnStart" class="primary-btn">あそぶ</button>
         </div>
       </div>
 
@@ -517,6 +517,31 @@
         break;
     }
   }
+  /* ---- background music (same looping-chiptune approach as the home screen) ---- */
+  var MUSIC_TUNES = [
+    [523,659,784,1047,784,659,587,698,880,698,587,523,659,784,659,523],
+    [698,880,1046,1397,1046,880,784,932,1175,932,784,698,880,1046,880,698],
+    [784,987,1175,1569,1175,987,880,1046,1319,1046,880,784,987,1175,987,784],
+    [880,1108,1318,1761,1318,1108,987,1174,1480,1174,987,880,1108,1318,1108,880]
+  ];
+  var MUSIC_TEMPO = [260,235,210,185];
+  var musicTimer = null, musicStep = 0;
+  function musicStepLoop() {
+    if (G.muted) return;
+    var idx = Math.min(G.stageIdx, MUSIC_TUNES.length - 1);
+    var tune = MUSIC_TUNES[idx], tempo = MUSIC_TEMPO[idx];
+    beep(tune[musicStep % tune.length], tempo / 1000 * 0.85, "triangle", 0.045);
+    musicStep++;
+    musicTimer = setTimeout(musicStepLoop, tempo);
+  }
+  function startMusic() {
+    clearTimeout(musicTimer);
+    if (G.muted) return;
+    musicStep = 0;
+    musicStepLoop();
+  }
+  function stopMusic() { clearTimeout(musicTimer); }
+
   function updateMuteBtn() {
     document.getElementById("btnMute").textContent = G.muted ? "🔇" : "🔊";
   }
@@ -524,7 +549,12 @@
     G.muted = !G.muted;
     try { localStorage.setItem(MUTE_KEY, G.muted ? "1" : "0"); } catch (e) {}
     updateMuteBtn();
-    if (!G.muted) { ensureAudio(); }
+    if (!G.muted) {
+      ensureAudio();
+      if (G.state === "playing") startMusic();
+    } else {
+      stopMusic();
+    }
   });
   updateMuteBtn();
 
@@ -642,6 +672,7 @@
     G.state = "playing";
     document.getElementById("startOverlay").hidden = true;
     document.getElementById("gameoverOverlay").hidden = true;
+    startMusic();
   }
 
   function flap() {
@@ -680,6 +711,7 @@
   function die(reason) {
     if (G.state !== "playing") return;
     G.state = "dying";
+    stopMusic();
     triggerShake(9, 380);
     spawnBurst(G.bird.x, G.bird.y);
     playSound("hit");

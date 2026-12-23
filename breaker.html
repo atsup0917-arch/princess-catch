@@ -324,7 +324,7 @@
             <p class="score-board-title">これまでの きろく TOP5</p>
             <div id="startScoreBoard"></div>
           </div>
-          <button id="btnStart" class="primary-btn">はじめる</button>
+          <button id="btnStart" class="primary-btn">あそぶ</button>
         </div>
       </div>
 
@@ -710,6 +710,34 @@
         break;
     }
   }
+  /* ---- background music (same looping-chiptune approach as the home screen) ---- */
+  var MUSIC_TUNES = [
+    [392,330,262,330,392,523,659,784,698,587,494,587,698,440,523,659],
+    [440,370,294,370,440,587,740,880,784,659,554,659,784,494,587,740],
+    [494,416,330,416,494,659,830,988,879,740,622,740,879,554,659,830],
+    [587,494,393,494,587,784,987,1175,1046,880,740,880,1046,659,784,987]
+  ];
+  var MUSIC_TEMPO = [250,230,210,185];
+  var musicTimer = null, musicStep = 0;
+  function musicIdxForWave(wave) {
+    return Math.min(Math.floor((wave - 1) / 2), MUSIC_TUNES.length - 1);
+  }
+  function musicStepLoop() {
+    if (G.muted) return;
+    var idx = musicIdxForWave(G.wave);
+    var tune = MUSIC_TUNES[idx], tempo = MUSIC_TEMPO[idx];
+    beep(tune[musicStep % tune.length], tempo / 1000 * 0.85, "triangle", 0.045);
+    musicStep++;
+    musicTimer = setTimeout(musicStepLoop, tempo);
+  }
+  function startMusic() {
+    clearTimeout(musicTimer);
+    if (G.muted) return;
+    musicStep = 0;
+    musicStepLoop();
+  }
+  function stopMusic() { clearTimeout(musicTimer); }
+
   function updateMuteBtn() {
     document.getElementById("btnMute").textContent = G.muted ? "🔇" : "🔊";
   }
@@ -717,7 +745,12 @@
     G.muted = !G.muted;
     try { localStorage.setItem(MUTE_KEY, G.muted ? "1" : "0"); } catch (e) {}
     updateMuteBtn();
-    if (!G.muted) { ensureAudio(); }
+    if (!G.muted) {
+      ensureAudio();
+      if (G.state === "playing") startMusic();
+    } else {
+      stopMusic();
+    }
   });
   updateMuteBtn();
 
@@ -812,6 +845,7 @@
     updateHUD();
     document.getElementById("startOverlay").hidden = true;
     document.getElementById("gameoverOverlay").hidden = true;
+    startMusic();
   }
 
   function nextWave() {
@@ -872,6 +906,7 @@
   function gameOver(reason) {
     if (G.state === "gameover") return;
     G.state = "gameover";
+    stopMusic();
     var scores = loadScores();
     var entry = { score: G.score, date: new Date().toLocaleDateString("ja-JP") };
     scores.push(entry);
