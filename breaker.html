@@ -81,24 +81,23 @@
     width:100%;
   }
 
-  h1{
-    font-family:"Mochiy Pop One",cursive,sans-serif;
-    font-size:clamp(1.05rem,5vw,1.3rem);
-    text-align:center;
-    margin:2px 0 0;
-    color:var(--pink-deep);
-    text-wrap:balance;
-    letter-spacing:.02em;
-  }
-  h1 .spark{ color:var(--gold-deep); }
-
   .hud{
     display:flex;
     flex-wrap:wrap;
-    align-items:center;
-    justify-content:center;
+    align-items:flex-start;
     gap:6px;
     row-gap:6px;
+  }
+  .hud-stats,.hud-actions{
+    display:flex;
+    flex-wrap:wrap;
+    gap:6px;
+    row-gap:6px;
+  }
+  .hud-actions{ justify-content:flex-end; margin-left:auto; }
+  .closebtn{
+    text-decoration:none;
+    color:var(--ink) !important;
   }
   .hud-chip{
     background:var(--chip);
@@ -291,15 +290,17 @@
 
 <div class="stage">
   <div class="card">
-    <h1>プリンセスのフルーツブレイカー<span class="spark"> ✨</span></h1>
-
     <div class="hud">
-      <div class="hud-chip">スコア <b id="scoreVal">0</b></div>
-      <div class="hud-chip" id="livesRow">💗💗💗</div>
-      <div class="hud-chip">ウェーブ <b id="waveVal">1</b></div>
-      <button class="hud-chip mute-btn" id="btnRank" aria-label="かぞくランキング" type="button">🏆</button>
-      <button class="hud-chip mute-btn" id="btnMute" aria-label="おとの きりかえ">🔊</button>
-      <a class="hud-chip mute-btn" id="btnHome" href="index.html" aria-label="ホームにもどる" style="text-decoration:none;display:inline-flex;align-items:center;justify-content:center;">🏠</a>
+      <div class="hud-stats">
+        <div class="hud-chip">スコア <b id="scoreVal">0</b></div>
+        <div class="hud-chip" id="livesRow">💗💗💗</div>
+        <div class="hud-chip">ウェーブ <b id="waveVal">1</b></div>
+      </div>
+      <div class="hud-actions">
+        <button class="hud-chip mute-btn" id="btnRank" aria-label="かぞくランキング" type="button">🏆</button>
+        <button class="hud-chip mute-btn" id="btnMute" aria-label="おとの きりかえ">🔊</button>
+        <a class="hud-chip mute-btn closebtn" id="btnHome" href="index.html" aria-label="とじる">とじる</a>
+      </div>
     </div>
 
     <div class="canvas-wrap" id="canvasWrap">
@@ -1211,6 +1212,7 @@
   // ---------- init ----------
   renderScoreBoard(document.getElementById("startScoreBoard"), loadScores());
   updateHUD();
+  startGame();
   requestAnimationFrame(loop);
 
 })();
