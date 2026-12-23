@@ -112,19 +112,20 @@ body{margin:0;background:var(--sky-bot);overscroll-behavior:none;}
 
 /* ---------- bottom bar ---------- */
 .bottombar{
-  position:relative;z-index:5;display:flex;justify-content:center;gap:16px;
+  position:relative;z-index:5;display:flex;flex-wrap:wrap;justify-content:center;gap:12px;
   padding:10px 16px calc(18px + env(safe-area-inset-bottom,0px));
 }
 .actionbtn{
   display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;
-  min-width:120px;height:72px;border-radius:24px;border:none;cursor:pointer;
-  font-family:var(--font-body);font-weight:700;font-size:14px;color:#fff;
-  box-shadow:0 5px 0 rgba(0,0,0,.12);transition:transform .08s;padding:0 18px;
+  min-width:104px;height:72px;border-radius:24px;border:none;cursor:pointer;
+  font-family:var(--font-body);font-weight:700;font-size:13px;color:#fff;
+  box-shadow:0 5px 0 rgba(0,0,0,.12);transition:transform .08s;padding:0 12px;
 }
 .actionbtn:active{transform:translateY(4px);box-shadow:0 1px 0 rgba(0,0,0,.12);}
 .actionbtn .ic{font-size:26px;line-height:1;}
 .btn-play{background:linear-gradient(180deg,#FFB4D6,var(--accent-pink-deep));}
 .btn-dress{background:linear-gradient(180deg,#CFC0FF,var(--accent-lav));}
+.btn-breaker{background:linear-gradient(180deg,#FFD38F,#FF8A5B);}
 
 /* ---------- shared overlay ---------- */
 .overlay{position:fixed;inset:0;z-index:30;display:none;}
@@ -296,6 +297,7 @@ body{margin:0;background:var(--sky-bot);overscroll-behavior:none;}
   <div class="bottombar">
     <button class="actionbtn btn-play" id="openGame"><span class="ic">▶️</span>あそぶ</button>
     <button class="actionbtn btn-dress" id="openWardrobe"><span class="ic">👗</span>きがえ</button>
+    <button class="actionbtn btn-breaker" id="openBreaker" type="button"><span class="ic">🍓</span>フルーツ</button>
   </div>
 
   <!-- catch / bomb score game -->
@@ -1131,6 +1133,9 @@ body{margin:0;background:var(--sky-bot);overscroll-behavior:none;}
     renderAccessoryShop();
     renderAnimationShop();
     wardrobeSheet.classList.add("show");
+  });
+  document.getElementById("openBreaker").addEventListener("click", function(){
+    window.location.href = "breaker.html";
   });
   document.getElementById("closeWardrobe").addEventListener("click", function(){
     wardrobeSheet.classList.remove("show");
