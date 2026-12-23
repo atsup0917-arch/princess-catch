@@ -1259,11 +1259,15 @@
 
     if (G.flashTimer > 0) G.flashTimer -= dt * 1000;
 
-    // Only advance once every brick is gone AND every pop animation has
-    // finished (G.bricks.length, not just the alive count, must hit 0) -
-    // otherwise state flips to "wavebreak" before popT can finish ticking
-    // (update() no-ops once state isn't "playing") and the last pop freezes.
-    if (G.bricks.length === 0 && G.state === "playing") {
+    // Only advance once every fruit is gone AND every pop animation has
+    // finished (no non-obstacle brick left in the array, not just the alive
+    // count) - otherwise state flips to "wavebreak" before popT can finish
+    // ticking (update() no-ops once state isn't "playing") and the last pop
+    // freezes. Obstacle blocks are permanent and never removed from
+    // G.bricks, so they're excluded from this check entirely - otherwise a
+    // wave with an obstacle could never be cleared.
+    var fruitsRemaining = G.bricks.some(function(b){ return !b.obstacle; });
+    if (!fruitsRemaining && G.state === "playing") {
       G.state = "wavebreak";
       setTimeout(function(){
         if (G.state === "wavebreak") nextWave();
