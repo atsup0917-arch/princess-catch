@@ -432,6 +432,7 @@ body{margin:0;background:var(--sky-bot);overscroll-behavior:none;}
       <button class="tab-btn active" id="tabBtnDress" data-tab="dress">👗 ドレス</button>
       <button class="tab-btn" id="tabBtnAcc" data-tab="acc">🎀 アクセサリー</button>
       <button class="tab-btn" id="tabBtnAnim" data-tab="anim">👋 うごき</button>
+      <button class="tab-btn" id="tabBtnHair" data-tab="hair">💇 ヘアメイク</button>
     </div>
     <div class="tab-panel show" id="tabPanelDress">
       <div class="dgrid" id="dgrid"></div>
@@ -441,6 +442,9 @@ body{margin:0;background:var(--sky-bot);overscroll-behavior:none;}
     </div>
     <div class="tab-panel" id="tabPanelAnim">
       <div class="dgrid" id="animgrid"></div>
+    </div>
+    <div class="tab-panel" id="tabPanelHair">
+      <div class="dgrid" id="hairgrid"></div>
     </div>
   </div>
 
@@ -488,6 +492,13 @@ body{margin:0;background:var(--sky-bot);overscroll-behavior:none;}
     {id:"jump", name:"ぴょんと ジャンプ", cost:60}
   ];
   var POSE_ORDER = ["wave","wink","bow"];
+  var HAIRSTYLES = [
+    {id:"h1", name:"はじまりの ピンクヘア",     cost:0},
+    {id:"h2", name:"そらいろの ボブ",           cost:80},
+    {id:"h3", name:"きんいろの ツインテール",   cost:130},
+    {id:"h4", name:"むらさきの ウェーブ",       cost:180},
+    {id:"h5", name:"ぎんいろの シニヨン",       cost:230}
+  ];
 
   function loadState(){
     try{
@@ -501,12 +512,14 @@ body{margin:0;background:var(--sky-bot);overscroll-behavior:none;}
           ownedAccessories: s.ownedAccessories || [],
           equippedAccessory: s.equippedAccessory || null,
           ownedAnimations: s.ownedAnimations || [],
+          ownedHairstyles: s.ownedHairstyles && s.ownedHairstyles.length ? s.ownedHairstyles : ["h1"],
+          equippedHair: s.equippedHair || "h1",
           highScores: s.highScores || [],
           lastVisit: s.lastVisit || null
         };
       }
     }catch(e){}
-    return {points:0, ownedDresses:["d1"], equippedDress:"d1", ownedAccessories:[], equippedAccessory:null, ownedAnimations:[], highScores:[], lastVisit:null};
+    return {points:0, ownedDresses:["d1"], equippedDress:"d1", ownedAccessories:[], equippedAccessory:null, ownedAnimations:[], ownedHairstyles:["h1"], equippedHair:"h1", highScores:[], lastVisit:null};
   }
   function saveState(){ try{ localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); }catch(e){} }
 
@@ -617,15 +630,21 @@ body{margin:0;background:var(--sky-bot);overscroll-behavior:none;}
   var viewState = "front";
   var idleSparkleTimer = null;
   function dressById(id){ for(var i=0;i<DRESSES.length;i++){ if(DRESSES[i].id===id) return DRESSES[i]; } return DRESSES[0]; }
+  function hairPrefix(){
+    var h = state.equippedHair || "h1";
+    return h==="h1" ? "" : h+"_";
+  }
   function renderPrincess(){
     var d = dressById(state.equippedDress);
     var isFront = viewState==="front";
+    var prefix = hairPrefix();
     var src;
     if(isFront){
-      src = (state.equippedAccessory && d["acc_"+state.equippedAccessory]) ? d["acc_"+state.equippedAccessory] : d.img;
-    } else if(viewState==="wave"){ src = d.greet; }
-    else if(viewState==="wink"){ src = d.wink; }
-    else if(viewState==="bow"){ src = d.bow; }
+      var key = state.equippedAccessory ? "acc_"+state.equippedAccessory : "img";
+      src = d[prefix+key] || d[key];
+    } else if(viewState==="wave"){ src = d[prefix+"greet"] || d.greet; }
+    else if(viewState==="wink"){ src = d[prefix+"wink"] || d.wink; }
+    else if(viewState==="bow"){ src = d[prefix+"bow"] || d.bow; }
     else { src = d.back; }
     princessImg.src = src;
     princessImg.classList.toggle("front-idle", isFront);
@@ -727,10 +746,11 @@ body{margin:0;background:var(--sky-bot);overscroll-behavior:none;}
   });
   updateMuteBtn();
 
-  /* ---- princess tap: cycle through owned poses (no back view once any pose is owned) ---- */
+  /* ---- princess tap: cycle through owned poses (no pose owned yet = nothing to cycle to) ---- */
   princessStage.addEventListener("pointerdown", function(){
     var owned = POSE_ORDER.filter(function(id){ return state.ownedAnimations.indexOf(id)!==-1; });
-    var cycle = owned.length ? ["front"].concat(owned) : ["front","back"];
+    var cycle = owned.length ? ["front"].concat(owned) : ["front"];
+    if(cycle.length<=1) return;
     var idx = cycle.indexOf(viewState);
     if(idx===-1) idx = 0;
     viewState = cycle[(idx+1) % cycle.length];
@@ -1141,7 +1161,7 @@ body{margin:0;background:var(--sky-bot);overscroll-behavior:none;}
     ACCESSORIES.forEach(function(a){
       var owned = state.ownedAccessories.indexOf(a.id) !== -1;
       var equipped = state.equippedAccessory === a.id;
-      var thumb = d["acc_"+a.id] || d.img;
+      var thumb = d[hairPrefix()+"acc_"+a.id] || d["acc_"+a.id] || d.img;
       var card = document.createElement("button");
       card.className = "dcard" + (owned?" owned":"") + (equipped?" equipped":"");
       if(!owned){
@@ -1210,10 +1230,56 @@ body{margin:0;background:var(--sky-bot);overscroll-behavior:none;}
     });
   }
 
+  var hairgrid = document.getElementById("hairgrid");
+  function renderHairShop(){
+    hairgrid.innerHTML = "";
+    var d = dressById(state.equippedDress);
+    HAIRSTYLES.forEach(function(h){
+      var owned = state.ownedHairstyles.indexOf(h.id) !== -1;
+      var equipped = state.equippedHair === h.id;
+      var prefix = h.id==="h1" ? "" : h.id+"_";
+      var thumb = d[prefix+"img"] || d.img;
+      var card = document.createElement("button");
+      card.className = "dcard" + (owned?" owned":"") + (equipped?" equipped":"");
+      if(!owned){
+        card.innerHTML = '<img src="'+thumb+'" alt="'+h.name+'"><span class="dname">'+h.name+'</span><span class="cost">⭐'+h.cost+'</span>';
+      } else {
+        card.innerHTML = '<img src="'+thumb+'" alt="'+h.name+'"><span class="dname">'+h.name+'</span><span>'+(equipped?"きてるよ":"タップで きがえる")+'</span>';
+      }
+      card.addEventListener("click", function(){
+        if(owned){
+          state.equippedHair = h.id;
+          renderPrincess();
+          saveState();
+          renderHairShop();
+          renderAccessoryShop();
+        } else if(state.points >= h.cost){
+          state.points -= h.cost;
+          state.ownedHairstyles.push(h.id);
+          state.equippedHair = h.id;
+          renderPoints();
+          renderPrincess();
+          saveState();
+          renderHairShop();
+          renderAccessoryShop();
+          spawnConfettiBurst(10);
+          chime(988,.2);
+        } else {
+          card.animate(
+            [{transform:"translateX(0)"},{transform:"translateX(-4px)"},{transform:"translateX(4px)"},{transform:"translateX(0)"}],
+            {duration:250}
+          );
+        }
+      });
+      hairgrid.appendChild(card);
+    });
+  }
+
   document.getElementById("openWardrobe").addEventListener("click", function(){
     renderWardrobe();
     renderAccessoryShop();
     renderAnimationShop();
+    renderHairShop();
     wardrobeSheet.classList.add("show");
   });
   document.getElementById("openBreaker").addEventListener("click", function(){
@@ -1226,8 +1292,8 @@ body{margin:0;background:var(--sky-bot);overscroll-behavior:none;}
     wardrobeSheet.classList.remove("show");
   });
 
-  var TAB_PANELS = {dress:"tabPanelDress", acc:"tabPanelAcc", anim:"tabPanelAnim"};
-  var TAB_BTNS = {dress:"tabBtnDress", acc:"tabBtnAcc", anim:"tabBtnAnim"};
+  var TAB_PANELS = {dress:"tabPanelDress", acc:"tabPanelAcc", anim:"tabPanelAnim", hair:"tabPanelHair"};
+  var TAB_BTNS = {dress:"tabBtnDress", acc:"tabBtnAcc", anim:"tabBtnAnim", hair:"tabBtnHair"};
   Object.keys(TAB_BTNS).forEach(function(key){
     document.getElementById(TAB_BTNS[key]).addEventListener("click", function(){
       Object.keys(TAB_PANELS).forEach(function(k){
