@@ -133,6 +133,7 @@ body{margin:0;background:var(--sky-bot);overscroll-behavior:none;}
 .gamerow .arrow{font-size:20px;opacity:.85;}
 .gamerow-catch{background:linear-gradient(180deg,#FFB4D6,var(--accent-pink-deep));}
 .gamerow-breaker{background:linear-gradient(180deg,#FFD38F,#FF8A5B);}
+.gamerow-unicorn{background:linear-gradient(180deg,#D9C4FF,var(--accent-lav));}
 
 /* ---------- shared overlay ---------- */
 .overlay{position:fixed;inset:0;z-index:30;display:none;}
@@ -314,6 +315,9 @@ body{margin:0;background:var(--sky-bot);overscroll-behavior:none;}
     <button class="gamerow gamerow-breaker" id="openBreaker" type="button">
       <span class="ic">🍓</span><span class="label">フルーツブレイカー</span><span class="arrow">›</span>
     </button>
+    <button class="gamerow gamerow-unicorn" id="openUnicorn" type="button">
+      <span class="ic">🦄</span><span class="label">ユニコーンフラップ</span><span class="arrow">›</span>
+    </button>
   </div>
 
   <!-- catch / bomb score game -->
@@ -355,6 +359,9 @@ body{margin:0;background:var(--sky-bot);overscroll-behavior:none;}
           </button>
           <button class="gamerow gamerow-breaker" id="rankSelectBreaker" type="button">
             <span class="ic">🍓</span><span class="label">フルーツブレイカー</span><span class="arrow">›</span>
+          </button>
+          <button class="gamerow gamerow-unicorn" id="rankSelectUnicorn" type="button">
+            <span class="ic">🦄</span><span class="label">ユニコーンフラップ</span><span class="arrow">›</span>
           </button>
         </div>
         <button class="bigbtn secondary" id="closeRank" style="margin-top:12px;">とじる</button>
@@ -804,6 +811,9 @@ body{margin:0;background:var(--sky-bot);overscroll-behavior:none;}
   document.getElementById("rankSelectBreaker").addEventListener("click", function(){
     showRankScoreFor("breaker_scores", "🍓 フルーツブレイカー");
   });
+  document.getElementById("rankSelectUnicorn").addEventListener("click", function(){
+    showRankScoreFor("unicorn_scores", "🦄 ユニコーンフラップ");
+  });
   document.getElementById("backToRankSelect").addEventListener("click", showRankSelect);
   document.getElementById("closeRank").addEventListener("click", function(){
     rankOverlay.classList.remove("show");
@@ -1196,6 +1206,9 @@ body{margin:0;background:var(--sky-bot);overscroll-behavior:none;}
   });
   document.getElementById("openBreaker").addEventListener("click", function(){
     window.location.href = "breaker.html";
+  });
+  document.getElementById("openUnicorn").addEventListener("click", function(){
+    window.location.href = "unicorn-flap.html";
   });
   document.getElementById("closeWardrobe").addEventListener("click", function(){
     wardrobeSheet.classList.remove("show");
