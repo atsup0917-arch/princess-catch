@@ -690,20 +690,34 @@ body{margin:0;background:var(--sky-bot);overscroll-behavior:none;}
     }catch(e){}
   }
 
-  /* ---- background music: "Children's March Theme" by Cleyton Kauffman
-     (OpenGameArt.org, CC0) ---- */
+  /* ---- background music: real tracks picked at random, no immediate
+     repeats (all OpenGameArt.org, CC0): Children's March Theme (Cleyton
+     Kauffman), Happy Adventure (Loop), Jump (ThePixel) ---- */
   var musicOn = true;
   try{ musicOn = localStorage.getItem("princesscatch-music") !== "off"; }catch(e){}
   var muteBtn = document.getElementById("muteBtn");
-  var bgmAudio = new Audio("bgm/childrens-march-theme.mp3");
-  bgmAudio.loop = true;
-  bgmAudio.volume = 0.35;
+  var BGM_TRACKS = [
+    "bgm/childrens-march-theme.mp3",
+    "bgm/happy-adventure-loop.mp3",
+    "bgm/jump.mp3"
+  ];
+  var bgmAudio = null, lastBgmTrack = null;
+  function pickNextBgmTrack(){
+    if (BGM_TRACKS.length <= 1) return BGM_TRACKS[0];
+    var pick;
+    do { pick = BGM_TRACKS[Math.floor(Math.random()*BGM_TRACKS.length)]; } while (pick === lastBgmTrack);
+    return pick;
+  }
   function startMusic(){
     if(!musicOn) return;
-    try{ bgmAudio.currentTime = 0; }catch(e){}
+    if (bgmAudio) bgmAudio.pause();
+    lastBgmTrack = pickNextBgmTrack();
+    bgmAudio = new Audio(lastBgmTrack);
+    bgmAudio.loop = true;
+    bgmAudio.volume = 0.35;
     bgmAudio.play().catch(function(){});
   }
-  function stopMusic(){ bgmAudio.pause(); }
+  function stopMusic(){ if (bgmAudio) bgmAudio.pause(); }
   function updateMuteBtn(){ muteBtn.textContent = musicOn ? "🔊" : "🔇"; }
   muteBtn.addEventListener("click", function(){
     musicOn = !musicOn;
