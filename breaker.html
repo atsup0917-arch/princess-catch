@@ -825,6 +825,7 @@
     var cfg = waveConfig(wave);
     G.cfg = cfg;
     G.ball.speed = cfg.speed;
+    recalcGridTop(); // HUD may have wrapped to a 2nd row (combo chip, long wave label, etc.)
     buildBricks(cfg);
   }
 
