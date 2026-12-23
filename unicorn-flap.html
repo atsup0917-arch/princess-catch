@@ -430,19 +430,26 @@
   canvas.height = H * dpr;
   ctx.scale(dpr, dpr);
 
-  // The HUD floats on top of the full-bleed canvas, so its real on-screen
-  // height (which grows with env(safe-area-inset-top) on notched phones)
-  // has to be measured and converted into logical canvas units, or a pipe
-  // gap could roll close enough to the top to end up under the HUD.
+  // Measure the HUD's WORST-CASE height (score maxed out, longest stage
+  // label) once, and keep pipe gaps below that line from the very start -
+  // instead of measuring the current, possibly-smaller state and reacting
+  // after the fact once the score/stage label grows enough to wrap it.
   var pipeTopMargin = 64;
   function recalcPipeTopMargin() {
     var hud = document.querySelector(".hud");
     var canvasRect = canvas.getBoundingClientRect();
     if (!hud || canvasRect.height <= 0) return;
+    var scoreEl = document.getElementById("scoreVal");
+    var stageEl = document.getElementById("stageChip");
+    var prevScore = scoreEl.textContent, prevStage = stageEl.textContent;
+    scoreEl.textContent = "9999";
+    stageEl.textContent = "🌸 あさのおはなばたけ"; // longest stage label
     var hudRect = hud.getBoundingClientRect();
     var scale = H / canvasRect.height;
     var hudBottomInCanvas = (hudRect.bottom - canvasRect.top) * scale;
     pipeTopMargin = Math.max(64, Math.ceil(hudBottomInCanvas) + 10);
+    scoreEl.textContent = prevScore;
+    stageEl.textContent = prevStage;
   }
   recalcPipeTopMargin();
   window.addEventListener("resize", recalcPipeTopMargin);
@@ -652,7 +659,6 @@
     scoreEl.textContent = G.score;
     var st = STAGES[G.stageIdx];
     document.getElementById("stageChip").textContent = st.emoji + " " + st.name;
-    recalcPipeTopMargin(); // score/stage label growing can push the HUD onto a 2nd row
   }
   function popScoreHUD() {
     var scoreEl = document.getElementById("scoreVal");
