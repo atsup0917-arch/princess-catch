@@ -652,6 +652,7 @@
     scoreEl.textContent = G.score;
     var st = STAGES[G.stageIdx];
     document.getElementById("stageChip").textContent = st.emoji + " " + st.name;
+    recalcPipeTopMargin(); // score/stage label growing can push the HUD onto a 2nd row
   }
   function popScoreHUD() {
     var scoreEl = document.getElementById("scoreVal");

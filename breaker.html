@@ -558,7 +558,17 @@
     var hudRect = hud.getBoundingClientRect();
     var scale = H / canvasRect.height;
     var hudBottomInCanvas = (hudRect.bottom - canvasRect.top) * scale;
-    GRID_TOP = Math.max(40, Math.ceil(hudBottomInCanvas) + 10);
+    var newGridTop = Math.max(40, Math.ceil(hudBottomInCanvas) + 10);
+    // The score chip can widen enough mid-wave (e.g. 2 digits -> 3 digits)
+    // to push the HUD onto a 2nd row *after* this wave's bricks were
+    // already placed using the old, smaller GRID_TOP. When that happens,
+    // nudge every still-alive brick down by the difference so they clear
+    // the now-taller HUD instead of staying stuck under it.
+    if (newGridTop > GRID_TOP && typeof G !== "undefined" && G.bricks) {
+      var delta = newGridTop - GRID_TOP;
+      for (var i = 0; i < G.bricks.length; i++) { G.bricks[i].y += delta; }
+    }
+    GRID_TOP = newGridTop;
   }
   recalcGridTop();
   window.addEventListener("resize", recalcGridTop);
@@ -1015,6 +1025,7 @@
     var hearts = "";
     for (var i = 0; i < LIVES_CAP; i++) hearts += i < G.lives ? "💗" : "🤍";
     document.getElementById("livesRow").textContent = hearts;
+    recalcGridTop(); // score growing a digit can push the HUD onto a 2nd row mid-wave
   }
 
   var toastTimer = null;
@@ -1210,6 +1221,7 @@
     } else {
       chip.hidden = true;
     }
+    recalcGridTop(); // the combo chip appearing can also push the HUD onto a 2nd row
   }
 
   function resolveBrickHit(br) {
