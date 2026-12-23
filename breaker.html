@@ -52,9 +52,9 @@
       radial-gradient(circle at 15% 8%, #fff 0, rgba(255,255,255,0) 40%),
       linear-gradient(180deg,#ffd9ec 0%, #f0dcff 45%, #d9e6ff 100%);
     display:flex;
-    align-items:flex-start;
+    align-items:center;
     justify-content:center;
-    padding:14px 8px calc(14px + env(safe-area-inset-bottom,0px));
+    padding:8px 6px calc(8px + env(safe-area-inset-bottom,0px));
     font-family:"Zen Maru Gothic","Hiragino Maru Gothic ProN","Hiragino Sans",sans-serif;
     color:var(--ink);
     -webkit-tap-highlight-color:transparent;
@@ -62,18 +62,23 @@
 
   .stage{
     width:100%;
-    max-width:520px;
+    max-width:560px;
+    height:100%;
+    display:flex;
   }
 
   .card{
     background:var(--card);
     border:3px solid var(--card-edge);
     border-radius:28px;
-    padding:12px 10px 14px;
+    padding:10px 8px 10px;
     box-shadow:0 18px 40px var(--shadow), 0 2px 0 #fff inset;
     display:flex;
     flex-direction:column;
-    gap:10px;
+    gap:8px;
+    flex:1;
+    min-height:0;
+    width:100%;
   }
 
   h1{
@@ -125,16 +130,22 @@
 
   .canvas-wrap{
     position:relative;
-    max-width:500px;
+    flex:1;
+    min-height:0;
+    width:100%;
     margin:0 auto;
     border-radius:18px;
     overflow:hidden;
     box-shadow:0 4px 0 rgba(255,255,255,.7) inset, 0 10px 24px var(--shadow);
+    display:flex;
+    align-items:center;
+    justify-content:center;
   }
   canvas{
-    width:100%;
+    max-width:100%;
+    max-height:100%;
+    width:auto;
     height:auto;
-    aspect-ratio:320/420;
     display:block;
     touch-action:none;
     background:var(--sky-bottom);
@@ -256,34 +267,6 @@
 
   .primary-btn:active,.secondary-btn:active{ transform:translateY(3px); filter:brightness(.97); }
 
-  .controls{
-    display:flex;
-    align-items:center;
-    justify-content:center;
-    gap:16px;
-  }
-  .ctrl-btn{
-    width:58px;
-    height:58px;
-    border-radius:50%;
-    border:none;
-    background:linear-gradient(180deg,#fff,var(--chip));
-    color:var(--pink-deep);
-    font-size:1.5rem;
-    box-shadow:0 5px 0 #e2d4ea, 0 8px 16px var(--shadow);
-    cursor:pointer;
-    user-select:none;
-    transition:transform .1s ease;
-  }
-  .ctrl-btn.active{ transform:translateY(3px); box-shadow:0 2px 0 #e2d4ea; background:var(--chip); }
-  .ctrl-hint{
-    font-size:.68rem;
-    color:var(--ink-soft);
-    text-align:center;
-    max-width:110px;
-    line-height:1.4;
-  }
-
   .toast{
     position:absolute;
     top:10px; left:50%;
@@ -299,7 +282,7 @@
   .toast[hidden]{ display:none; }
 
   @media (prefers-reduced-motion:reduce){
-    .primary-btn,.secondary-btn,.ctrl-btn{ transition:none; }
+    .primary-btn,.secondary-btn{ transition:none; }
   }
 </style>
 </head>
@@ -320,7 +303,7 @@
     </div>
 
     <div class="canvas-wrap" id="canvasWrap">
-      <canvas id="game" width="320" height="420"></canvas>
+      <canvas id="game" width="320" height="650"></canvas>
       <div class="toast" id="toast" hidden></div>
 
       <div class="overlay" id="startOverlay">
@@ -329,7 +312,7 @@
           <h2>プリンセスのフルーツブレイカー</h2>
           <p class="overlay-desc">まほうの じゅうたんで たまを はじき<br>かわいい フルーツを こわしちゃおう!</p>
           <div class="howto">
-            <div>◀ ▶ ボタンか ドラッグで じゅうたんを うごかそう</div>
+            <div>ゆびで ドラッグして じゅうたんを うごかそう</div>
             <div>たまが フルーツに あたると こわれるよ</div>
             <div>たまを おとすと いのちが へるよ(のこり3かい)</div>
             <div>✨キラキラが おちてきたら じゅうたんで キャッチ!</div>
@@ -380,11 +363,6 @@
       </div>
     </div>
 
-    <div class="controls">
-      <button class="ctrl-btn" id="btnLeft" aria-label="ひだりへ うごく">◀</button>
-      <div class="ctrl-hint">ドラッグでも うごけるよ</div>
-      <button class="ctrl-btn" id="btnRight" aria-label="みぎへ うごく">▶</button>
-    </div>
   </div>
 </div>
 
@@ -416,7 +394,7 @@
   ];
 
   // ---------- constants ----------
-  var W = 320, H = 420;
+  var W = 320, H = 650;
   var HS_KEY = "princessFruitBreaker_highscores";
   var MUTE_KEY = "princessFruitBreaker_muted";
 
@@ -838,31 +816,6 @@
     var rect = canvas.getBoundingClientRect();
     return (clientX - rect.left) / rect.width * W;
   }
-
-  var btnLeft = document.getElementById("btnLeft");
-  var btnRight = document.getElementById("btnRight");
-
-  function bindHold(btn, dir) {
-    var active = false;
-    function on(e) {
-      e.preventDefault();
-      active = true;
-      G.moveDir = dir;
-      btn.classList.add("active");
-    }
-    function off() {
-      if (!active) return;
-      active = false;
-      if (G.moveDir === dir) G.moveDir = 0;
-      btn.classList.remove("active");
-    }
-    btn.addEventListener("pointerdown", on);
-    btn.addEventListener("pointerup", off);
-    btn.addEventListener("pointerleave", off);
-    btn.addEventListener("pointercancel", off);
-  }
-  bindHold(btnLeft, -1);
-  bindHold(btnRight, 1);
 
   canvas.addEventListener("pointerdown", function(e){
     if (G.state !== "playing") return;
