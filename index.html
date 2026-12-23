@@ -4,6 +4,14 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <title>プリンセスキャッチ</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" type="image/png" sizes="32x32" href="icons/icon-32.png">
+<link rel="icon" type="image/png" sizes="16x16" href="icons/icon-16.png">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<meta name="theme-color" content="#F571AE">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="ぷりきゃっち">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Mochiy+Pop+One&family=Zen+Maru+Gothic:wght@500;700&display=swap">
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
@@ -1149,6 +1157,14 @@ body{margin:0;background:var(--sky-bot);overscroll-behavior:none;}
   renderPoints();
   startIdleSparkles();
   checkDailyBonus();
+
+  /* ---- PWA: keep localStorage from being evicted on iOS home-screen launches ---- */
+  if("serviceWorker" in navigator){
+    navigator.serviceWorker.register("sw.js").catch(function(e){});
+  }
+  if(navigator.storage && navigator.storage.persist){
+    navigator.storage.persist().catch(function(e){});
+  }
 })();
 </script>
 
