@@ -45,6 +45,9 @@
     overflow:hidden;
     overscroll-behavior:none;
     touch-action:none;
+    -webkit-user-select:none;
+    user-select:none;
+    -webkit-touch-callout:none;
   }
 
   body{
@@ -1198,6 +1201,7 @@
   // ---------- init ----------
   renderScoreBoard(document.getElementById("startScoreBoard"), loadScores());
   updateHUD();
+  startGame();
   requestAnimationFrame(loop);
 
 })();
