@@ -560,7 +560,13 @@
     beep(freq, dur, "sine", 0.05);
     beep(freq * 2, dur * 0.6, "sine", 0.015);
   }
-  var musicTimer = null, musicStep = 0, currentTrack = null;
+  var musicTimer = null, musicStep = 0, currentTrack = null, lastTrack = null;
+  function pickNextTrack() {
+    if (MUSIC_LIBRARY.length <= 1) return MUSIC_LIBRARY[0];
+    var pick;
+    do { pick = MUSIC_LIBRARY[Math.floor(Math.random() * MUSIC_LIBRARY.length)]; } while (pick === lastTrack);
+    return pick;
+  }
   function musicSpeedFactor() {
     return 1 - Math.min(G.stageIdx, 3) * 0.05; // slight hurry-up in later stages
   }
@@ -575,7 +581,8 @@
   function startMusic() {
     clearTimeout(musicTimer);
     if (G.muted) return;
-    currentTrack = MUSIC_LIBRARY[Math.floor(Math.random() * MUSIC_LIBRARY.length)];
+    currentTrack = pickNextTrack();
+    lastTrack = currentTrack;
     musicStep = 0;
     musicStepLoop();
   }

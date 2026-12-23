@@ -731,7 +731,13 @@ body{margin:0;background:var(--sky-bot);overscroll-behavior:none;}
   var musicOn = true;
   try{ musicOn = localStorage.getItem("princesscatch-music") !== "off"; }catch(e){}
   var muteBtn = document.getElementById("muteBtn");
-  var musicTimer = null, musicStep = 0, currentTrack = null;
+  var musicTimer = null, musicStep = 0, currentTrack = null, lastTrack = null;
+  function pickNextTrack() {
+    if (MUSIC_LIBRARY.length <= 1) return MUSIC_LIBRARY[0];
+    var pick;
+    do { pick = MUSIC_LIBRARY[Math.floor(Math.random() * MUSIC_LIBRARY.length)]; } while (pick === lastTrack);
+    return pick;
+  }
   function musicNote(freq, dur){
     try{
       if(!audioCtx){ audioCtx = new (window.AudioContext||window.webkitAudioContext)(); }
@@ -762,7 +768,8 @@ body{margin:0;background:var(--sky-bot);overscroll-behavior:none;}
   function startMusic(){
     clearTimeout(musicTimer);
     if(!musicOn) return;
-    currentTrack = MUSIC_LIBRARY[Math.floor(Math.random()*MUSIC_LIBRARY.length)];
+    currentTrack = pickNextTrack();
+    lastTrack = currentTrack;
     musicStep = 0;
     musicStepLoop();
   }
