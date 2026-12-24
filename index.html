@@ -397,6 +397,10 @@ body{margin:0;background:var(--sky-bot);overscroll-behavior:none;}
 
       <div id="rankScoreView" style="display:none;">
         <h3 id="rankScoreTitle" style="margin:0 0 8px;font-family:var(--font-display);color:var(--accent-pink-deep);font-size:16px;"></h3>
+        <div class="tab-row">
+          <button class="tab-btn active" id="rankPeriodAll" type="button">るいけい</button>
+          <button class="tab-btn" id="rankPeriodWeek" type="button">こんしゅう</button>
+        </div>
         <ul class="ranklist" id="rankListView"></ul>
         <button class="bigbtn secondary" id="backToRankSelect">‹ もどる</button>
       </div>
@@ -640,7 +644,19 @@ body{margin:0;background:var(--sky-bot);overscroll-behavior:none;}
       createdAt: firebase.firestore.FieldValue.serverTimestamp()
     }).catch(function(e){ /* offline or blocked: ignore, local score already saved */ });
   }
-  function renderSharedRankList(collectionName){
+  // Monday 00:00 local time, treated as the start of "this week" - a plain
+  // client-side cutoff computed fresh on every render rather than a stored
+  // value, so it naturally rolls over at the right moment with no reset
+  // job needed.
+  function startOfWeek(){
+    var now = new Date();
+    var day = now.getDay(); // 0=Sun..6=Sat
+    var diffToMonday = (day === 0) ? 6 : day - 1;
+    var monday = new Date(now.getFullYear(), now.getMonth(), now.getDate() - diffToMonday);
+    monday.setHours(0,0,0,0);
+    return monday;
+  }
+  function renderSharedRankList(collectionName, weekOnly){
     collectionName = collectionName || "scores";
     var container = document.getElementById("rankListView");
     if(!container) return;
@@ -657,23 +673,39 @@ body{margin:0;background:var(--sky-bot);overscroll-behavior:none;}
     liLoad.className = "rank-empty";
     liLoad.textContent = "よみこみちゅう…";
     container.appendChild(liLoad);
-    sharedDb.collection(collectionName).orderBy("score","desc").limit(5).get().then(function(snap){
+    // Weekly view: reuse the existing createdAt field (already written on
+    // every score) instead of a second collection - pull a generous recent
+    // batch by time (a single-field index, no composite index/deploy
+    // needed), filter to this week client-side, then re-sort by score. A
+    // family-scale app will never submit anywhere near 300 scores in one
+    // week, so this stays correct without needing server-side pagination.
+    var query = weekOnly
+      ? sharedDb.collection(collectionName).orderBy("createdAt","desc").limit(300)
+      : sharedDb.collection(collectionName).orderBy("score","desc").limit(5);
+    query.get().then(function(snap){
       container.innerHTML = "";
-      if(snap.empty){
+      var rows = [];
+      snap.forEach(function(doc){ rows.push(doc.data()); });
+      if(weekOnly){
+        var weekStart = startOfWeek();
+        rows = rows.filter(function(d){
+          return d && d.createdAt && typeof d.createdAt.toDate === "function" && d.createdAt.toDate() >= weekStart;
+        });
+        rows.sort(function(a,b){ return (b.score||0) - (a.score||0); });
+        rows = rows.slice(0,5);
+      }
+      if(rows.length === 0){
         var liEmpty = document.createElement("li");
         liEmpty.className = "rank-empty";
-        liEmpty.textContent = "まだきろくが ないよ。あそんでみよう！";
+        liEmpty.textContent = weekOnly ? "こんしゅうは まだ きろくが ないよ" : "まだきろくが ないよ。あそんでみよう！";
         container.appendChild(liEmpty);
         return;
       }
-      var i = 0;
-      snap.forEach(function(doc){
-        i++;
-        var d = doc.data();
+      rows.forEach(function(d, i){
         var li = document.createElement("li");
         var rk = document.createElement("span");
         rk.className = "rk";
-        rk.textContent = String(i);
+        rk.textContent = String(i + 1);
         var rname = document.createElement("span");
         rname.className = "rdate";
         rname.textContent = (d && typeof d.name === "string") ? d.name : "？";
@@ -1023,12 +1055,31 @@ body{margin:0;background:var(--sky-bot);overscroll-behavior:none;}
     rankScoreView.style.display = "none";
     rankSelectView.style.display = "block";
   }
+  var currentRankCollection = "scores";
+  var currentRankPeriod = "all"; // "all" | "week"
+  function setRankPeriodUI(){
+    document.getElementById("rankPeriodAll").classList.toggle("active", currentRankPeriod === "all");
+    document.getElementById("rankPeriodWeek").classList.toggle("active", currentRankPeriod === "week");
+  }
   function showRankScoreFor(collectionName, title){
     rankScoreTitle.textContent = title;
-    renderSharedRankList(collectionName);
+    currentRankCollection = collectionName;
+    currentRankPeriod = "all";
+    setRankPeriodUI();
+    renderSharedRankList(collectionName, false);
     rankSelectView.style.display = "none";
     rankScoreView.style.display = "block";
   }
+  document.getElementById("rankPeriodAll").addEventListener("click", function(){
+    currentRankPeriod = "all";
+    setRankPeriodUI();
+    renderSharedRankList(currentRankCollection, false);
+  });
+  document.getElementById("rankPeriodWeek").addEventListener("click", function(){
+    currentRankPeriod = "week";
+    setRankPeriodUI();
+    renderSharedRankList(currentRankCollection, true);
+  });
   document.getElementById("rankPill").addEventListener("click", function(){
     showRankSelect();
     rankOverlay.classList.add("show");
