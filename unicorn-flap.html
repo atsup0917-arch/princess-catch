@@ -801,6 +801,13 @@
   //  input
   // ============================================================
   canvas.addEventListener("pointerdown", function(e){
+    // Defensive guard: the canvas spans the full screen behind the
+    // start/game-over overlays, so if a tap ever lands on the canvas
+    // while one of them is (meant to be) showing - e.g. a brief
+    // hit-testing race right as an overlay toggles hidden - ignore it
+    // instead of silently starting a new game out from under the
+    // とじる/もういちど buttons the player was actually trying to tap.
+    if (!document.getElementById("startOverlay").hidden || !document.getElementById("gameoverOverlay").hidden) return;
     e.preventDefault();
     flap();
   });
