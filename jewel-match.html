@@ -530,6 +530,15 @@
   }
 
   function hasAnyPossibleMove(grid) {
+    // Any special gem on the board is itself always a usable move (per
+    // attemptSwap, swapping one with any neighbor always triggers
+    // something) - without this, a board whose only remaining productive
+    // move involves a special (not a plain type-based 3-run) would read as
+    // "dead" and get needlessly reshuffled, destroying a gem the player
+    // just earned.
+    for (var si = 0; si < grid.length; si++) {
+      if (grid[si] && grid[si].special) return true;
+    }
     for (var r = 0; r < ROWS; r++) {
       for (var c = 0; c < COLS; c++) {
         var i = idx(r, c);
@@ -671,6 +680,7 @@
         for (var k2 = 0; k2 < G.grid.length; k2++) {
           if (G.grid[k2] && G.grid[k2].type === bombEffect.colorType) seed.add(k2);
         }
+        if (typeof bombEffect.bombIdx === "number") seed.add(bombEffect.bombIdx);
       }
     }
     var toClear = expandClearSet(seed);
@@ -851,7 +861,17 @@
     updateHUD();
     G.selected = null;
     if (bothBombs) G.pendingBombEffect = { clearAll: true };
-    else if (oneBomb) G.pendingBombEffect = { colorType: (ca.special === "bomb" ? cb.type : ca.type) };
+    else if (oneBomb) {
+      // The bomb's own cell must be seeded too, not just cells matching the
+      // OTHER gem's color - its own .type is whatever color created it,
+      // which is almost never the same as the gem it was swapped with, so
+      // without this it would survive its own detonation and could be
+      // swapped back and forth for repeated free full-color wipes.
+      G.pendingBombEffect = {
+        colorType: (ca.special === "bomb" ? cb.type : ca.type),
+        bombIdx: (ca.special === "bomb" ? ib : ia)
+      };
+    }
     G.phase = "swapping";
     G.phaseT = 0;
   }

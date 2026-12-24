@@ -656,10 +656,16 @@ body{margin:0;background:var(--sky-bot);overscroll-behavior:none;}
     monday.setHours(0,0,0,0);
     return monday;
   }
+  // Guards against a slower request (the weekly view's 300-doc fetch is
+  // much heavier than the all-time 5-doc one) resolving AFTER a newer tap
+  // and overwriting the list with stale data from the tab the user already
+  // switched away from.
+  var rankRequestToken = 0;
   function renderSharedRankList(collectionName, weekOnly){
     collectionName = collectionName || "scores";
     var container = document.getElementById("rankListView");
     if(!container) return;
+    var myToken = ++rankRequestToken;
     if(!sharedDb){
       container.innerHTML = "";
       var li0 = document.createElement("li");
@@ -683,6 +689,7 @@ body{margin:0;background:var(--sky-bot);overscroll-behavior:none;}
       ? sharedDb.collection(collectionName).orderBy("createdAt","desc").limit(300)
       : sharedDb.collection(collectionName).orderBy("score","desc").limit(5);
     query.get().then(function(snap){
+      if(myToken !== rankRequestToken) return; // a newer request already superseded this one
       container.innerHTML = "";
       var rows = [];
       snap.forEach(function(doc){ rows.push(doc.data()); });
@@ -718,6 +725,7 @@ body{margin:0;background:var(--sky-bot);overscroll-behavior:none;}
         container.appendChild(li);
       });
     }).catch(function(e){
+      if(myToken !== rankRequestToken) return;
       container.innerHTML = "";
       var liErr = document.createElement("li");
       liErr.className = "rank-empty";
