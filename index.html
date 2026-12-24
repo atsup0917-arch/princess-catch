@@ -270,6 +270,11 @@ body{margin:0;background:var(--sky-bot);overscroll-behavior:none;}
 .dcard.equipped{border-color:var(--accent-pink-deep);background:#FFE6F2;box-shadow:0 0 0 3px rgba(245,113,174,.18);}
 .dcard .cost{display:flex;align-items:center;gap:2px;color:var(--accent-gold);text-shadow:0 1px 0 rgba(0,0,0,.08);}
 .dcard .dname{text-align:center;line-height:1.25;}
+.gift-chip{border:2px solid var(--line);border-radius:999px;padding:8px 14px;
+  font-family:var(--font-body);font-weight:700;font-size:14px;color:var(--ink);
+  background:rgba(255,255,255,.9);cursor:pointer;}
+.gift-chip.selected{border-color:var(--accent-pink-deep);background:#FFE6F2;
+  box-shadow:0 0 0 3px rgba(245,113,174,.18);color:var(--accent-pink-deep);}
 
 /* ---------- particle layer ---------- */
 .plane{position:fixed;inset:0;z-index:50;pointer-events:none;overflow:hidden;}
@@ -464,6 +469,7 @@ body{margin:0;background:var(--sky-bot);overscroll-behavior:none;}
     <div class="rank-card">
       <h2>⭐ ともだちに あげる</h2>
       <p style="font-weight:700;font-size:13px;color:var(--ink-soft);margin:0 0 14px;">いま ⭐<span id="giftBalance">0</span> もってるよ</p>
+      <div id="giftRecipientChips" style="display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin:0 0 10px;"></div>
       <div style="margin:0 0 12px;">
         <input type="text" id="giftToName" maxlength="8" placeholder="あげる あいての なまえ"
           style="width:100%;box-sizing:border-box;border:2px solid var(--line);border-radius:14px;
@@ -589,6 +595,19 @@ body{margin:0;background:var(--sky-bot);overscroll-behavior:none;}
   function setPlayerName(name){
     try{ localStorage.setItem(PLAYER_KEY, name); }catch(e){}
     updateNamePillUI();
+    registerPlayerPresence(name);
+  }
+  function sanitizeDocId(name){
+    var id = String(name).replace(/\//g, "_");
+    if(id === "." || id === "..") id = "_" + id;
+    return id;
+  }
+  function registerPlayerPresence(name){
+    if(!sharedDb || !name) return;
+    sharedDb.collection("players").doc(sanitizeDocId(name)).set({
+      name: name,
+      updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+    }).catch(function(e){ /* offline or blocked: ignore */ });
   }
   function updateNamePillUI(){
     var pill = document.getElementById("namePill");
@@ -844,11 +863,43 @@ body{margin:0;background:var(--sky-bot);overscroll-behavior:none;}
   var giftReceivedOverlay = document.getElementById("giftReceivedOverlay");
   var giftReceivedText = document.getElementById("giftReceivedText");
 
+  var giftRecipientChipsEl = document.getElementById("giftRecipientChips");
+  function selectGiftRecipient(name, chipEl){
+    giftToNameInput.value = name;
+    Array.prototype.forEach.call(giftRecipientChipsEl.querySelectorAll(".gift-chip"), function(c){
+      c.classList.remove("selected");
+    });
+    if(chipEl) chipEl.classList.add("selected");
+  }
+  function loadGiftRecipientChips(){
+    giftRecipientChipsEl.innerHTML = "";
+    if(!sharedDb) return;
+    var myName = getPlayerName();
+    sharedDb.collection("players").get().then(function(snap){
+      var seen = {};
+      var names = [];
+      snap.forEach(function(doc){
+        var d = doc.data();
+        var n = d && typeof d.name === "string" ? d.name : null;
+        if(n && n !== myName && !seen[n]){ seen[n] = true; names.push(n); }
+      });
+      names.sort();
+      names.forEach(function(n){
+        var chip = document.createElement("button");
+        chip.type = "button";
+        chip.className = "gift-chip";
+        chip.textContent = n;
+        chip.addEventListener("click", function(){ selectGiftRecipient(n, chip); });
+        giftRecipientChipsEl.appendChild(chip);
+      });
+    }).catch(function(e){ /* offline or blocked: just fall back to typing a name */ });
+  }
   function openGiftOverlay(){
     giftErrorEl.textContent = "";
     giftToNameInput.value = "";
     giftAmountInput.value = "";
     giftBalanceEl.textContent = state.points;
+    loadGiftRecipientChips();
     giftOverlay.classList.add("show");
   }
   document.getElementById("pointsPill").addEventListener("click", openGiftOverlay);
@@ -1470,6 +1521,7 @@ body{margin:0;background:var(--sky-bot);overscroll-behavior:none;}
   startIdleSparkles();
   checkDailyBonus();
   checkIncomingGifts();
+  if(getPlayerName()) registerPlayerPresence(getPlayerName());
 
   /* ---- PWA: keep localStorage from being evicted on iOS home-screen launches ---- */
   if("serviceWorker" in navigator){
