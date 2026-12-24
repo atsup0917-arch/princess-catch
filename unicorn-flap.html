@@ -833,8 +833,8 @@
   function spawnPipe() {
     var score = G.score;
     var gap = gapForScore(score);
-    var margin = 64;
-    var centerY = margin + gap/2 + Math.random() * (H - margin*2 - gap);
+    var margin = pipeTopMargin;
+    var centerY = margin + gap/2 + Math.random() * Math.max(0, H - margin*2 - gap);
     G.pipes.push({
       x: W + PIPE_W,
       w: PIPE_W,
