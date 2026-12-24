@@ -1,0 +1,1073 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" type="image/png" sizes="32x32" href="icons/icon-32.png">
+<link rel="icon" type="image/png" sizes="16x16" href="icons/icon-16.png">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<meta name="theme-color" content="#2ec4b6">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="ぷりきゃっち">
+<title>プリンセスのキャンディーパズル</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Mochiy+Pop+One&family=Zen+Maru+Gothic:wght@500;700;900&display=swap" rel="stylesheet">
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
+
+<style>
+  :root{
+    --sky-top:#e3fff6;
+    --sky-mid:#e4f7ff;
+    --sky-bottom:#dcebff;
+    --card:#fffaf4;
+    --card-edge:#ffffff;
+    --ink:#5b4b6b;
+    --ink-soft:#8d7fa0;
+    --mint:#2ec4b6;
+    --mint-deep:#1a9c8f;
+    --pink-deep:#ef5fa0;
+    --lavender:#b79cf0;
+    --gold:#ffd166;
+    --gold-deep:#e8a90a;
+    --shadow:rgba(91,75,107,.22);
+    --chip:#f7eefb;
+  }
+
+  *{box-sizing:border-box;}
+
+  html,body{
+    height:100%;
+    overflow:hidden;
+    overscroll-behavior:none;
+    touch-action:none;
+    -webkit-user-select:none;
+    user-select:none;
+    -webkit-touch-callout:none;
+  }
+
+  body{
+    margin:0;
+    background:
+      radial-gradient(circle at 15% 8%, #fff 0, rgba(255,255,255,0) 40%),
+      linear-gradient(180deg,#e3fff6 0%, #e4f7ff 45%, #d9e6ff 100%);
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    font-family:"Zen Maru Gothic","Hiragino Maru Gothic ProN","Hiragino Sans",sans-serif;
+    color:var(--ink);
+    -webkit-tap-highlight-color:transparent;
+  }
+
+  .stage{
+    width:100%;
+    max-width:560px;
+    height:100%;
+    display:flex;
+  }
+
+  .card{
+    position:relative;
+    flex:1;
+    min-height:0;
+    width:100%;
+  }
+
+  .hud{
+    position:absolute;
+    top:0; left:0; right:0;
+    z-index:5;
+    padding:calc(10px + env(safe-area-inset-top,0px)) 8px 0;
+    display:flex;
+    align-items:flex-start;
+    gap:6px;
+  }
+  .hud-stats{
+    display:flex;
+    flex-wrap:wrap;
+    gap:6px;
+    row-gap:6px;
+    flex:1;
+    min-width:0;
+  }
+  .hud-actions{
+    display:flex;
+    flex-wrap:nowrap;
+    gap:6px;
+    flex-shrink:0;
+    justify-content:flex-end;
+  }
+  .closebtn{
+    text-decoration:none;
+    color:var(--ink) !important;
+  }
+  .hud-chip{
+    background:var(--chip);
+    border-radius:999px;
+    padding:5px 9px;
+    font-weight:700;
+    font-size:.74rem;
+    color:var(--ink);
+    display:flex;
+    align-items:center;
+    gap:4px;
+    white-space:nowrap;
+  }
+  .hud-chip b{
+    font-variant-numeric:tabular-nums;
+    font-size:.95rem;
+    color:var(--mint-deep);
+  }
+  .combo-chip{
+    background:linear-gradient(180deg,#ffd166,#e8a90a);
+    color:#fff;
+    animation:comboPulse .5s ease-in-out infinite alternate;
+  }
+  .combo-chip[hidden]{ display:none; }
+  .combo-chip b{ color:#fff; }
+  @keyframes comboPulse{ from{ transform:scale(1); } to{ transform:scale(1.08); } }
+  .mute-btn{
+    border:none;
+    cursor:pointer;
+    font-size:.95rem;
+    padding:5px 8px;
+    font-family:inherit;
+    line-height:1;
+  }
+  .mute-btn:active{ transform:translateY(1px); }
+
+  .canvas-wrap{
+    position:absolute;
+    inset:0;
+    overflow:hidden;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+  }
+  canvas{
+    width:100%;
+    height:100%;
+    display:block;
+    touch-action:none;
+    background:var(--sky-bottom);
+  }
+
+  .overlay{
+    position:absolute;
+    inset:0;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    padding:14px;
+    background:rgba(91,75,107,.28);
+    backdrop-filter:blur(1.5px);
+  }
+  .overlay[hidden]{ display:none; }
+
+  .overlay-card{
+    width:100%;
+    max-width:270px;
+    background:var(--card);
+    border-radius:20px;
+    padding:16px 16px 18px;
+    text-align:center;
+    box-shadow:0 10px 26px rgba(91,75,107,.35);
+    max-height:92%;
+    overflow-y:auto;
+  }
+  .overlay-emoji{ font-size:1.9rem; margin:0 0 2px; line-height:1; }
+  .overlay-card h2{
+    font-family:"Mochiy Pop One",cursive,sans-serif;
+    font-size:1.05rem;
+    margin:0 0 8px;
+    color:var(--mint-deep);
+    text-wrap:balance;
+  }
+  .overlay-desc{
+    font-size:.82rem;
+    line-height:1.6;
+    color:var(--ink-soft);
+    margin:0 0 10px;
+  }
+  .howto{
+    display:flex;
+    flex-direction:column;
+    gap:5px;
+    font-size:.74rem;
+    color:var(--ink);
+    background:var(--chip);
+    border-radius:12px;
+    padding:9px 10px;
+    margin-bottom:10px;
+    text-align:left;
+  }
+  .overlay-score{
+    font-size:.95rem;
+    font-weight:700;
+    margin:0 0 2px;
+  }
+  .overlay-score span{ color:var(--mint-deep); font-variant-numeric:tabular-nums; font-size:1.15rem; }
+  .overlay-rank{
+    font-size:.8rem;
+    color:var(--pink-deep);
+    font-weight:700;
+    margin:0 0 10px;
+  }
+
+  .score-board{
+    text-align:left;
+    background:var(--chip);
+    border-radius:12px;
+    padding:9px 12px;
+    margin-bottom:12px;
+  }
+  .score-board-title{
+    font-size:.72rem;
+    font-weight:700;
+    color:var(--ink-soft);
+    margin:0 0 5px;
+    letter-spacing:.04em;
+  }
+  .score-board ol{
+    margin:0; padding:0 0 0 1.1em;
+    font-size:.78rem;
+  }
+  .score-board li{
+    display:flex;
+    justify-content:space-between;
+    gap:8px;
+    padding:1px 0;
+  }
+  .score-board li b{ font-variant-numeric:tabular-nums; color:var(--mint-deep); }
+  .score-board .empty{ font-size:.76rem; color:var(--ink-soft); list-style:none; margin-left:-1.1em; }
+
+  .primary-btn,.secondary-btn{
+    font-family:"Zen Maru Gothic",sans-serif;
+    font-weight:900;
+    font-size:.92rem;
+    border:none;
+    border-radius:999px;
+    padding:10px 20px;
+    cursor:pointer;
+    transition:transform .12s ease, filter .12s ease;
+  }
+  .primary-btn{
+    background:linear-gradient(180deg,#6fe3d6,var(--mint));
+    color:#fff;
+    box-shadow:0 5px 0 var(--mint-deep), 0 8px 16px rgba(46,196,182,.35);
+    width:100%;
+  }
+  .secondary-btn{
+    background:var(--chip);
+    color:var(--ink);
+    box-shadow:0 4px 0 #e2d4ea;
+  }
+  .secondary-btn.active{ background:var(--mint); color:#fff; }
+  .overlay-buttons{ display:flex; gap:10px; }
+  .overlay-buttons .primary-btn, .overlay-buttons .secondary-btn{ flex:1; width:auto; }
+
+  .primary-btn:active,.secondary-btn:active{ transform:translateY(3px); filter:brightness(.97); }
+
+  .toast{
+    position:absolute;
+    top:10px; left:50%;
+    transform:translateX(-50%);
+    background:rgba(91,75,107,.82);
+    color:#fff;
+    font-size:.78rem;
+    font-weight:700;
+    padding:6px 16px;
+    border-radius:999px;
+    white-space:nowrap;
+  }
+  .toast[hidden]{ display:none; }
+
+  @media (prefers-reduced-motion:reduce){
+    .primary-btn,.secondary-btn{ transition:none; }
+  }
+</style>
+</head>
+<body>
+
+
+<div class="stage">
+  <div class="card">
+    <div class="hud">
+      <div class="hud-stats">
+        <div class="hud-chip">スコア <b id="scoreVal">0</b></div>
+        <div class="hud-chip">のこりて <b id="movesVal">25</b></div>
+        <div class="hud-chip combo-chip" id="comboChip" hidden>✨×<b id="comboVal">2</b></div>
+      </div>
+      <div class="hud-actions">
+        <button class="hud-chip mute-btn" id="btnMute" aria-label="おとの きりかえ">🔊</button>
+        <a class="hud-chip mute-btn closebtn" id="btnHome" href="index.html" aria-label="とじる">とじる</a>
+      </div>
+    </div>
+
+    <div class="canvas-wrap" id="canvasWrap">
+      <canvas id="game" width="320" height="650"></canvas>
+      <div class="toast" id="toast" hidden></div>
+
+      <div class="overlay" id="startOverlay">
+        <div class="overlay-card">
+          <p class="overlay-emoji">🍬✨</p>
+          <h2>プリンセスのキャンディーパズル</h2>
+          <p class="overlay-desc">となりあう キャンディを いれかえて<br>おなじ いろを 3つ いじょう そろえよう!</p>
+          <div class="howto">
+            <div>キャンディを タップしてから、となりの キャンディを タップすると いれかわるよ</div>
+            <div>タテかヨコに 3つ そろうと きえて、てんすうが はいるよ</div>
+            <div>きえた あとに つづけて そろうと「れんぞく」で とくてんアップ!</div>
+            <div>そろわない いれかえは てすうを つかわないよ、あんしんして ためしてね</div>
+            <div>のこり 25て つかいきったら おしまい。たかいスコアを ねらおう!</div>
+          </div>
+          <div class="score-board">
+            <p class="score-board-title">これまでの きろく TOP5</p>
+            <div id="startScoreBoard"></div>
+          </div>
+          <button id="btnStart" class="primary-btn">あそぶ</button>
+        </div>
+      </div>
+
+      <div class="overlay" id="gameoverOverlay" hidden>
+        <div class="overlay-card">
+          <p class="overlay-emoji" id="goEmoji">💫</p>
+          <h2 id="goReason">おつかれさま!</h2>
+          <p class="overlay-score">スコア <span id="goScore">0</span> てん</p>
+          <p class="overlay-score" id="goStars" style="display:none;">⭐+<span>0</span> ゲット!</p>
+          <p class="overlay-rank" id="goRank"></p>
+          <div class="score-board">
+            <p class="score-board-title">きろく TOP5</p>
+            <div id="goScoreBoard"></div>
+          </div>
+          <div class="overlay-buttons">
+            <button id="btnRetry" class="primary-btn">もういちど</button>
+            <button id="btnClose" class="secondary-btn">とじる</button>
+          </div>
+        </div>
+      </div>
+
+    </div>
+
+  </div>
+</div>
+
+<script>
+(function(){
+  "use strict";
+
+  // ---------- constants ----------
+  var W = 320, H = 650;
+  var HS_KEY = "princessCandyMatch_highscores";
+  var MUTE_KEY = "princessCandyMatch_muted";
+
+  // 8*40=320 fills the canvas width edge-to-edge; 13 rows (520px) fills nearly
+  // the full H=650 canvas height below the HUD, so the board uses the whole
+  // screen like the other games instead of leaving a big empty gap at the
+  // bottom.
+  var COLS = 8, ROWS = 13, TILE = 40;
+  var MOVES_START = 25; // generous move count - this puzzle is meant to feel
+                          // "sit and think" rather than time-pressured, a
+                          // deliberate contrast with breaker/unicorn's
+                          // real-time pressure
+  // 5 candy types (not 6): with 6+ types a child takes noticeably longer to
+  // spot a match on an 8x9 board, which reads as frustrating rather than
+  // relaxing - 5 is the common "easy/kids" tuning point for match-3 boards.
+  var CANDY_TYPES = [
+    { emoji: "🍬", bg: "#ffd1e6" },
+    { emoji: "🍭", bg: "#ffe0b0" },
+    { emoji: "🍇", bg: "#e3d2ff" },
+    { emoji: "🍊", bg: "#ffe9a8" },
+    { emoji: "💎", bg: "#bfeaff" }
+  ];
+
+  var canvas = document.getElementById("game");
+  var ctx = canvas.getContext("2d");
+  var dpr = Math.max(1, window.devicePixelRatio || 1);
+  canvas.width = W * dpr;
+  canvas.height = H * dpr;
+  ctx.scale(dpr, dpr);
+
+  // Same "worst-case, once" HUD clearance technique used in breaker.html's
+  // recalcGridTop()/unicorn-flap.html's recalcPipeTopMargin(): force the HUD
+  // text to its longest plausible state, measure its real rendered bottom
+  // edge once, and keep the board below that line from the very first
+  // frame - never react after the fact.
+  var boardTop = 90;
+  var boardLeft = (W - COLS * TILE) / 2;
+  function recalcBoardTop() {
+    var hud = document.querySelector(".hud");
+    var canvasRect = canvas.getBoundingClientRect();
+    if (!hud || canvasRect.height <= 0) return;
+    var scoreEl = document.getElementById("scoreVal");
+    var movesEl = document.getElementById("movesVal");
+    var comboChip = document.getElementById("comboChip");
+    var prevScore = scoreEl.textContent, prevMoves = movesEl.textContent, prevComboHidden = comboChip.hidden;
+    scoreEl.textContent = "9999";
+    movesEl.textContent = "99";
+    comboChip.hidden = false;
+    var hudRect = hud.getBoundingClientRect();
+    var scale = H / canvasRect.height;
+    var hudBottomInCanvas = (hudRect.bottom - canvasRect.top) * scale;
+    boardTop = Math.max(60, Math.ceil(hudBottomInCanvas) + 10);
+    scoreEl.textContent = prevScore;
+    movesEl.textContent = prevMoves;
+    comboChip.hidden = prevComboHidden;
+  }
+  recalcBoardTop();
+  window.addEventListener("resize", recalcBoardTop);
+
+  function clamp(v, lo, hi) { return Math.max(lo, Math.min(hi, v)); }
+  function idx(r, c) { return r * COLS + c; }
+  function inBounds(r, c) { return r >= 0 && r < ROWS && c >= 0 && c < COLS; }
+  function randomType() { return Math.floor(Math.random() * CANDY_TYPES.length); }
+
+  // ---------- state ----------
+  var G = {
+    state: "idle", // idle | playing | resolving | gameover
+    score: 0,
+    moves: MOVES_START,
+    combo: 0,
+    grid: new Array(COLS * ROWS).fill(0),
+    selected: null, // {r,c} or null
+    anims: [], // transient per-cell visual animations: {type:"pop"|"fall"|"swap", ...}
+    phase: "idle", // idle | swapping | clearing | falling | refilling
+    phaseT: 0,
+    pendingSwap: null,
+    fallOffsets: new Array(COLS * ROWS).fill(0), // current render y-offset in px, per cell, for fall/refill tween
+    muted: false,
+    lastT: 0
+  };
+
+  try { G.muted = localStorage.getItem(MUTE_KEY) === "1"; } catch (e) {}
+
+  // ---------- board generation ----------
+  function cellMatchesAt(grid, r, c, type) {
+    // would placing `type` at (r,c) immediately create a 3-run? used only
+    // during initial board generation to avoid free starting matches.
+    if (c >= 2 && grid[idx(r, c-1)] === type && grid[idx(r, c-2)] === type) return true;
+    if (r >= 2 && grid[idx(r-1, c)] === type && grid[idx(r-2, c)] === type) return true;
+    return false;
+  }
+
+  function generateCleanBoard() {
+    var grid = new Array(COLS * ROWS);
+    for (var r = 0; r < ROWS; r++) {
+      for (var c = 0; c < COLS; c++) {
+        var t;
+        var tries = 0;
+        do { t = randomType(); tries++; } while (cellMatchesAt(grid, r, c, t) && tries < 20);
+        grid[idx(r, c)] = t;
+      }
+    }
+    return grid;
+  }
+
+  // ---------- match detection ----------
+  // Returns {cells: Set<index>, groups: [{len}]} describing every run of 3+
+  // found right now, scanning rows then columns independently (an L/T shaped
+  // match is simply counted as two separate groups that happen to share a
+  // cell - both length bonuses apply, which is a generous, kid-friendly call).
+  function findMatches(grid) {
+    var cells = new Set();
+    var groups = [];
+    for (var r = 0; r < ROWS; r++) {
+      var runStart = 0;
+      for (var c = 1; c <= COLS; c++) {
+        var same = c < COLS && grid[idx(r, c)] === grid[idx(r, runStart)];
+        if (!same) {
+          var len = c - runStart;
+          if (len >= 3) {
+            groups.push({ len: len });
+            for (var k = runStart; k < c; k++) cells.add(idx(r, k));
+          }
+          runStart = c;
+        }
+      }
+    }
+    for (var c2 = 0; c2 < COLS; c2++) {
+      var runStart2 = 0;
+      for (var r2 = 1; r2 <= ROWS; r2++) {
+        var same2 = r2 < ROWS && grid[idx(r2, c2)] === grid[idx(runStart2, c2)];
+        if (!same2) {
+          var len2 = r2 - runStart2;
+          if (len2 >= 3) {
+            groups.push({ len: len2 });
+            for (var k2 = runStart2; k2 < r2; k2++) cells.add(idx(k2, c2));
+          }
+          runStart2 = r2;
+        }
+      }
+    }
+    return { cells: cells, groups: groups };
+  }
+
+  // ---------- no-possible-move detection + reshuffle ----------
+  function wouldMatchAfterSwap(grid, i1, i2) {
+    var tmp = grid[i1];
+    grid[i1] = grid[i2];
+    grid[i2] = tmp;
+    var has = findMatches(grid).cells.size > 0;
+    tmp = grid[i1];
+    grid[i1] = grid[i2];
+    grid[i2] = tmp;
+    return has;
+  }
+
+  function hasAnyPossibleMove(grid) {
+    for (var r = 0; r < ROWS; r++) {
+      for (var c = 0; c < COLS; c++) {
+        var i = idx(r, c);
+        if (c + 1 < COLS && wouldMatchAfterSwap(grid, i, idx(r, c + 1))) return true;
+        if (r + 1 < ROWS && wouldMatchAfterSwap(grid, i, idx(r + 1, c))) return true;
+      }
+    }
+    return false;
+  }
+
+  function dealValidBoard() {
+    var grid, tries = 0;
+    do {
+      grid = generateCleanBoard();
+      tries++;
+    } while (!hasAnyPossibleMove(grid) && tries < 30);
+    return grid;
+  }
+
+  function reshuffleBoard() {
+    G.grid = dealValidBoard();
+    G.fallOffsets = new Array(COLS * ROWS).fill(0);
+    showToast("てが なくなったよ、シャッフルするね!");
+    playSound("shuffle");
+  }
+
+  // ---------- scoring ----------
+  // 10pts/candy is the base unit; a 4-match adds a flat +20, a 5+-match
+  // adds +40 - rewards harder-to-set-up matches without making 3-matches
+  // feel worthless. The whole group's points are then multiplied by the
+  // current cascade combo tier (see comboMultiplier, same shape as
+  // breaker.html's).
+  function scoreForGroup(len) {
+    var base = len * 10;
+    if (len >= 5) base += 40;
+    else if (len === 4) base += 20;
+    return base;
+  }
+  function comboMultiplier(combo) {
+    if (combo >= 5) return 2;
+    if (combo >= 3) return 1.5;
+    return 1;
+  }
+
+  // ---------- resolve loop (state machine, driven from update(dt)) ----------
+  var CLEAR_DUR = 220, FALL_DUR = 180, SWAP_DUR = 140;
+
+  function beginResolvePass() {
+    var result = findMatches(G.grid);
+    if (result.cells.size === 0) {
+      endResolve();
+      return;
+    }
+    G.combo += 1;
+    var gained = 0;
+    for (var i = 0; i < result.groups.length; i++) {
+      gained += scoreForGroup(result.groups[i].len);
+    }
+    gained = Math.round(gained * comboMultiplier(G.combo));
+    G.score += gained;
+    updateHUD();
+    updateComboUI();
+    if (G.combo === 3 || G.combo === 5) {
+      showToast(G.combo + "れんぞく! ×" + comboMultiplier(G.combo), 900);
+      playSound("combo");
+    } else {
+      playSound("pop");
+    }
+
+    G.clearingCells = result.cells;
+    G.phase = "clearing";
+    G.phaseT = 0;
+  }
+
+  function applyGravityAndRefill() {
+    for (var c = 0; c < COLS; c++) {
+      var write = ROWS - 1;
+      for (var r = ROWS - 1; r >= 0; r--) {
+        var i = idx(r, c);
+        if (G.grid[i] !== null) {
+          if (write !== r) {
+            G.grid[idx(write, c)] = G.grid[i];
+            G.grid[i] = null;
+            // the candy visually falls from its old row to `write`'s row
+            G.fallOffsets[idx(write, c)] = (write - r) * -TILE;
+          }
+          write--;
+        }
+      }
+      for (var r2 = write; r2 >= 0; r2--) {
+        G.grid[idx(r2, c)] = randomType();
+        // new candies spawn above the board and fall in
+        G.fallOffsets[idx(r2, c)] = (r2 - write - 1) * -TILE - TILE;
+      }
+    }
+    G.phase = "falling";
+    G.phaseT = 0;
+  }
+
+  function endResolve() {
+    G.combo = 0;
+    updateComboUI();
+    G.phase = "idle";
+    G.selected = null;
+    if (!hasAnyPossibleMove(G.grid)) {
+      reshuffleBoard();
+    }
+    if (G.moves <= 0 && G.state === "playing") {
+      gameOver();
+    }
+  }
+
+  function update(dt) {
+    if (G.state !== "playing") return;
+    var dtMs = dt * 1000;
+    if (G.phase === "swapping") {
+      G.phaseT += dtMs;
+      if (G.phaseT >= SWAP_DUR) {
+        G.phase = "idle";
+        beginResolvePass();
+      }
+    } else if (G.phase === "clearing") {
+      G.phaseT += dtMs;
+      if (G.phaseT >= CLEAR_DUR) {
+        G.clearingCells.forEach(function(i){ G.grid[i] = null; });
+        applyGravityAndRefill();
+      }
+    } else if (G.phase === "falling") {
+      G.phaseT += dtMs;
+      var tRatio = clamp(G.phaseT / FALL_DUR, 0, 1);
+      for (var i = 0; i < G.fallOffsets.length; i++) {
+        if (G.fallOffsets[i] !== 0) {
+          // ease-out toward 0 (resting position)
+        }
+      }
+      if (G.phaseT >= FALL_DUR) {
+        G.fallOffsets = new Array(COLS * ROWS).fill(0);
+        G.phase = "idle";
+        beginResolvePass();
+      }
+    }
+  }
+
+  // ---------- input ----------
+  function toBoardCell(clientX, clientY) {
+    var rect = canvas.getBoundingClientRect();
+    var scale = H / rect.height;
+    var x = (clientX - rect.left) * scale;
+    var y = (clientY - rect.top) * scale;
+    var c = Math.floor((x - boardLeft) / TILE);
+    var r = Math.floor((y - boardTop) / TILE);
+    if (!inBounds(r, c)) return null;
+    return { r: r, c: c };
+  }
+
+  function attemptSwap(a, b) {
+    var ia = idx(a.r, a.c), ib = idx(b.r, b.c);
+    var tmp = G.grid[ia];
+    G.grid[ia] = G.grid[ib];
+    G.grid[ib] = tmp;
+    var matched = findMatches(G.grid).cells.size > 0;
+    if (!matched) {
+      // revert - no match, no move spent, gentle "no" feedback
+      tmp = G.grid[ia];
+      G.grid[ia] = G.grid[ib];
+      G.grid[ib] = tmp;
+      playSound("no");
+      G.selected = null;
+      return;
+    }
+    G.moves = Math.max(0, G.moves - 1);
+    updateHUD();
+    G.selected = null;
+    G.phase = "swapping";
+    G.phaseT = 0;
+  }
+
+  canvas.addEventListener("pointerdown", function(e){
+    // Guard against the full-screen canvas swallowing a tap meant for the
+    // start/game-over overlay buttons (same fix applied to
+    // unicorn-flap.html today - see its canvas pointerdown handler).
+    if (!document.getElementById("startOverlay").hidden || !document.getElementById("gameoverOverlay").hidden) return;
+    if (G.state !== "playing" || G.phase !== "idle") return;
+    var cell = toBoardCell(e.clientX, e.clientY);
+    if (!cell) return;
+    if (!G.selected) {
+      G.selected = cell;
+      return;
+    }
+    if (G.selected.r === cell.r && G.selected.c === cell.c) {
+      G.selected = null;
+      return;
+    }
+    var dr = Math.abs(G.selected.r - cell.r), dc = Math.abs(G.selected.c - cell.c);
+    var adjacent = (dr + dc) === 1;
+    if (adjacent) {
+      attemptSwap(G.selected, cell);
+    } else {
+      G.selected = cell; // move selection instead of erroring - forgiving for small fingers
+    }
+  });
+
+  document.addEventListener("touchmove", function(e){ e.preventDefault(); }, { passive: false });
+  document.addEventListener("gesturestart", function(e){ e.preventDefault(); });
+
+  // ---------- flow ----------
+  function startGame() {
+    ensureAudio();
+    G.state = "playing";
+    G.score = 0;
+    G.moves = MOVES_START;
+    G.combo = 0;
+    G.selected = null;
+    G.phase = "idle";
+    G.fallOffsets = new Array(COLS * ROWS).fill(0);
+    G.grid = dealValidBoard();
+    updateHUD();
+    updateComboUI();
+    document.getElementById("startOverlay").hidden = true;
+    document.getElementById("gameoverOverlay").hidden = true;
+    startMusic();
+  }
+
+  /* ---- shared family ranking (Firebase, same project as princesscatch) ---- */
+  var PLAYER_KEY = "princesscatch-player-name";
+  var firebaseConfig = {
+    apiKey: "AIzaSyC8oJgP7Yf0z3X3_3TuxvosNOtomJGX1zk",
+    authDomain: "princess-catch-game.firebaseapp.com",
+    projectId: "princess-catch-game",
+    storageBucket: "princess-catch-game.firebasestorage.app",
+    messagingSenderId: "999869143031",
+    appId: "1:999869143031:web:23c00fa82c6320601ac0f2"
+  };
+  var sharedDb = null;
+  try{
+    if(window.firebase){
+      firebase.initializeApp(firebaseConfig);
+      sharedDb = firebase.firestore();
+    }
+  }catch(e){ sharedDb = null; }
+
+  function getPlayerName(){
+    try{ return localStorage.getItem(PLAYER_KEY) || null; }catch(e){ return null; }
+  }
+  function submitSharedScore(finalScore){
+    if(!sharedDb) return;
+    var name = getPlayerName();
+    if(!name) return;
+    sharedDb.collection("candy_scores").add({
+      name: name,
+      score: finalScore,
+      createdAt: firebase.firestore.FieldValue.serverTimestamp()
+    }).catch(function(e){ /* offline or blocked: ignore, local score already saved */ });
+  }
+
+  // Shared ⭐ currency (same localStorage save file as the home screen's
+  // wardrobe). A solid 25-move session tends to land around 800-2500
+  // points (base 10/candy across many guaranteed-successful swaps, plus
+  // cascade bonuses), noticeably higher on average than breaker's score
+  // scale, so a lower conversion rate than breaker's 0.15 keeps a typical
+  // haul in the same ~30-150 star ballpark as the other two games.
+  function awardStars(amount) {
+    amount = Math.max(0, Math.round(amount));
+    if (!amount) return 0;
+    var KEY = "princesscatch-save-v1";
+    var state;
+    try { state = JSON.parse(localStorage.getItem(KEY) || "{}"); } catch (e) { state = {}; }
+    state.points = (state.points || 0) + amount;
+    try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {}
+    return amount;
+  }
+
+  function gameOver() {
+    if (G.state === "gameover") return;
+    G.state = "gameover";
+    stopMusic();
+    var scores = loadScores();
+    var entry = { score: G.score, date: new Date().toLocaleDateString("ja-JP") };
+    scores.push(entry);
+    scores.sort(function(a, b){ return b.score - a.score; });
+    var top5 = scores.slice(0, 5);
+    saveScores(top5);
+    var idx2 = top5.indexOf(entry);
+
+    var starsGained = awardStars(G.score * 0.05);
+    var goStars = document.getElementById("goStars");
+    if (starsGained > 0) {
+      goStars.querySelector("span").textContent = starsGained;
+      goStars.style.display = "";
+    } else {
+      goStars.style.display = "none";
+    }
+
+    document.getElementById("goReason").textContent = "てすうが なくなったよ!";
+    document.getElementById("goEmoji").textContent = idx2 === 0 ? "🏆" : "💫";
+    document.getElementById("goScore").textContent = G.score;
+    var rankNote = "";
+    if (idx2 === 0) rankNote = "やったー! さいこうきろくだよ ✨";
+    else if (idx2 > 0) rankNote = "トップ5に ランクイン!(" + (idx2 + 1) + "い)";
+    else rankNote = "つぎは もっと たかいスコアを ねらおう!";
+    document.getElementById("goRank").textContent = rankNote;
+    renderScoreBoard(document.getElementById("goScoreBoard"), top5);
+    document.getElementById("gameoverOverlay").hidden = false;
+    submitSharedScore(G.score);
+  }
+
+  function backToStart() {
+    G.state = "idle";
+    renderScoreBoard(document.getElementById("startScoreBoard"), loadScores());
+    document.getElementById("gameoverOverlay").hidden = true;
+    document.getElementById("startOverlay").hidden = false;
+  }
+
+  // ---------- high scores ----------
+  function loadScores() {
+    try {
+      var raw = localStorage.getItem(HS_KEY);
+      var arr = raw ? JSON.parse(raw) : [];
+      if (!Array.isArray(arr)) return [];
+      return arr;
+    } catch (e) { return []; }
+  }
+  function saveScores(arr) {
+    try { localStorage.setItem(HS_KEY, JSON.stringify(arr)); } catch (e) {}
+  }
+  function renderScoreBoard(el, scores) {
+    if (!scores.length) {
+      el.innerHTML = '<p class="empty">まだ きろくが ないよ</p>';
+      return;
+    }
+    var html = "<ol>";
+    for (var i = 0; i < scores.length; i++) {
+      html += "<li><span>" + (i + 1) + "い</span><b>" + scores[i].score + "</b><span>" + scores[i].date + "</span></li>";
+    }
+    html += "</ol>";
+    el.innerHTML = html;
+  }
+
+  // ---------- HUD ----------
+  function updateHUD() {
+    document.getElementById("scoreVal").textContent = G.score;
+    document.getElementById("movesVal").textContent = G.moves;
+  }
+  function updateComboUI() {
+    var chip = document.getElementById("comboChip");
+    if (!chip) return;
+    if (G.combo >= 2) {
+      chip.hidden = false;
+      document.getElementById("comboVal").textContent = G.combo;
+    } else {
+      chip.hidden = true;
+    }
+  }
+
+  var toastTimer = null;
+  function showToast(text, dur) {
+    var el = document.getElementById("toast");
+    el.textContent = text;
+    el.hidden = false;
+    if (toastTimer) clearTimeout(toastTimer);
+    toastTimer = setTimeout(function(){ el.hidden = true; }, dur || 1300);
+  }
+
+  document.getElementById("btnStart").addEventListener("click", startGame);
+  document.getElementById("btnRetry").addEventListener("click", startGame);
+  document.getElementById("btnClose").addEventListener("click", backToStart);
+
+  // ---------- audio (synthesized, no external files - same technique as breaker.html) ----------
+  var audioCtx = null;
+  function ensureAudio() {
+    if (!audioCtx) {
+      try { audioCtx = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) {}
+    }
+    if (audioCtx && audioCtx.state === "suspended") { audioCtx.resume(); }
+  }
+  function beep(freq, dur, type, peak, delay) {
+    if (G.muted || !audioCtx) return;
+    var t0 = audioCtx.currentTime + (delay || 0);
+    var osc = audioCtx.createOscillator();
+    var gain = audioCtx.createGain();
+    osc.type = type || "sine";
+    osc.frequency.setValueAtTime(freq, t0);
+    gain.gain.setValueAtTime(0, t0);
+    gain.gain.linearRampToValueAtTime(peak || 0.16, t0 + 0.012);
+    gain.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+    osc.connect(gain);
+    gain.connect(audioCtx.destination);
+    osc.start(t0);
+    osc.stop(t0 + dur + 0.03);
+  }
+  function playSound(name) {
+    if (G.muted) return;
+    ensureAudio();
+    if (!audioCtx) return;
+    switch (name) {
+      case "pop":
+        beep(880, 0.1, "square", 0.17);
+        beep(1320, 0.1, "square", 0.12, 0.05);
+        break;
+      case "no": beep(220, 0.1, "sine", 0.12); break;
+      case "combo":
+        beep(988, 0.08, "square", 0.14);
+        beep(1319, 0.1, "square", 0.14, 0.07);
+        break;
+      case "shuffle":
+        beep(660, 0.1, "sine", 0.13);
+        beep(880, 0.12, "sine", 0.13, 0.1);
+        break;
+    }
+  }
+  /* ---- background music: real tracks picked at random, no immediate
+     repeats (all OpenGameArt.org, CC0): Children's March Theme (Cleyton
+     Kauffman), Happy Adventure (Loop), Jump (ThePixel) ---- */
+  var BGM_TRACKS = [
+    "bgm/childrens-march-theme.mp3",
+    "bgm/happy-adventure-loop.mp3",
+    "bgm/jump.mp3"
+  ];
+  var bgmAudio = null, lastBgmTrack = null;
+  function pickNextBgmTrack() {
+    if (BGM_TRACKS.length <= 1) return BGM_TRACKS[0];
+    var pick;
+    do { pick = BGM_TRACKS[Math.floor(Math.random() * BGM_TRACKS.length)]; } while (pick === lastBgmTrack);
+    return pick;
+  }
+  function startMusic() {
+    if (G.muted) return;
+    if (bgmAudio) bgmAudio.pause();
+    lastBgmTrack = pickNextBgmTrack();
+    bgmAudio = new Audio(lastBgmTrack);
+    bgmAudio.loop = true;
+    bgmAudio.volume = 0.35;
+    bgmAudio.play().catch(function(){});
+  }
+  function stopMusic() { if (bgmAudio) bgmAudio.pause(); }
+
+  function updateMuteBtn() {
+    document.getElementById("btnMute").textContent = G.muted ? "🔇" : "🔊";
+  }
+  document.getElementById("btnMute").addEventListener("click", function(){
+    G.muted = !G.muted;
+    try { localStorage.setItem(MUTE_KEY, G.muted ? "1" : "0"); } catch (e) {}
+    updateMuteBtn();
+    if (!G.muted) {
+      ensureAudio();
+      if (G.state === "playing") startMusic();
+    } else {
+      stopMusic();
+    }
+  });
+  updateMuteBtn();
+
+  // ---------- render ----------
+  function drawSky() {
+    var g = ctx.createLinearGradient(0, 0, 0, H);
+    g.addColorStop(0, "#e3fff6");
+    g.addColorStop(0.5, "#e4f7ff");
+    g.addColorStop(1, "#dcebff");
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, W, H);
+  }
+
+  function cellScreenPos(r, c) {
+    var x = boardLeft + c * TILE;
+    var y = boardTop + r * TILE + (G.fallOffsets[idx(r, c)] || 0);
+    return { x: x, y: y };
+  }
+
+  function drawBoard() {
+    for (var r = 0; r < ROWS; r++) {
+      for (var c = 0; c < COLS; c++) {
+        var i = idx(r, c);
+        var type = G.grid[i];
+        if (type === null || type === undefined) continue;
+        if (G.phase === "clearing" && G.clearingCells && G.clearingCells.has(i)) {
+          var shrink = 1 - clamp(G.phaseT / CLEAR_DUR, 0, 1);
+          drawTile(r, c, type, shrink);
+        } else {
+          drawTile(r, c, type, 1);
+        }
+      }
+    }
+    if (G.selected && G.phase === "idle") {
+      var pos = cellScreenPos(G.selected.r, G.selected.c);
+      ctx.save();
+      ctx.strokeStyle = "#ffffff";
+      ctx.lineWidth = 3;
+      ctx.shadowColor = "rgba(255,255,255,.9)";
+      ctx.shadowBlur = 8;
+      ctx.strokeRect(pos.x + 2, pos.y + 2, TILE - 4, TILE - 4);
+      ctx.restore();
+    }
+  }
+
+  function drawTile(r, c, type, scale) {
+    var pos = cellScreenPos(r, c);
+    var cx = pos.x + TILE / 2, cy = pos.y + TILE / 2;
+    var pad = 3;
+    var size = (TILE - pad * 2) * scale;
+    var candy = CANDY_TYPES[type];
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.scale(scale, scale);
+    ctx.translate(-cx, -cy);
+    var rx = cx - size / 2, ry = cy - size / 2, rr = 10;
+    ctx.fillStyle = candy.bg;
+    ctx.beginPath();
+    ctx.moveTo(rx + rr, ry);
+    ctx.arcTo(rx + size, ry, rx + size, ry + size, rr);
+    ctx.arcTo(rx + size, ry + size, rx, ry + size, rr);
+    ctx.arcTo(rx, ry + size, rx, ry, rr);
+    ctx.arcTo(rx, ry, rx + size, ry, rr);
+    ctx.closePath();
+    ctx.fill();
+    ctx.font = (TILE * 0.56) + "px sans-serif";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText(candy.emoji, cx, cy + 1);
+    ctx.restore();
+  }
+
+  function render() {
+    drawSky();
+    if (G.state === "playing") {
+      drawBoard();
+    }
+  }
+
+  function loop(t) {
+    if (!G.lastT) G.lastT = t;
+    var dt = Math.min(0.05, (t - G.lastT) / 1000);
+    G.lastT = t;
+    update(dt);
+    render();
+    requestAnimationFrame(loop);
+  }
+
+  // ---------- init ----------
+  renderScoreBoard(document.getElementById("startScoreBoard"), loadScores());
+  updateHUD();
+  requestAnimationFrame(loop);
+
+  /* ---- PWA: keep localStorage from being evicted on iOS home-screen launches ---- */
+  if("serviceWorker" in navigator){
+    navigator.serviceWorker.register("sw.js").catch(function(e){});
+  }
+  if(navigator.storage && navigator.storage.persist){
+    navigator.storage.persist().catch(function(e){});
+  }
+})();
+</script>
+
+</body>
+</html>
