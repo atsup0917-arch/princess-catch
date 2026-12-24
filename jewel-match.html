@@ -11,7 +11,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="ぷりきゃっち">
-<title>プリンセスのキャンディーパズル</title>
+<title>プリンセスの ジュエルマッチ</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Mochiy+Pop+One&family=Zen+Maru+Gothic:wght@500;700;900&display=swap" rel="stylesheet">
@@ -313,12 +313,13 @@
 
       <div class="overlay" id="startOverlay">
         <div class="overlay-card">
-          <p class="overlay-emoji">🍬✨</p>
-          <h2>プリンセスのキャンディーパズル</h2>
-          <p class="overlay-desc">となりあう キャンディを いれかえて<br>おなじ いろを 3つ いじょう そろえよう!</p>
+          <p class="overlay-emoji">💎✨</p>
+          <h2>プリンセスの ジュエルマッチ</h2>
+          <p class="overlay-desc">となりあう ジュエルを いれかえて<br>おなじ いろを 3つ いじょう そろえよう!</p>
           <div class="howto">
-            <div>キャンディを タップしてから、となりの キャンディを タップすると いれかわるよ</div>
+            <div>ジュエルを タップしてから、となりの ジュエルを タップすると いれかわるよ</div>
             <div>タテかヨコに 3つ そろうと きえて、てんすうが はいるよ</div>
+            <div>4つ・5つ そろえたり L字で そろえたりすると とくべつな ジュエルが できるよ!</div>
             <div>きえた あとに つづけて そろうと「れんぞく」で とくてんアップ!</div>
             <div>そろわない いれかえは てすうを つかわないよ、あんしんして ためしてね</div>
             <div>のこり 25て つかいきったら おしまい。たかいスコアを ねらおう!</div>
@@ -360,8 +361,8 @@
 
   // ---------- constants ----------
   var W = 320, H = 650;
-  var HS_KEY = "princessCandyMatch_highscores";
-  var MUTE_KEY = "princessCandyMatch_muted";
+  var HS_KEY = "princessJewelMatch_highscores";
+  var MUTE_KEY = "princessJewelMatch_muted";
 
   // 8*40=320 fills the canvas width edge-to-edge; 13 rows (520px) fills nearly
   // the full H=650 canvas height below the HUD, so the board uses the whole
@@ -372,15 +373,19 @@
                           // "sit and think" rather than time-pressured, a
                           // deliberate contrast with breaker/unicorn's
                           // real-time pressure
-  // 5 candy types (not 6): with 6+ types a child takes noticeably longer to
-  // spot a match on an 8x9 board, which reads as frustrating rather than
-  // relaxing - 5 is the common "easy/kids" tuning point for match-3 boards.
-  var CANDY_TYPES = [
-    { emoji: "🍬", bg: "#ffd1e6" },
-    { emoji: "🍭", bg: "#ffe0b0" },
-    { emoji: "🍇", bg: "#e3d2ff" },
-    { emoji: "🍊", bg: "#ffe9a8" },
-    { emoji: "💎", bg: "#bfeaff" }
+  // 5 gem colors (not 6): with 6+ types a child takes noticeably longer to
+  // spot a match on this large a board, which reads as frustrating rather
+  // than relaxing - 5 is the common "easy/kids" tuning point for match-3
+  // boards. All five share the exact same cut-gem silhouette and differ
+  // only by color (classic Bejeweled/Candy Crush legibility convention) -
+  // this replaces the original mismatched-shape emoji set, which was hard
+  // to tell apart at a glance.
+  var GEM_TYPES = [
+    { name: "ruby",     base: "#e8355c", light: "#ff7a97", dark: "#a4123a" },
+    { name: "sapphire", base: "#2f7fe0", light: "#7fc1ff", dark: "#1450a0" },
+    { name: "emerald",  base: "#1fb373", light: "#7eeab8", dark: "#0d7a4c" },
+    { name: "amethyst", base: "#9b4fe0", light: "#d3a6ff", dark: "#6a1fae" },
+    { name: "topaz",    base: "#f5a623", light: "#ffd98a", dark: "#b9760a" }
   ];
 
   var canvas = document.getElementById("game");
@@ -422,7 +427,8 @@
   function clamp(v, lo, hi) { return Math.max(lo, Math.min(hi, v)); }
   function idx(r, c) { return r * COLS + c; }
   function inBounds(r, c) { return r >= 0 && r < ROWS && c >= 0 && c < COLS; }
-  function randomType() { return Math.floor(Math.random() * CANDY_TYPES.length); }
+  function randomType() { return Math.floor(Math.random() * GEM_TYPES.length); }
+  function makeCell(type, special) { return { type: type, special: special || null }; }
 
   // ---------- state ----------
   var G = {
@@ -430,13 +436,16 @@
     score: 0,
     moves: MOVES_START,
     combo: 0,
-    grid: new Array(COLS * ROWS).fill(0),
+    grid: [],
     selected: null, // {r,c} or null
-    anims: [], // transient per-cell visual animations: {type:"pop"|"fall"|"swap", ...}
-    phase: "idle", // idle | swapping | clearing | falling | refilling
+    phase: "idle", // idle | swapping | clearing | falling
     phaseT: 0,
-    pendingSwap: null,
+    clearingCells: null,
+    pendingSpecialsToPlace: null,
+    pendingBombEffect: null, // {clearAll:true} or {colorType:n}, set by a bomb-involving swap
     fallOffsets: new Array(COLS * ROWS).fill(0), // current render y-offset in px, per cell, for fall/refill tween
+    particles: [],
+    comboCelebration: null, // {text, tier, t, dur}
     muted: false,
     lastT: 0
   };
@@ -447,8 +456,8 @@
   function cellMatchesAt(grid, r, c, type) {
     // would placing `type` at (r,c) immediately create a 3-run? used only
     // during initial board generation to avoid free starting matches.
-    if (c >= 2 && grid[idx(r, c-1)] === type && grid[idx(r, c-2)] === type) return true;
-    if (r >= 2 && grid[idx(r-1, c)] === type && grid[idx(r-2, c)] === type) return true;
+    if (c >= 2 && grid[idx(r, c-1)].type === type && grid[idx(r, c-2)].type === type) return true;
+    if (r >= 2 && grid[idx(r-1, c)].type === type && grid[idx(r-2, c)].type === type) return true;
     return false;
   }
 
@@ -459,29 +468,32 @@
         var t;
         var tries = 0;
         do { t = randomType(); tries++; } while (cellMatchesAt(grid, r, c, t) && tries < 20);
-        grid[idx(r, c)] = t;
+        grid[idx(r, c)] = makeCell(t, null);
       }
     }
     return grid;
   }
 
   // ---------- match detection ----------
-  // Returns {cells: Set<index>, groups: [{len}]} describing every run of 3+
-  // found right now, scanning rows then columns independently (an L/T shaped
-  // match is simply counted as two separate groups that happen to share a
-  // cell - both length bonuses apply, which is a generous, kid-friendly call).
+  // Returns {cells: Set<index>, groups: [{len, orientation, cells, type}]}
+  // describing every run of 3+ found right now, scanning rows then columns
+  // independently. Each group keeps its own cell list + orientation so
+  // beginResolvePass() can place special gems (see below) - a cell that
+  // shows up in both an 'h' and a 'v' group is exactly an L/T-shaped match,
+  // detected for free with no extra geometry code.
   function findMatches(grid) {
     var cells = new Set();
     var groups = [];
     for (var r = 0; r < ROWS; r++) {
       var runStart = 0;
       for (var c = 1; c <= COLS; c++) {
-        var same = c < COLS && grid[idx(r, c)] === grid[idx(r, runStart)];
+        var same = c < COLS && grid[idx(r, c)].type === grid[idx(r, runStart)].type;
         if (!same) {
           var len = c - runStart;
           if (len >= 3) {
-            groups.push({ len: len });
-            for (var k = runStart; k < c; k++) cells.add(idx(r, k));
+            var groupCells = [];
+            for (var k = runStart; k < c; k++) { cells.add(idx(r, k)); groupCells.push(idx(r, k)); }
+            groups.push({ len: len, orientation: "h", cells: groupCells, type: grid[idx(r, runStart)].type });
           }
           runStart = c;
         }
@@ -490,12 +502,13 @@
     for (var c2 = 0; c2 < COLS; c2++) {
       var runStart2 = 0;
       for (var r2 = 1; r2 <= ROWS; r2++) {
-        var same2 = r2 < ROWS && grid[idx(r2, c2)] === grid[idx(runStart2, c2)];
+        var same2 = r2 < ROWS && grid[idx(r2, c2)].type === grid[idx(runStart2, c2)].type;
         if (!same2) {
           var len2 = r2 - runStart2;
           if (len2 >= 3) {
-            groups.push({ len: len2 });
-            for (var k2 = runStart2; k2 < r2; k2++) cells.add(idx(k2, c2));
+            var groupCells2 = [];
+            for (var k2 = runStart2; k2 < r2; k2++) { cells.add(idx(k2, c2)); groupCells2.push(idx(k2, c2)); }
+            groups.push({ len: len2, orientation: "v", cells: groupCells2, type: grid[idx(runStart2, c2)].type });
           }
           runStart2 = r2;
         }
@@ -544,11 +557,12 @@
   }
 
   // ---------- scoring ----------
-  // 10pts/candy is the base unit; a 4-match adds a flat +20, a 5+-match
+  // 10pts/gem is the base unit; a 4-match adds a flat +20, a 5+-match
   // adds +40 - rewards harder-to-set-up matches without making 3-matches
   // feel worthless. The whole group's points are then multiplied by the
   // current cascade combo tier (see comboMultiplier, same shape as
-  // breaker.html's).
+  // breaker.html's). Special-gem creation and their triggered area-clears
+  // add their own flat bonuses on top (see beginResolvePass).
   function scoreForGroup(len) {
     var base = len * 10;
     if (len >= 5) base += 40;
@@ -561,32 +575,133 @@
     return 1;
   }
 
+  // ---------- special gems ----------
+  // A 4-in-a-row creates a striped gem that clears a full line PERPENDICULAR
+  // to the match (a horizontal 4-match -> clears a column, and vice versa -
+  // this is the standard match-3 convention, counter-intuitive but correct).
+  // An L/T-shaped match (a cell shared by both an 'h' and a 'v' group this
+  // pass) creates a wrapped gem that explodes its surrounding 3x3 when later
+  // triggered. 5-in-a-row creates a color bomb that clears every gem of one
+  // color board-wide. All three auto-trigger the instant they're swept into
+  // any clear (a normal match, another special's blast, or a bomb swap) -
+  // single-pass chain reactions, no separate "armed" state to track.
+  function cellsAffectedBySpecial(i, cell) {
+    var r = Math.floor(i / COLS), c = i % COLS, out = [];
+    if (cell.special === "clearRow") {
+      for (var cc = 0; cc < COLS; cc++) out.push(idx(r, cc));
+    } else if (cell.special === "clearCol") {
+      for (var rr = 0; rr < ROWS; rr++) out.push(idx(rr, c));
+    } else if (cell.special === "wrapped") {
+      for (var dr = -1; dr <= 1; dr++) {
+        for (var dc = -1; dc <= 1; dc++) {
+          if (inBounds(r + dr, c + dc)) out.push(idx(r + dr, c + dc));
+        }
+      }
+    } else if (cell.special === "bomb") {
+      for (var k = 0; k < G.grid.length; k++) {
+        if (G.grid[k] && G.grid[k].type === cell.type) out.push(k);
+      }
+    }
+    return out;
+  }
+
+  function expandClearSet(seed) {
+    var toClear = new Set(seed);
+    var queue = Array.from(seed);
+    while (queue.length) {
+      var i = queue.pop();
+      var cell = G.grid[i];
+      if (!cell || !cell.special) continue;
+      cellsAffectedBySpecial(i, cell).forEach(function(j){
+        if (!toClear.has(j)) { toClear.add(j); queue.push(j); }
+      });
+    }
+    return toClear;
+  }
+
   // ---------- resolve loop (state machine, driven from update(dt)) ----------
   var CLEAR_DUR = 220, FALL_DUR = 180, SWAP_DUR = 140;
 
   function beginResolvePass() {
     var result = findMatches(G.grid);
-    if (result.cells.size === 0) {
+    var bombEffect = G.pendingBombEffect;
+    G.pendingBombEffect = null;
+
+    if (result.cells.size === 0 && !bombEffect) {
       endResolve();
       return;
     }
     G.combo += 1;
-    var gained = 0;
-    for (var i = 0; i < result.groups.length; i++) {
-      gained += scoreForGroup(result.groups[i].len);
+
+    // ---- decide which cells get a new special gem this pass ----
+    var specialsToPlace = {}; // idx -> special kind
+    var priorities = {};
+    function claim(ix, special, priority) {
+      if (priorities[ix] === undefined || priorities[ix] < priority) {
+        specialsToPlace[ix] = special;
+        priorities[ix] = priority;
+      }
     }
+    var byCell = {};
+    result.groups.forEach(function(g, gi){
+      g.cells.forEach(function(ix){ (byCell[ix] = byCell[ix] || []).push(gi); });
+    });
+    result.groups.forEach(function(g){
+      if (g.len >= 5) {
+        claim(g.cells[Math.floor(g.cells.length / 2)], "bomb", 3);
+      } else if (g.len === 4) {
+        var special = g.orientation === "h" ? "clearCol" : "clearRow";
+        claim(g.cells[Math.floor(g.cells.length / 2)], special, 1);
+      }
+    });
+    Object.keys(byCell).forEach(function(ixStr){
+      var gids = byCell[ixStr];
+      if (gids.length < 2) return;
+      var hasH = gids.some(function(gi){ return result.groups[gi].orientation === "h"; });
+      var hasV = gids.some(function(gi){ return result.groups[gi].orientation === "v"; });
+      if (hasH && hasV) claim(+ixStr, "wrapped", 2);
+    });
+
+    // ---- seed the clear set: the match itself, plus any bomb-swap effect ----
+    var seed = new Set(result.cells);
+    if (bombEffect) {
+      if (bombEffect.clearAll) {
+        for (var k = 0; k < G.grid.length; k++) if (G.grid[k]) seed.add(k);
+      } else {
+        for (var k2 = 0; k2 < G.grid.length; k2++) {
+          if (G.grid[k2] && G.grid[k2].type === bombEffect.colorType) seed.add(k2);
+        }
+      }
+    }
+    var toClear = expandClearSet(seed);
+
+    // newly-placed specials survive this pass (they're the reward, not
+    // clutter to clear immediately) - remove them from the clear set.
+    var placedIdxs = Object.keys(specialsToPlace).map(Number);
+    placedIdxs.forEach(function(ix){ toClear.delete(ix); });
+
+    // ---- score: base match score + special-creation bonus + flat rate for
+    // any extra cells a triggered special caught ----
+    var gained = 0;
+    for (var gi2 = 0; gi2 < result.groups.length; gi2++) gained += scoreForGroup(result.groups[gi2].len);
+    placedIdxs.forEach(function(ix){
+      var special = specialsToPlace[ix];
+      gained += special === "bomb" ? 80 : (special === "wrapped" ? 50 : 30);
+    });
+    var extraCount = 0;
+    toClear.forEach(function(ix){
+      if (!result.cells.has(ix)) extraCount++;
+    });
+    gained += extraCount * 10;
     gained = Math.round(gained * comboMultiplier(G.combo));
     G.score += gained;
     updateHUD();
     updateComboUI();
-    if (G.combo === 3 || G.combo === 5) {
-      showToast(G.combo + "れんぞく! ×" + comboMultiplier(G.combo), 900);
-      playSound("combo");
-    } else {
-      playSound("pop");
-    }
+    if (G.combo >= 2) spawnComboCelebration(G.combo);
+    playSound(G.combo >= 2 ? "combo" : "pop");
 
-    G.clearingCells = result.cells;
+    G.clearingCells = toClear;
+    G.pendingSpecialsToPlace = specialsToPlace;
     G.phase = "clearing";
     G.phaseT = 0;
   }
@@ -600,15 +715,15 @@
           if (write !== r) {
             G.grid[idx(write, c)] = G.grid[i];
             G.grid[i] = null;
-            // the candy visually falls from its old row to `write`'s row
+            // the gem visually falls from its old row to `write`'s row
             G.fallOffsets[idx(write, c)] = (write - r) * -TILE;
           }
           write--;
         }
       }
       for (var r2 = write; r2 >= 0; r2--) {
-        G.grid[idx(r2, c)] = randomType();
-        // new candies spawn above the board and fall in
+        G.grid[idx(r2, c)] = makeCell(randomType(), null);
+        // new gems spawn above the board and fall in
         G.fallOffsets[idx(r2, c)] = (r2 - write - 1) * -TILE - TILE;
       }
     }
@@ -630,8 +745,23 @@
   }
 
   function update(dt) {
-    if (G.state !== "playing") return;
     var dtMs = dt * 1000;
+
+    for (var pi = G.particles.length - 1; pi >= 0; pi--) {
+      var p = G.particles[pi];
+      p.t += dtMs;
+      p.vy += 260 * dt;
+      p.x += p.vx * dt;
+      p.y += p.vy * dt;
+      if (p.t > p.dur) G.particles.splice(pi, 1);
+    }
+    if (G.comboCelebration) {
+      G.comboCelebration.t += dtMs;
+      if (G.comboCelebration.t >= G.comboCelebration.dur) G.comboCelebration = null;
+    }
+
+    if (G.state !== "playing") return;
+
     if (G.phase === "swapping") {
       G.phaseT += dtMs;
       if (G.phaseT >= SWAP_DUR) {
@@ -642,21 +772,45 @@
       G.phaseT += dtMs;
       if (G.phaseT >= CLEAR_DUR) {
         G.clearingCells.forEach(function(i){ G.grid[i] = null; });
+        var placed = G.pendingSpecialsToPlace || {};
+        Object.keys(placed).forEach(function(ixStr){
+          var cell = G.grid[+ixStr];
+          if (cell) cell.special = placed[ixStr];
+        });
+        G.pendingSpecialsToPlace = null;
         applyGravityAndRefill();
       }
     } else if (G.phase === "falling") {
       G.phaseT += dtMs;
-      var tRatio = clamp(G.phaseT / FALL_DUR, 0, 1);
-      for (var i = 0; i < G.fallOffsets.length; i++) {
-        if (G.fallOffsets[i] !== 0) {
-          // ease-out toward 0 (resting position)
-        }
-      }
       if (G.phaseT >= FALL_DUR) {
         G.fallOffsets = new Array(COLS * ROWS).fill(0);
         G.phase = "idle";
         beginResolvePass();
       }
+    }
+  }
+
+  // ---------- combo celebration ----------
+  function spawnComboCelebration(combo) {
+    var tier = combo >= 5 ? 3 : (combo >= 3 ? 2 : 1);
+    var text = (tier === 3 ? "だいれんぞく ×" : "れんぞく ×") + combo + "!";
+    G.comboCelebration = { text: text, tier: tier, t: 0, dur: 900 + tier * 150 };
+    spawnComboParticles(tier);
+  }
+
+  function spawnComboParticles(tier) {
+    var n = 10 + tier * 6;
+    var palette = ["#ffd166", "#ef5fa0", "#2ec4b6"];
+    for (var i = 0; i < n; i++) {
+      var ang = Math.random() * Math.PI * 2;
+      var spd = 80 + Math.random() * 140;
+      G.particles.push({
+        x: W / 2, y: H * 0.38,
+        vx: Math.cos(ang) * spd, vy: Math.sin(ang) * spd - 40,
+        t: 0, dur: 420 + Math.random() * 180,
+        color: palette[Math.floor(Math.random() * palette.length)],
+        r: 3 + Math.random() * 2.5
+      });
     }
   }
 
@@ -674,15 +828,21 @@
 
   function attemptSwap(a, b) {
     var ia = idx(a.r, a.c), ib = idx(b.r, b.c);
-    var tmp = G.grid[ia];
-    G.grid[ia] = G.grid[ib];
-    G.grid[ib] = tmp;
-    var matched = findMatches(G.grid).cells.size > 0;
+    var ca = G.grid[ia], cb = G.grid[ib];
+    var bothBombs = ca.special === "bomb" && cb.special === "bomb";
+    var oneBomb = !bothBombs && (ca.special === "bomb" || cb.special === "bomb");
+    G.grid[ia] = cb;
+    G.grid[ib] = ca;
+    // A color bomb swapped with anything always detonates, regardless of
+    // whether the swap would've matched on its own - this is the only way
+    // to trigger one given tap-select-then-tap-adjacent input (no
+    // drag-onto gesture), and matches how every match-3 player expects
+    // bombs to behave: swap it into anything for a guaranteed big payoff.
+    var matched = oneBomb || bothBombs || findMatches(G.grid).cells.size > 0;
     if (!matched) {
       // revert - no match, no move spent, gentle "no" feedback
-      tmp = G.grid[ia];
-      G.grid[ia] = G.grid[ib];
-      G.grid[ib] = tmp;
+      G.grid[ia] = ca;
+      G.grid[ib] = cb;
       playSound("no");
       G.selected = null;
       return;
@@ -690,6 +850,8 @@
     G.moves = Math.max(0, G.moves - 1);
     updateHUD();
     G.selected = null;
+    if (bothBombs) G.pendingBombEffect = { clearAll: true };
+    else if (oneBomb) G.pendingBombEffect = { colorType: (ca.special === "bomb" ? cb.type : ca.type) };
     G.phase = "swapping";
     G.phaseT = 0;
   }
@@ -731,6 +893,10 @@
     G.combo = 0;
     G.selected = null;
     G.phase = "idle";
+    G.pendingSpecialsToPlace = null;
+    G.pendingBombEffect = null;
+    G.particles = [];
+    G.comboCelebration = null;
     G.fallOffsets = new Array(COLS * ROWS).fill(0);
     G.grid = dealValidBoard();
     updateHUD();
@@ -765,7 +931,7 @@
     if(!sharedDb) return;
     var name = getPlayerName();
     if(!name) return;
-    sharedDb.collection("candy_scores").add({
+    sharedDb.collection("jewel_scores").add({
       name: name,
       score: finalScore,
       createdAt: firebase.firestore.FieldValue.serverTimestamp()
@@ -773,11 +939,11 @@
   }
 
   // Shared ⭐ currency (same localStorage save file as the home screen's
-  // wardrobe). A solid 25-move session tends to land around 800-2500
-  // points (base 10/candy across many guaranteed-successful swaps, plus
-  // cascade bonuses), noticeably higher on average than breaker's score
-  // scale, so a lower conversion rate than breaker's 0.15 keeps a typical
-  // haul in the same ~30-150 star ballpark as the other two games.
+  // wardrobe). A solid 25-move session (now with special-gem bonuses on
+  // top) tends to land around 800-2500+ points, noticeably higher on
+  // average than breaker's score scale, so a lower conversion rate than
+  // breaker's 0.15 keeps a typical haul in the same ~30-150 star ballpark
+  // as the other games.
   function awardStars(amount) {
     amount = Math.max(0, Math.round(amount));
     if (!amount) return 0;
@@ -999,13 +1165,13 @@
     for (var r = 0; r < ROWS; r++) {
       for (var c = 0; c < COLS; c++) {
         var i = idx(r, c);
-        var type = G.grid[i];
-        if (type === null || type === undefined) continue;
+        var cell = G.grid[i];
+        if (!cell) continue;
         if (G.phase === "clearing" && G.clearingCells && G.clearingCells.has(i)) {
           var shrink = 1 - clamp(G.phaseT / CLEAR_DUR, 0, 1);
-          drawTile(r, c, type, shrink);
+          drawTile(r, c, cell, shrink);
         } else {
-          drawTile(r, c, type, 1);
+          drawTile(r, c, cell, 1);
         }
       }
     }
@@ -1021,30 +1187,139 @@
     }
   }
 
-  function drawTile(r, c, type, scale) {
+  // A pentagon "cut-gem" silhouette (flat top, two shoulders, pointed
+  // bottom) - every color shares this exact shape, only the fill color
+  // differs, so matches read instantly instead of needing to parse 5
+  // different pictograms.
+  function gemPath(cx, cy, size) {
+    var s = size / 2;
+    ctx.beginPath();
+    ctx.moveTo(cx - 0.5 * s, cy - 0.85 * s);
+    ctx.lineTo(cx + 0.5 * s, cy - 0.85 * s);
+    ctx.lineTo(cx + s, cy - 0.15 * s);
+    ctx.lineTo(cx, cy + s);
+    ctx.lineTo(cx - s, cy - 0.15 * s);
+    ctx.closePath();
+  }
+
+  function drawTile(r, c, cell, scale) {
     var pos = cellScreenPos(r, c);
     var cx = pos.x + TILE / 2, cy = pos.y + TILE / 2;
-    var pad = 3;
-    var size = (TILE - pad * 2) * scale;
-    var candy = CANDY_TYPES[type];
+    var size = TILE - 8;
+    var gem = GEM_TYPES[cell.type];
     ctx.save();
     ctx.translate(cx, cy);
     ctx.scale(scale, scale);
     ctx.translate(-cx, -cy);
-    var rx = cx - size / 2, ry = cy - size / 2, rr = 10;
-    ctx.fillStyle = candy.bg;
-    ctx.beginPath();
-    ctx.moveTo(rx + rr, ry);
-    ctx.arcTo(rx + size, ry, rx + size, ry + size, rr);
-    ctx.arcTo(rx + size, ry + size, rx, ry + size, rr);
-    ctx.arcTo(rx, ry + size, rx, ry, rr);
-    ctx.arcTo(rx, ry, rx + size, ry, rr);
-    ctx.closePath();
+
+    gemPath(cx, cy, size);
+    var grad = ctx.createLinearGradient(cx - size / 2, cy - size / 2, cx + size / 2, cy + size / 2);
+    grad.addColorStop(0, gem.light);
+    grad.addColorStop(1, gem.base);
+    ctx.fillStyle = grad;
     ctx.fill();
-    ctx.font = (TILE * 0.56) + "px sans-serif";
+    ctx.lineWidth = 1.5;
+    ctx.strokeStyle = gem.dark;
+    ctx.stroke();
+
+    // facet lines from the two top corners down to the bottom point
+    var s = size / 2;
+    ctx.strokeStyle = "rgba(0,0,0,.18)";
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(cx - 0.5 * s, cy - 0.85 * s); ctx.lineTo(cx, cy + s);
+    ctx.moveTo(cx + 0.5 * s, cy - 0.85 * s); ctx.lineTo(cx, cy + s);
+    ctx.stroke();
+
+    // diagonal sparkle highlight near the top
+    ctx.strokeStyle = "rgba(255,255,255,.65)";
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(cx - 0.3 * s, cy - 0.6 * s);
+    ctx.lineTo(cx + 0.05 * s, cy - 0.15 * s);
+    ctx.stroke();
+
+    if (cell.special === "clearRow" || cell.special === "clearCol") {
+      ctx.strokeStyle = "rgba(255,255,255,.9)";
+      ctx.lineWidth = 3;
+      if (cell.special === "clearRow") {
+        ctx.beginPath(); ctx.moveTo(cx - s + 2, cy - 4); ctx.lineTo(cx + s - 2, cy - 4); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(cx - s + 2, cy + 4); ctx.lineTo(cx + s - 2, cy + 4); ctx.stroke();
+      } else {
+        ctx.beginPath(); ctx.moveTo(cx - 4, cy - s + 2); ctx.lineTo(cx - 4, cy + s - 2); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(cx + 4, cy - s + 2); ctx.lineTo(cx + 4, cy + s - 2); ctx.stroke();
+      }
+    } else if (cell.special === "wrapped") {
+      ctx.save();
+      ctx.strokeStyle = "rgba(255,255,255,.85)";
+      ctx.lineWidth = 2;
+      ctx.setLineDash([3, 3]);
+      ctx.beginPath();
+      ctx.arc(cx, cy, size * 0.62, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+    } else if (cell.special === "bomb") {
+      ctx.save();
+      ctx.shadowColor = "#ffffff";
+      ctx.shadowBlur = 6 + 4 * Math.sin(performance.now() / 180);
+      gemPath(cx, cy, size * 0.9);
+      ctx.strokeStyle = "rgba(255,255,255,.95)";
+      ctx.lineWidth = 2;
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    ctx.restore();
+  }
+
+  function drawParticle(p) {
+    var a = clamp(1 - p.t / p.dur, 0, 1);
+    ctx.save();
+    ctx.globalAlpha = a;
+    ctx.fillStyle = p.color;
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+
+  function drawComboCelebration() {
+    var cel = G.comboCelebration;
+    if (!cel) return;
+    var p = clamp(cel.t / cel.dur, 0, 1);
+    var scale, alpha, yOffset = 0;
+    if (p < 0.18) {
+      var inP = clamp(p / 0.18, 0, 1);
+      scale = 0.4 + 0.75 * (1 - (1 - inP) * (1 - inP));
+      alpha = inP;
+    } else if (p < 0.7) {
+      var midP = (p - 0.18) / (0.7 - 0.18);
+      scale = 1 + Math.sin(midP * Math.PI * 4) * 0.03;
+      alpha = 1;
+    } else {
+      var outP = (p - 0.7) / 0.3;
+      scale = 1 + outP * 0.3;
+      alpha = 1 - outP;
+      yOffset = outP * -20;
+    }
+    var cx = W / 2, cy = H * 0.38 + yOffset;
+    ctx.save();
+    ctx.globalAlpha = alpha;
+    ctx.translate(cx, cy);
+    ctx.scale(scale, scale);
+    ctx.translate(-cx, -cy);
+    var fontSize = cel.tier === 3 ? 40 : (cel.tier === 2 ? 34 : 28);
+    ctx.font = "900 " + fontSize + "px 'Mochiy Pop One', sans-serif";
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
-    ctx.fillText(candy.emoji, cx, cy + 1);
+    ctx.shadowColor = cel.tier === 3 ? "#ffd166" : "#e8a90a";
+    ctx.shadowBlur = cel.tier === 3 ? 18 : 8;
+    ctx.lineWidth = 6;
+    ctx.strokeStyle = cel.tier === 3 ? "#ef5fa0" : "#e8a90a";
+    ctx.strokeText(cel.text, cx, cy);
+    ctx.shadowBlur = 0;
+    ctx.fillStyle = "#ffffff";
+    ctx.fillText(cel.text, cx, cy);
     ctx.restore();
   }
 
@@ -1053,6 +1328,8 @@
     if (G.state === "playing") {
       drawBoard();
     }
+    for (var pi = 0; pi < G.particles.length; pi++) drawParticle(G.particles[pi]);
+    drawComboCelebration();
   }
 
   function loop(t) {

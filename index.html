@@ -134,7 +134,7 @@ body{margin:0;background:var(--sky-bot);overscroll-behavior:none;}
 .gamerow-catch{background:linear-gradient(180deg,#FFB4D6,var(--accent-pink-deep));}
 .gamerow-breaker{background:linear-gradient(180deg,#FFD38F,#FF8A5B);}
 .gamerow-unicorn{background:linear-gradient(180deg,#D9C4FF,var(--accent-lav));}
-.gamerow-candy{background:linear-gradient(180deg,#8FEADB,#2ec4b6);}
+.gamerow-jewel{background:linear-gradient(180deg,#8FEADB,#2ec4b6);}
 
 /* ---------- shared overlay ---------- */
 .overlay{position:fixed;inset:0;z-index:30;display:none;}
@@ -325,8 +325,8 @@ body{margin:0;background:var(--sky-bot);overscroll-behavior:none;}
     <button class="gamerow gamerow-unicorn" id="openUnicorn" type="button">
       <span class="ic">🦄</span><span class="label">ユニコーンフラップ</span><span class="arrow">›</span>
     </button>
-    <button class="gamerow gamerow-candy" id="openCandy" type="button">
-      <span class="ic">🍬</span><span class="label">キャンディーパズル</span><span class="arrow">›</span>
+    <button class="gamerow gamerow-jewel" id="openJewel" type="button">
+      <span class="ic">💎</span><span class="label">ジュエルマッチ</span><span class="arrow">›</span>
     </button>
   </div>
 
@@ -388,8 +388,8 @@ body{margin:0;background:var(--sky-bot);overscroll-behavior:none;}
           <button class="gamerow gamerow-unicorn" id="rankSelectUnicorn" type="button">
             <span class="ic">🦄</span><span class="label">ユニコーンフラップ</span><span class="arrow">›</span>
           </button>
-          <button class="gamerow gamerow-candy" id="rankSelectCandy" type="button">
-            <span class="ic">🍬</span><span class="label">キャンディーパズル</span><span class="arrow">›</span>
+          <button class="gamerow gamerow-jewel" id="rankSelectJewel" type="button">
+            <span class="ic">💎</span><span class="label">ジュエルマッチ</span><span class="arrow">›</span>
           </button>
         </div>
         <button class="bigbtn secondary" id="closeRank" style="margin-top:12px;">とじる</button>
@@ -1042,8 +1042,8 @@ body{margin:0;background:var(--sky-bot);overscroll-behavior:none;}
   document.getElementById("rankSelectUnicorn").addEventListener("click", function(){
     showRankScoreFor("unicorn_scores", "🦄 ユニコーンフラップ");
   });
-  document.getElementById("rankSelectCandy").addEventListener("click", function(){
-    showRankScoreFor("candy_scores", "🍬 キャンディーパズル");
+  document.getElementById("rankSelectJewel").addEventListener("click", function(){
+    showRankScoreFor("jewel_scores", "💎 ジュエルマッチ");
   });
   document.getElementById("backToRankSelect").addEventListener("click", showRankSelect);
   document.getElementById("closeRank").addEventListener("click", function(){
@@ -1499,8 +1499,8 @@ body{margin:0;background:var(--sky-bot);overscroll-behavior:none;}
   document.getElementById("openUnicorn").addEventListener("click", function(){
     window.location.href = "unicorn-flap.html";
   });
-  document.getElementById("openCandy").addEventListener("click", function(){
-    window.location.href = "candy-match.html";
+  document.getElementById("openJewel").addEventListener("click", function(){
+    window.location.href = "jewel-match.html";
   });
   document.getElementById("closeWardrobe").addEventListener("click", function(){
     wardrobeSheet.classList.remove("show");
