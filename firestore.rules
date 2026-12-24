@@ -79,7 +79,7 @@ service cloud.firestore {
         && request.resource.data.name.size() <= 8
         && request.resource.data.updatedAt is timestamp;
 
-      allow delete: if false;
+      allow delete: if true;
     }
 
     match /{document=**} {
