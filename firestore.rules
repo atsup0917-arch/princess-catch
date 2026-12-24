@@ -47,6 +47,29 @@ service cloud.firestore {
       allow update, delete: if false;
     }
 
+    match /giftTransfers/{giftId} {
+      allow read: if true;
+
+      allow create: if request.resource.data.keys().hasOnly(['fromName', 'toName', 'amount', 'claimed', 'createdAt'])
+        && request.resource.data.fromName is string
+        && request.resource.data.fromName.size() > 0
+        && request.resource.data.fromName.size() <= 8
+        && request.resource.data.toName is string
+        && request.resource.data.toName.size() > 0
+        && request.resource.data.toName.size() <= 8
+        && request.resource.data.amount is int
+        && request.resource.data.amount >= 1
+        && request.resource.data.amount <= 100000
+        && request.resource.data.claimed == false
+        && request.resource.data.createdAt is timestamp;
+
+      allow update: if resource.data.claimed == false
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['claimed'])
+        && request.resource.data.claimed == true;
+
+      allow delete: if false;
+    }
+
     match /{document=**} {
       allow read, write: if false;
     }

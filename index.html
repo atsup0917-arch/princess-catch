@@ -458,6 +458,46 @@ body{margin:0;background:var(--sky-bot);overscroll-behavior:none;}
     </div>
   </div>
 
+  <!-- give stars to another family member's device -->
+  <div class="overlay" id="giftOverlay">
+    <div class="backdrop-wash"></div>
+    <div class="rank-card">
+      <h2>⭐ ともだちに あげる</h2>
+      <p style="font-weight:700;font-size:13px;color:var(--ink-soft);margin:0 0 14px;">いま ⭐<span id="giftBalance">0</span> もってるよ</p>
+      <div style="margin:0 0 12px;">
+        <input type="text" id="giftToName" maxlength="8" placeholder="あげる あいての なまえ"
+          style="width:100%;box-sizing:border-box;border:2px solid var(--line);border-radius:14px;
+          padding:10px 14px;font-family:var(--font-body);font-size:16px;color:var(--ink);
+          background:rgba(255,255,255,.9);text-align:center;">
+      </div>
+      <div style="margin:0 0 10px;">
+        <input type="number" id="giftAmount" min="1" inputmode="numeric" placeholder="いくつ あげる？"
+          style="width:100%;box-sizing:border-box;border:2px solid var(--line);border-radius:14px;
+          padding:10px 14px;font-family:var(--font-body);font-size:16px;color:var(--ink);
+          background:rgba(255,255,255,.9);text-align:center;">
+      </div>
+      <div style="display:flex;gap:6px;justify-content:center;margin:0 0 14px;flex-wrap:wrap;">
+        <button class="pill" type="button" data-giftquick="10" style="padding:6px 12px;font-size:14px;">+10</button>
+        <button class="pill" type="button" data-giftquick="50" style="padding:6px 12px;font-size:14px;">+50</button>
+        <button class="pill" type="button" data-giftquick="100" style="padding:6px 12px;font-size:14px;">+100</button>
+        <button class="pill" type="button" id="giftAllBtn" style="padding:6px 12px;font-size:14px;">ぜんぶ</button>
+      </div>
+      <p id="giftError" style="color:var(--danger);font-size:12px;font-weight:700;min-height:16px;margin:0 0 6px;"></p>
+      <button class="bigbtn" id="giftSendBtn">おくる</button>
+      <button class="bigbtn secondary" id="closeGiftOverlay" style="margin-top:8px;">とじる</button>
+    </div>
+  </div>
+
+  <!-- celebration popup when another device's gift arrives -->
+  <div class="overlay" id="giftReceivedOverlay">
+    <div class="backdrop-wash"></div>
+    <div class="bonus-card">
+      <h2>🎁 ギフトが とどいたよ！</h2>
+      <p id="giftReceivedText" style="font-weight:700;font-size:16px;margin:0 0 16px;"></p>
+      <button class="bigbtn" id="closeGiftReceived">やったー！</button>
+    </div>
+  </div>
+
   <div class="plane" id="plane"></div>
 </div>
 
@@ -793,6 +833,110 @@ body{margin:0;background:var(--sky-bot);overscroll-behavior:none;}
   document.getElementById("closeBonus").addEventListener("click", function(){
     bonusOverlay.classList.remove("show");
   });
+
+  /* ---- give stars to another family member's device (shared via Firestore) ---- */
+  var giftOverlay = document.getElementById("giftOverlay");
+  var giftBalanceEl = document.getElementById("giftBalance");
+  var giftToNameInput = document.getElementById("giftToName");
+  var giftAmountInput = document.getElementById("giftAmount");
+  var giftErrorEl = document.getElementById("giftError");
+  var giftSendBtn = document.getElementById("giftSendBtn");
+  var giftReceivedOverlay = document.getElementById("giftReceivedOverlay");
+  var giftReceivedText = document.getElementById("giftReceivedText");
+
+  function openGiftOverlay(){
+    giftErrorEl.textContent = "";
+    giftToNameInput.value = "";
+    giftAmountInput.value = "";
+    giftBalanceEl.textContent = state.points;
+    giftOverlay.classList.add("show");
+  }
+  document.getElementById("pointsPill").addEventListener("click", openGiftOverlay);
+  document.getElementById("closeGiftOverlay").addEventListener("click", function(){
+    giftOverlay.classList.remove("show");
+  });
+  Array.prototype.forEach.call(document.querySelectorAll("[data-giftquick]"), function(btn){
+    btn.addEventListener("click", function(){
+      var add = parseInt(btn.getAttribute("data-giftquick"), 10) || 0;
+      var cur = parseInt(giftAmountInput.value, 10) || 0;
+      giftAmountInput.value = Math.min(state.points, cur + add);
+    });
+  });
+  document.getElementById("giftAllBtn").addEventListener("click", function(){
+    giftAmountInput.value = state.points;
+  });
+
+  giftSendBtn.addEventListener("click", function(){
+    var toName = giftToNameInput.value.trim();
+    var amount = parseInt(giftAmountInput.value, 10);
+    var myName = getPlayerName();
+
+    if(!myName){ giftErrorEl.textContent = "さきに じぶんの なまえを とうろくしてね"; return; }
+    if(!toName){ giftErrorEl.textContent = "あいての なまえを いれてね"; return; }
+    if(toName.length > 8){ giftErrorEl.textContent = "なまえは 8もじまでだよ"; return; }
+    if(toName === myName){ giftErrorEl.textContent = "じぶんには あげられないよ"; return; }
+    if(!amount || amount < 1){ giftErrorEl.textContent = "1つ いじょう いれてね"; return; }
+    if(amount > state.points){ giftErrorEl.textContent = "もってる ⭐より おおいよ"; return; }
+    if(!sharedDb){ giftErrorEl.textContent = "いまは つながれないよ"; return; }
+
+    giftErrorEl.textContent = "";
+    giftSendBtn.disabled = true;
+
+    sharedDb.collection("giftTransfers").add({
+      fromName: myName,
+      toName: toName,
+      amount: amount,
+      claimed: false,
+      createdAt: firebase.firestore.FieldValue.serverTimestamp()
+    }).then(function(){
+      state.points -= amount;
+      renderPoints();
+      saveState();
+      giftSendBtn.disabled = false;
+      giftOverlay.classList.remove("show");
+    }).catch(function(e){
+      giftErrorEl.textContent = "おくれなかった… もういちど ためしてね";
+      giftSendBtn.disabled = false;
+    });
+  });
+
+  document.getElementById("closeGiftReceived").addEventListener("click", function(){
+    giftReceivedOverlay.classList.remove("show");
+  });
+
+  function checkIncomingGifts(){
+    if(!sharedDb) return;
+    var myName = getPlayerName();
+    if(!myName) return;
+    sharedDb.collection("giftTransfers")
+      .where("toName","==",myName)
+      .where("claimed","==",false)
+      .get()
+      .then(function(snap){
+        if(snap.empty) return;
+        var total = 0;
+        var lines = [];
+        var docsToClaim = [];
+        snap.forEach(function(doc){
+          var d = doc.data();
+          var amt = (d && typeof d.amount === "number") ? d.amount : 0;
+          if(amt > 0){
+            total += amt;
+            lines.push((d && typeof d.fromName === "string" ? d.fromName : "？") + "から ⭐" + amt);
+            docsToClaim.push(doc.ref);
+          }
+        });
+        if(total <= 0) return;
+        addPoints(total);
+        giftReceivedText.textContent = lines.join("、") + " あわせて ⭐" + total + " もらったよ！";
+        giftReceivedOverlay.classList.add("show");
+        spawnConfettiBurst(18);
+        docsToClaim.forEach(function(ref){
+          ref.update({ claimed: true }).catch(function(e){});
+        });
+      })
+      .catch(function(e){ /* offline or blocked: ignore, will retry next load */ });
+  }
 
   /* ---- ranking ---- */
   function renderRankList(container, currentScore){
@@ -1325,6 +1469,7 @@ body{margin:0;background:var(--sky-bot);overscroll-behavior:none;}
   renderPoints();
   startIdleSparkles();
   checkDailyBonus();
+  checkIncomingGifts();
 
   /* ---- PWA: keep localStorage from being evicted on iOS home-screen launches ---- */
   if("serviceWorker" in navigator){
