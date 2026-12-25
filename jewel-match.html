@@ -634,6 +634,11 @@
 
   // ---------- resolve loop (state machine, driven from update(dt)) ----------
   var CLEAR_DUR = 220, FALL_DUR = 180, SWAP_DUR = 140;
+  // shorter + eased (not linear) than the matched-swap slide: this is a
+  // "nope, try again" nudge, not a slow swap-and-undo, so it needs to read
+  // as snappy/immediate rather than a leisurely round trip.
+  var SWAP_FAIL_LEG = 80;
+  function easeOutQuad(x) { return 1 - (1 - x) * (1 - x); }
 
   function beginResolvePass() {
     var result = findMatches(G.grid);
@@ -780,18 +785,19 @@
       G.phaseT += dtMs;
       var sa = G.swapAnim;
       if (sa && sa.failed) {
-        // two-stage there-and-back: slide out toward the other cell, then
-        // slide back to rest. No grid change and no resolve pass follows -
-        // this swap never happened logically, only visually.
+        // quick nudge-and-back, eased so the outward snap reads as
+        // immediate rather than a slow linear slide. No grid change and no
+        // resolve pass follows - this swap never happened logically, only
+        // visually.
         var legP;
-        if (G.phaseT < SWAP_DUR) {
-          legP = G.phaseT / SWAP_DUR;
+        if (G.phaseT < SWAP_FAIL_LEG) {
+          legP = easeOutQuad(G.phaseT / SWAP_FAIL_LEG);
         } else {
-          legP = 1 - clamp((G.phaseT - SWAP_DUR) / SWAP_DUR, 0, 1);
+          legP = 1 - easeOutQuad(clamp((G.phaseT - SWAP_FAIL_LEG) / SWAP_FAIL_LEG, 0, 1));
         }
         G.swapOffsets[sa.ia] = { dx: sa.dx * legP, dy: sa.dy * legP };
         G.swapOffsets[sa.ib] = { dx: -sa.dx * legP, dy: -sa.dy * legP };
-        if (G.phaseT >= SWAP_DUR * 2) {
+        if (G.phaseT >= SWAP_FAIL_LEG * 2) {
           G.swapOffsets = {};
           G.swapAnim = null;
           G.phase = "idle";
