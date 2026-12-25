@@ -150,6 +150,7 @@ body{margin:0;background:var(--sky-bot);overscroll-behavior:none;word-break:keep
 .gamerow-breaker{background:linear-gradient(180deg,#FFD38F,#FF8A5B);}
 .gamerow-unicorn{background:linear-gradient(180deg,#D9C4FF,var(--accent-lav));}
 .gamerow-jewel{background:linear-gradient(180deg,#8FEADB,#2ec4b6);}
+.gamerow-nyanko{background:linear-gradient(180deg,#FFF0D9,#E8A765);}
 
 /* ---------- shared overlay ---------- */
 .overlay{position:fixed;inset:0;z-index:30;display:none;}
@@ -352,6 +353,9 @@ body{margin:0;background:var(--sky-bot);overscroll-behavior:none;word-break:keep
         <button class="gamecard gamerow-jewel" id="openJewel" type="button">
           <span class="gc-ic">💎</span><span class="gc-label">ジュエル<br>マッチ</span>
         </button>
+        <button class="gamecard gamerow-nyanko" id="openNyanko" type="button">
+          <span class="gc-ic">🐱</span><span class="gc-label">にゃんこ<br>RUN</span>
+        </button>
       </div>
       <button class="bigbtn secondary" id="closeGameSelect" style="margin-top:14px;">とじる</button>
     </div>
@@ -417,6 +421,9 @@ body{margin:0;background:var(--sky-bot);overscroll-behavior:none;word-break:keep
           </button>
           <button class="gamerow gamerow-jewel" id="rankSelectJewel" type="button">
             <span class="ic">💎</span><span class="label">ジュエルマッチ</span><span class="arrow">›</span>
+          </button>
+          <button class="gamerow gamerow-nyanko" id="rankSelectNyanko" type="button">
+            <span class="ic">🐱</span><span class="label">にゃんこRUN</span><span class="arrow">›</span>
           </button>
         </div>
         <button class="bigbtn secondary" id="closeRank" style="margin-top:12px;">とじる</button>
@@ -1143,6 +1150,9 @@ body{margin:0;background:var(--sky-bot);overscroll-behavior:none;word-break:keep
   document.getElementById("rankSelectJewel").addEventListener("click", function(){
     showRankScoreFor("jewel_scores", "💎 ジュエルマッチ");
   });
+  document.getElementById("rankSelectNyanko").addEventListener("click", function(){
+    showRankScoreFor("nyanko_scores", "🐱 にゃんこRUN");
+  });
   document.getElementById("backToRankSelect").addEventListener("click", showRankSelect);
   document.getElementById("closeRank").addEventListener("click", function(){
     rankOverlay.classList.remove("show");
@@ -1611,6 +1621,9 @@ body{margin:0;background:var(--sky-bot);overscroll-behavior:none;word-break:keep
   });
   document.getElementById("openJewel").addEventListener("click", function(){
     window.location.href = "jewel-match.html";
+  });
+  document.getElementById("openNyanko").addEventListener("click", function(){
+    window.location.href = "nyanko-run.html";
   });
   document.getElementById("closeWardrobe").addEventListener("click", function(){
     wardrobeSheet.classList.remove("show");
