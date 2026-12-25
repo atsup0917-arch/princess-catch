@@ -945,19 +945,14 @@ body{margin:0;background:var(--sky-bot);overscroll-behavior:none;word-break:keep
 
   var giftRecipientChipsEl = document.getElementById("giftRecipientChips");
   var knownGiftRecipientNames = []; // names seen on the shared "players" list this session
-  var giftUnconfirmedName = null; // set when a name typed by hand doesn't match a known chip, until re-confirmed
   function selectGiftRecipient(name, chipEl){
     giftToNameInput.value = name;
-    giftUnconfirmedName = null;
     giftErrorEl.textContent = "";
     Array.prototype.forEach.call(giftRecipientChipsEl.querySelectorAll(".gift-chip"), function(c){
       c.classList.remove("selected");
     });
     if(chipEl) chipEl.classList.add("selected");
   }
-  giftToNameInput.addEventListener("input", function(){
-    giftUnconfirmedName = null; // typing again after a warning clears the "please confirm" state
-  });
   function loadGiftRecipientChips(){
     giftRecipientChipsEl.innerHTML = "";
     knownGiftRecipientNames = [];
@@ -987,7 +982,6 @@ body{margin:0;background:var(--sky-bot);overscroll-behavior:none;word-break:keep
     giftErrorEl.textContent = "";
     giftToNameInput.value = "";
     giftAmountInput.value = "";
-    giftUnconfirmedName = null;
     giftBalanceEl.textContent = state.points;
     loadGiftRecipientChips();
     giftOverlay.classList.add("show");
@@ -1020,19 +1014,15 @@ body{margin:0;background:var(--sky-bot);overscroll-behavior:none;word-break:keep
     if(amount > state.points){ giftErrorEl.textContent = "もってる ⭐より おおいよ"; return; }
     if(!sharedDb){ giftErrorEl.textContent = "いまは つながれないよ"; return; }
 
-    // A name typed by hand instead of tapped from the known-names chip list
-    // risks a silent typo: the sender's ⭐ would be deducted and the gift
-    // would just never be claimed by anyone, with no error shown. Require
-    // one extra confirming tap (same name, button pressed again) before
-    // actually sending in that case - picking a chip never hits this path.
-    if(knownGiftRecipientNames.indexOf(toName) === -1 && giftUnconfirmedName !== toName){
-      giftUnconfirmedName = toName;
-      giftErrorEl.textContent = "「" + toName + "」は まだ みつからない なまえだよ。まちがってないか たしかめてね。もういちど「おくる」を おすと、そのまま おくるよ";
+    // Only send to names on the known (registered) players list - typos or
+    // made-up names would silently deduct the sender's ⭐ with no one able
+    // to claim it, with no error ever shown.
+    if(knownGiftRecipientNames.indexOf(toName) === -1){
+      giftErrorEl.textContent = "「" + toName + "」は とうろくされた なまえが みつからないよ。うえの いちらんから えらんでね";
       return;
     }
 
     giftErrorEl.textContent = "";
-    giftUnconfirmedName = null;
     giftSendBtn.disabled = true;
 
     sharedDb.collection("giftTransfers").add({
