@@ -446,6 +446,8 @@
     pendingSpecialsToPlace: null,
     pendingBombEffect: null, // {clearAll:true} or {colorType:n}, set by a bomb-involving swap
     fallOffsets: new Array(COLS * ROWS).fill(0), // current render y-offset in px, per cell, for fall/refill tween
+    swapOffsets: {}, // idx -> {dx,dy} render offset in px, only populated for the 2 cells mid-swap
+    swapAnim: null, // {ia, ib, dx, dy, failed} while phase === "swapping"
     particles: [],
     comboCelebration: null, // {text, tier, t, dur}
     muted: false,
@@ -776,7 +778,36 @@
 
     if (G.phase === "swapping") {
       G.phaseT += dtMs;
+      var sa = G.swapAnim;
+      if (sa && sa.failed) {
+        // two-stage there-and-back: slide out toward the other cell, then
+        // slide back to rest. No grid change and no resolve pass follows -
+        // this swap never happened logically, only visually.
+        var legP;
+        if (G.phaseT < SWAP_DUR) {
+          legP = G.phaseT / SWAP_DUR;
+        } else {
+          legP = 1 - clamp((G.phaseT - SWAP_DUR) / SWAP_DUR, 0, 1);
+        }
+        G.swapOffsets[sa.ia] = { dx: sa.dx * legP, dy: sa.dy * legP };
+        G.swapOffsets[sa.ib] = { dx: -sa.dx * legP, dy: -sa.dy * legP };
+        if (G.phaseT >= SWAP_DUR * 2) {
+          G.swapOffsets = {};
+          G.swapAnim = null;
+          G.phase = "idle";
+        }
+        return;
+      }
+      if (sa) {
+        // matched swap: grid is already updated, so slide each gem in from
+        // its old (pre-swap) screen position down to zero offset.
+        var p = 1 - clamp(G.phaseT / SWAP_DUR, 0, 1);
+        G.swapOffsets[sa.ia] = { dx: sa.dx * p, dy: sa.dy * p };
+        G.swapOffsets[sa.ib] = { dx: -sa.dx * p, dy: -sa.dy * p };
+      }
       if (G.phaseT >= SWAP_DUR) {
+        G.swapOffsets = {};
+        G.swapAnim = null;
         G.phase = "idle";
         beginResolvePass();
       }
@@ -843,6 +874,7 @@
     var ca = G.grid[ia], cb = G.grid[ib];
     var bothBombs = ca.special === "bomb" && cb.special === "bomb";
     var oneBomb = !bothBombs && (ca.special === "bomb" || cb.special === "bomb");
+    var dx = (b.c - a.c) * TILE, dy = (b.r - a.r) * TILE;
     G.grid[ia] = cb;
     G.grid[ib] = ca;
     // A color bomb swapped with anything always detonates, regardless of
@@ -852,11 +884,17 @@
     // bombs to behave: swap it into anything for a guaranteed big payoff.
     var matched = oneBomb || bothBombs || findMatches(G.grid).cells.size > 0;
     if (!matched) {
-      // revert - no match, no move spent, gentle "no" feedback
+      // revert the logical grid - no match, no move spent - but still show
+      // a brief there-and-back slide so a failed swap doesn't look like the
+      // tap was simply ignored (it used to snap back within the same
+      // frame, with zero visible motion).
       G.grid[ia] = ca;
       G.grid[ib] = cb;
       playSound("no");
       G.selected = null;
+      G.swapAnim = { ia: ia, ib: ib, dx: dx, dy: dy, failed: true };
+      G.phase = "swapping";
+      G.phaseT = 0;
       return;
     }
     G.moves = Math.max(0, G.moves - 1);
@@ -874,6 +912,7 @@
         bombIdx: (ca.special === "bomb" ? ib : ia)
       };
     }
+    G.swapAnim = { ia: ia, ib: ib, dx: dx, dy: dy, failed: false };
     G.phase = "swapping";
     G.phaseT = 0;
   }
@@ -920,6 +959,8 @@
     G.particles = [];
     G.comboCelebration = null;
     G.fallOffsets = new Array(COLS * ROWS).fill(0);
+    G.swapOffsets = {};
+    G.swapAnim = null;
     G.grid = dealValidBoard();
     updateHUD();
     updateComboUI();
@@ -1178,8 +1219,10 @@
   }
 
   function cellScreenPos(r, c) {
-    var x = boardLeft + c * TILE;
-    var y = boardTop + r * TILE + (G.fallOffsets[idx(r, c)] || 0);
+    var i = idx(r, c);
+    var so = G.swapOffsets[i];
+    var x = boardLeft + c * TILE + (so ? so.dx : 0);
+    var y = boardTop + r * TILE + (G.fallOffsets[i] || 0) + (so ? so.dy : 0);
     return { x: x, y: y };
   }
 
