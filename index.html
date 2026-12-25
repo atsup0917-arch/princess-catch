@@ -117,10 +117,25 @@ body{margin:0;background:var(--sky-bot);overscroll-behavior:none;}
 @keyframes flipview{0%{transform:scaleX(1);}50%{transform:scaleX(0.05);}100%{transform:scaleX(1);}}
 
 /* ---------- game list ---------- */
-.gamelist{
-  position:relative;z-index:5;display:flex;flex-direction:column;gap:12px;
-  padding:10px 16px calc(18px + env(safe-area-inset-bottom,0px));
+.playbtn{
+  position:relative;z-index:5;display:flex;align-items:center;justify-content:center;
+  gap:10px;margin:6px 16px calc(18px + env(safe-area-inset-bottom,0px));
+  border:none;border-radius:999px;padding:14px 24px;cursor:pointer;
+  font-family:var(--font-body);font-weight:700;font-size:17px;color:#fff;
+  background:linear-gradient(180deg,#FFB4D6,var(--accent-pink-deep));
+  box-shadow:0 5px 0 rgba(0,0,0,.12);transition:transform .08s;
 }
+.playbtn:active{transform:translateY(4px);box-shadow:0 1px 0 rgba(0,0,0,.12);}
+.playbtn .ic{font-size:22px;line-height:1;}
+.gamegrid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin:4px 0 2px;}
+.gamecard{
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;
+  border:none;border-radius:20px;padding:18px 8px;cursor:pointer;
+  font-family:var(--font-body);font-weight:700;font-size:13px;line-height:1.3;color:#fff;
+  box-shadow:0 5px 0 rgba(0,0,0,.12);transition:transform .08s;
+}
+.gamecard:active{transform:translateY(4px);box-shadow:0 1px 0 rgba(0,0,0,.12);}
+.gamecard .gc-ic{font-size:32px;line-height:1;}
 .gamerow{
   display:flex;align-items:center;gap:14px;width:100%;
   border-radius:22px;border:none;cursor:pointer;text-align:left;
@@ -315,19 +330,31 @@ body{margin:0;background:var(--sky-bot);overscroll-behavior:none;}
     </div>
   </div>
 
-  <div class="gamelist">
-    <button class="gamerow gamerow-catch" id="openGame" type="button">
-      <span class="ic">👑</span><span class="label">プリンセスキャッチ</span><span class="arrow">›</span>
-    </button>
-    <button class="gamerow gamerow-breaker" id="openBreaker" type="button">
-      <span class="ic">🍓</span><span class="label">フルーツブレイカー</span><span class="arrow">›</span>
-    </button>
-    <button class="gamerow gamerow-unicorn" id="openUnicorn" type="button">
-      <span class="ic">🦄</span><span class="label">ユニコーンフラップ</span><span class="arrow">›</span>
-    </button>
-    <button class="gamerow gamerow-jewel" id="openJewel" type="button">
-      <span class="ic">💎</span><span class="label">ジュエルマッチ</span><span class="arrow">›</span>
-    </button>
+  <button class="playbtn" id="openGameSelect" type="button">
+    <span class="ic">🎮</span><span class="label">あそぶ</span>
+  </button>
+
+  <!-- game select grid -->
+  <div class="overlay" id="gameSelectOverlay">
+    <div class="backdrop-wash"></div>
+    <div class="rank-card" style="width:min(88vw,340px);">
+      <h2>🎮 あそぶ</h2>
+      <div class="gamegrid">
+        <button class="gamecard gamerow-catch" id="openGame" type="button">
+          <span class="gc-ic">👑</span><span class="gc-label">プリンセス<br>キャッチ</span>
+        </button>
+        <button class="gamecard gamerow-breaker" id="openBreaker" type="button">
+          <span class="gc-ic">🍓</span><span class="gc-label">フルーツ<br>ブレイカー</span>
+        </button>
+        <button class="gamecard gamerow-unicorn" id="openUnicorn" type="button">
+          <span class="gc-ic">🦄</span><span class="gc-label">ユニコーン<br>フラップ</span>
+        </button>
+        <button class="gamecard gamerow-jewel" id="openJewel" type="button">
+          <span class="gc-ic">💎</span><span class="gc-label">ジュエル<br>マッチ</span>
+        </button>
+      </div>
+      <button class="bigbtn secondary" id="closeGameSelect" style="margin-top:14px;">とじる</button>
+    </div>
   </div>
 
   <!-- catch / bomb score game -->
@@ -1397,11 +1424,23 @@ body{margin:0;background:var(--sky-bot);overscroll-behavior:none;}
     stopMusic();
     gameOverlay.classList.remove("show");
   }
-  document.getElementById("openGame").addEventListener("click", openGame);
+  document.getElementById("openGame").addEventListener("click", function(){
+    gameSelectOverlay.classList.remove("show");
+    openGame();
+  });
   document.getElementById("btnCatchStart").addEventListener("click", beginCatchPlay);
   document.getElementById("quitGame").addEventListener("click", closeGameOverlay);
   document.getElementById("playAgain").addEventListener("click", beginCatchPlay);
   document.getElementById("closeSummary").addEventListener("click", closeGameOverlay);
+
+  /* ---- game select ---- */
+  var gameSelectOverlay = document.getElementById("gameSelectOverlay");
+  document.getElementById("openGameSelect").addEventListener("click", function(){
+    gameSelectOverlay.classList.add("show");
+  });
+  document.getElementById("closeGameSelect").addEventListener("click", function(){
+    gameSelectOverlay.classList.remove("show");
+  });
 
   /* ---- dress shop ---- */
   var wardrobeSheet = document.getElementById("wardrobeSheet");
