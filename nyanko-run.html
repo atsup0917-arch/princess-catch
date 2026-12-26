@@ -156,6 +156,7 @@
     <div class="hud">
       <div class="hud-stats">
         <div class="hud-chip">スコア <b id="scoreVal">0</b></div>
+        <div class="hud-chip">📏 <b id="distVal">0m</b></div>
         <div class="hud-chip">⭐ <b id="starVal">0</b></div>
         <div class="hud-chip" id="stageChip">🌼 おひさまの こうえん</div>
       </div>
@@ -194,6 +195,7 @@
           <p class="overlay-emoji" id="goEmoji">💫</p>
           <h2 id="goReason">おつかれさま!</h2>
           <p class="overlay-score">スコア <span id="goScore">0</span> てん</p>
+          <p class="overlay-score">そうこうきょり <span id="goDistance">0m</span></p>
           <p class="overlay-score" id="goStars" style="display:none;">⭐+<span>0</span> ゲット!</p>
           <p class="overlay-rank" id="goRank"></p>
           <div class="score-board">
@@ -261,6 +263,14 @@
   function speedForDistance(d){ return clamp(200 + d * 0.035, 200, 430); }
   function maxGapFor(speed){ return clamp(speed * JUMP_AIRTIME * 0.62, 44, 200); }
 
+  var PX_PER_METER = 14; // display-only scale for the "distance traveled" HUD, not used in scoring
+  var DIST_HUD_INTERVAL = 0.3; // seconds between distance chip text updates, to avoid a flickery every-frame readout
+  function formatDistance(px){
+    var m = px / PX_PER_METER;
+    if (m < 1000) return Math.floor(m) + "m";
+    return (m / 1000).toFixed(2) + "km";
+  }
+
   function clamp(v, lo, hi){ return Math.max(lo, Math.min(hi, v)); }
 
   var canvas = document.getElementById("game");
@@ -323,6 +333,7 @@
     stars: [],      // {x, y, r, collected}
     particles: [],
     distance: 0,
+    distHudT: 0,
     speed: 200,
     score: 0,
     starsThisRun: 0,
@@ -672,6 +683,7 @@
     scoreEl.textContent = G.score;
     var starEl = document.getElementById("starVal");
     starEl.textContent = G.starsThisRun;
+    document.getElementById("distVal").textContent = formatDistance(G.distance);
     var st = STAGES[G.stageIdx];
     document.getElementById("stageChip").textContent = st.emoji + " " + st.name;
   }
@@ -720,6 +732,7 @@
     GEN.firstCannonDone = false;
 
     G.distance = 0;
+    G.distHudT = 0;
     G.speed = speedForDistance(0);
     G.score = 0;
     G.starsThisRun = 0;
@@ -867,6 +880,7 @@
     document.getElementById("goReason").textContent = reason || "おつかれさま!";
     document.getElementById("goEmoji").textContent = idx === 0 ? "🏆" : "💫";
     document.getElementById("goScore").textContent = G.score;
+    document.getElementById("goDistance").textContent = formatDistance(G.distance);
     var rankNote = "";
     if (idx === 0) rankNote = "やったー! さいこうきろくだよ ✨";
     else if (idx > 0) rankNote = "トップ5に ランクイン!(" + (idx+1) + "い)";
@@ -931,6 +945,13 @@
     // scroll everything left
     var dx = G.speed * dt;
     G.distance += dx;
+
+    G.distHudT += dt;
+    if (G.distHudT >= DIST_HUD_INTERVAL){
+      G.distHudT = 0;
+      document.getElementById("distVal").textContent = formatDistance(G.distance);
+    }
+
     for (var si = 0; si < G.segments.length; si++) G.segments[si].x -= dx;
     for (var oi = 0; oi < G.obstacles.length; oi++) G.obstacles[oi].x -= dx;
     for (var ci = 0; ci < G.cannons.length; ci++) G.cannons[ci].x -= dx;
