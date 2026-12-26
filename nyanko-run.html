@@ -179,9 +179,10 @@
   .primary-btn:active,.secondary-btn:active{ transform:translateY(3px); filter:brightness(.97); }
 
   .toast{
-    position:absolute; top:10px; left:50%; transform:translateX(-50%);
+    position:absolute; top:10px; left:50%; z-index:6; transform:translateX(-50%);
     background:rgba(107,74,59,.82); color:#fff; font-size:.78rem; font-weight:700;
-    padding:6px 16px; border-radius:999px; white-space:nowrap;
+    padding:6px 16px; border-radius:14px; max-width:84%; text-align:center;
+    line-height:1.4;
   }
   .toast[hidden]{ display:none; }
 
@@ -301,13 +302,19 @@
   var CANNON_SPIN_CAP = 2;
 
   // the dive pad launches floatier/higher than the cannon so a big elevation
-  // drop on landing gives enough total airtime for a long trick chain -
-  // tuned (with the ELEV_MIN->ELEV_MAX=100px drop below) for ~1.5s total
-  // airtime, a comfortable margin over the 1.25s that 5 tricks @ 250ms needs
-  var DIVE_JUMP_VY = -950;
-  var DIVE_GRAVITY = 1350;
-  var DIVE_AIRTIME = 2 * Math.abs(DIVE_JUMP_VY) / DIVE_GRAVITY; // ~1.24s (plus more from the elevation drop)
+  // drop on landing gives enough total airtime for a long trick chain.
+  // Real play came up short of the 5-trick cap (landed after only 4) even
+  // though the original ~1.5s airtime math looked fine on paper - a real
+  // player's reaction time after liftoff eats into that margin more than a
+  // scripted test tap did. Retuned for ~1.63s total airtime (with the
+  // ELEV_MIN->ELEV_MAX=100px drop below) plus a shorter dive-only trick
+  // cooldown (see DIVE_TRICK_COOLDOWN_MS), so 5 tricks only need ~1.0s and
+  // there's a comfortable ~0.6s of slack left over.
+  var DIVE_JUMP_VY = -1000;
+  var DIVE_GRAVITY = 1300;
+  var DIVE_AIRTIME = 2 * Math.abs(DIVE_JUMP_VY) / DIVE_GRAVITY; // ~1.54s (plus more from the elevation drop)
   var DIVE_SPIN_CAP = 5;
+  var DIVE_TRICK_COOLDOWN_MS = 200;
 
   var JUMP_BUFFER_MS = 120;
   var COYOTE_MS = 90;
@@ -801,8 +808,9 @@
     var hudBottom = document.querySelector(".hud").getBoundingClientRect().bottom;
     var wrapTop = document.getElementById("canvasWrap").getBoundingClientRect().top;
     var clearance = (hudBottom - wrapTop) + 10;
-    document.getElementById("distBadge").style.top = clearance + "px";
-    document.getElementById("trickBadge").style.top = (clearance + 16) + "px";
+    document.getElementById("toast").style.top = clearance + "px";
+    document.getElementById("distBadge").style.top = (clearance + 56) + "px";
+    document.getElementById("trickBadge").style.top = (clearance + 72) + "px";
   }
   window.addEventListener("resize", repositionBadges);
 
@@ -912,7 +920,7 @@
         G.cat.spinActive = true;
         G.cat.spinT = 0;
         G.cat.spinsThisFlight += 1;
-        G.cat.trickCooldown = 250;
+        G.cat.trickCooldown = G.cat.cannonFlight ? 250 : DIVE_TRICK_COOLDOWN_MS;
         G.trickScoreThisRun += 20;
         G.score += 20;
         updateHUD();
