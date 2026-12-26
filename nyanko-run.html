@@ -86,17 +86,40 @@
     transition:transform .15s ease; display:inline-block;
   }
   .hud-chip b.pop{ transform:scale(1.5); }
+  .pop-big{ animation:distMilestonePop .5s ease; }
+  @keyframes distMilestonePop{
+    0%{ transform:scale(1); text-shadow:none; }
+    35%{ transform:scale(1.9); text-shadow:0 0 10px var(--pink-deep); }
+    100%{ transform:scale(1); text-shadow:none; }
+  }
   .mute-btn{ border:none; cursor:pointer; font-size:.95rem; padding:5px 8px; font-family:inherit; line-height:1; }
   .mute-btn:active{ transform:translateY(1px); }
 
-  .trick-combo{
-    font-weight:700; font-size:.68rem; color:#fff;
-    background:var(--gold-deep); border-radius:999px; padding:1px 7px;
-    opacity:0; transform:scale(.7); transition:opacity .15s,transform .15s;
+  .dist-chip{ background:linear-gradient(135deg, var(--pink), var(--gold)); }
+  .dist-chip b{ font-size:1.1rem; color:#fff; text-shadow:0 1px 2px rgba(107,74,59,.35); }
+
+  .dist-badge{
+    position:absolute; top:54px; left:14px; z-index:6;
+    font-weight:800; font-size:1.5rem; color:var(--pink-deep);
+    -webkit-text-stroke:2px #fff; paint-order:stroke fill;
+    text-shadow:0 2px 4px rgba(107,74,59,.3); pointer-events:none;
   }
-  .trick-combo.show{ opacity:1; transform:scale(1); }
-  .trick-combo.pop{ animation:trickComboPop .4s ease; }
-  @keyframes trickComboPop{0%{transform:scale(1);}40%{transform:scale(1.5) rotate(-6deg);}100%{transform:scale(1);}}
+
+  .trick-badge{
+    position:absolute; top:62px; left:50%; z-index:6; transform:translateX(-50%) scale(.6);
+    font-family:var(--font-display, inherit); font-weight:800; font-size:2rem;
+    color:var(--gold-deep); -webkit-text-stroke:2px #fff; paint-order:stroke fill;
+    text-shadow:0 2px 6px rgba(107,74,59,.4);
+    opacity:0; transition:opacity .15s,transform .15s; pointer-events:none;
+  }
+  .trick-badge.show{ opacity:1; transform:translateX(-50%) scale(1); }
+  .trick-badge.pop{ animation:trickBadgePop .45s ease; }
+  @keyframes trickBadgePop{
+    0%{ transform:translateX(-50%) scale(1) rotate(0); }
+    45%{ transform:translateX(-50%) scale(1.6) rotate(-8deg); }
+    100%{ transform:translateX(-50%) scale(1) rotate(0); }
+  }
+  .canvas-wrap.trick-combo-max .trick-badge{ font-size:2.4rem; color:var(--pink-deep); }
 
   .canvas-wrap{ position:absolute; inset:0; overflow:hidden; display:flex; align-items:center; justify-content:center; }
   .canvas-wrap.trick-combo-max{
@@ -171,8 +194,8 @@
   <div class="card">
     <div class="hud">
       <div class="hud-stats">
-        <div class="hud-chip">スコア <b id="scoreVal">0</b><span class="trick-combo" id="trickCombo">×2</span></div>
-        <div class="hud-chip">📏 <b id="distVal">0m</b></div>
+        <div class="hud-chip">スコア <b id="scoreVal">0</b></div>
+        <div class="hud-chip dist-chip">📏 <b id="distVal">0m</b></div>
         <div class="hud-chip">⭐ <b id="starVal">0</b></div>
         <div class="hud-chip" id="stageChip">🌼 おひさまの こうえん</div>
       </div>
@@ -185,6 +208,8 @@
     <div class="canvas-wrap" id="canvasWrap">
       <canvas id="game" width="320" height="650"></canvas>
       <div class="toast" id="toast" hidden></div>
+      <div class="trick-badge" id="trickBadge">×2</div>
+      <div class="dist-badge" id="distBadge">0m</div>
 
       <div class="overlay" id="startOverlay">
         <div class="overlay-card">
@@ -369,6 +394,7 @@
     particles: [],
     distance: 0,
     distHudT: 0,
+    distMilestone: 0, // how many 100m marks have already popped, this run
     speed: 200,
     score: 0,
     starsThisRun: 0,
@@ -756,7 +782,9 @@
     scoreEl.textContent = G.score;
     var starEl = document.getElementById("starVal");
     starEl.textContent = G.starsThisRun;
-    document.getElementById("distVal").textContent = formatDistance(G.distance);
+    var distText2 = formatDistance(G.distance);
+    document.getElementById("distVal").textContent = distText2;
+    document.getElementById("distBadge").textContent = distText2;
     var st = STAGES[G.stageIdx];
     document.getElementById("stageChip").textContent = st.emoji + " " + st.name;
   }
@@ -768,7 +796,7 @@
   }
 
   function showTrickCombo(count, cap){
-    var el = document.getElementById("trickCombo");
+    var el = document.getElementById("trickBadge");
     el.textContent = "×" + count;
     el.classList.add("show");
     el.classList.remove("pop");
@@ -777,7 +805,7 @@
     document.getElementById("canvasWrap").classList.toggle("trick-combo-max", count >= cap);
   }
   function hideTrickCombo(){
-    document.getElementById("trickCombo").classList.remove("show");
+    document.getElementById("trickBadge").classList.remove("show");
     document.getElementById("canvasWrap").classList.remove("trick-combo-max");
   }
 
@@ -831,6 +859,7 @@
 
     G.distance = 0;
     G.distHudT = 0;
+    G.distMilestone = 0;
     G.speed = speedForDistance(0);
     G.score = 0;
     G.starsThisRun = 0;
@@ -1050,7 +1079,7 @@
       var chargeP = clamp(G.cat.cannonChargeT / CANNON_CHARGE_MS, 0, 1);
       G.cat.drawOffsetX = G.cat.cannonChargeDX * chargeP;
       G.cat.drawOffsetY = G.cat.cannonChargeDY * chargeP;
-      G.cat.suckScale = 1 - 0.5 * chargeP;
+      G.cat.suckScale = 1 - chargeP;
       if (G.cat.cannonChargeT >= CANNON_CHARGE_MS){
         G.cat.cannonCharging = false;
         G.cat.drawOffsetX = 0;
@@ -1076,7 +1105,18 @@
     G.distHudT += dt;
     if (G.distHudT >= DIST_HUD_INTERVAL){
       G.distHudT = 0;
-      document.getElementById("distVal").textContent = formatDistance(G.distance);
+      var distText = formatDistance(G.distance);
+      var distEl = document.getElementById("distVal");
+      var distBadgeEl = document.getElementById("distBadge");
+      distEl.textContent = distText;
+      distBadgeEl.textContent = distText;
+      var milestone = Math.floor(G.distance / PX_PER_METER / 100);
+      if (milestone > G.distMilestone){
+        G.distMilestone = milestone;
+        distBadgeEl.classList.remove("pop-big");
+        void distBadgeEl.offsetWidth;
+        distBadgeEl.classList.add("pop-big");
+      }
     }
 
     for (var si = 0; si < G.segments.length; si++) G.segments[si].x -= dx;
