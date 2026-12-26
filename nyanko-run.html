@@ -89,7 +89,23 @@
   .mute-btn{ border:none; cursor:pointer; font-size:.95rem; padding:5px 8px; font-family:inherit; line-height:1; }
   .mute-btn:active{ transform:translateY(1px); }
 
+  .trick-combo{
+    font-weight:700; font-size:.68rem; color:#fff;
+    background:var(--gold-deep); border-radius:999px; padding:1px 7px;
+    opacity:0; transform:scale(.7); transition:opacity .15s,transform .15s;
+  }
+  .trick-combo.show{ opacity:1; transform:scale(1); }
+  .trick-combo.pop{ animation:trickComboPop .4s ease; }
+  @keyframes trickComboPop{0%{transform:scale(1);}40%{transform:scale(1.5) rotate(-6deg);}100%{transform:scale(1);}}
+
   .canvas-wrap{ position:absolute; inset:0; overflow:hidden; display:flex; align-items:center; justify-content:center; }
+  .canvas-wrap.trick-combo-max{
+    animation:trickComboPulse .7s ease-in-out infinite alternate;
+  }
+  @keyframes trickComboPulse{
+    from{ box-shadow:inset 0 0 0 5px rgba(255,209,102,.55); }
+    to{ box-shadow:inset 0 0 0 9px rgba(255,209,102,.95); }
+  }
   canvas{ width:100%; height:100%; display:block; touch-action:none; background:var(--sky-bottom); }
 
   .overlay{
@@ -155,7 +171,7 @@
   <div class="card">
     <div class="hud">
       <div class="hud-stats">
-        <div class="hud-chip">スコア <b id="scoreVal">0</b></div>
+        <div class="hud-chip">スコア <b id="scoreVal">0</b><span class="trick-combo" id="trickCombo">×2</span></div>
         <div class="hud-chip">📏 <b id="distVal">0m</b></div>
         <div class="hud-chip">⭐ <b id="starVal">0</b></div>
         <div class="hud-chip" id="stageChip">🌼 おひさまの こうえん</div>
@@ -256,6 +272,17 @@
   var CANNON_JUMP_VY = -980;
   var CANNON_GRAVITY = 1760;
   var CANNON_AIRTIME = 2 * Math.abs(CANNON_JUMP_VY) / CANNON_GRAVITY; // ~1.11s
+  var CANNON_CHARGE_MS = 150; // brief "sucked toward the muzzle" hold before the actual launch
+  var CANNON_SPIN_CAP = 2;
+
+  // the dive pad launches floatier/higher than the cannon so a big elevation
+  // drop on landing gives enough total airtime for a long trick chain -
+  // tuned (with the ELEV_MIN->ELEV_MAX=100px drop below) for ~1.5s total
+  // airtime, a comfortable margin over the 1.25s that 5 tricks @ 250ms needs
+  var DIVE_JUMP_VY = -950;
+  var DIVE_GRAVITY = 1350;
+  var DIVE_AIRTIME = 2 * Math.abs(DIVE_JUMP_VY) / DIVE_GRAVITY; // ~1.24s (plus more from the elevation drop)
+  var DIVE_SPIN_CAP = 5;
 
   var JUMP_BUFFER_MS = 120;
   var COYOTE_MS = 90;
@@ -319,6 +346,14 @@
       rot: 0,
       grounded: true,
       cannonFlight: false,
+      diveFlight: false,
+      cannonCharging: false,
+      cannonChargeT: 0,
+      cannonChargeDX: 0,
+      cannonChargeDY: 0,
+      drawOffsetX: 0,
+      drawOffsetY: 0,
+      suckScale: 1,
       jumpsUsed: 0,
       runFrame: 0,
       runTimer: 0,
@@ -329,7 +364,7 @@
     },
     segments: [],   // {x, width, gap}
     obstacles: [],  // {x, w, h}
-    cannons: [],    // {x, w, armed}
+    cannons: [],    // {x, w, armed, kind:'cannon'|'dive'}
     stars: [],      // {x, y, r, collected}
     particles: [],
     distance: 0,
@@ -358,7 +393,9 @@
     cursor: W,          // screen-x where the next chunk will start
     currentY: GROUND_Y, // elevation cursor: where the ground "pen" currently sits
     lastCannonAt: -9999, // G.distance value when the last cannon was placed
-    firstCannonDone: false
+    firstCannonDone: false,
+    lastDiveAt: -9999,   // G.distance value when the last dive pad was placed
+    firstDiveDone: false
   };
 
   function tierForDistance(d){
@@ -415,7 +452,15 @@
     var padW = 42;
     var y = GEN.currentY;
     G.segments.push({ x: GEN.cursor, width: padW, gap: false, y0: y, y1: y });
-    G.cannons.push({ x: GEN.cursor, w: padW, armed: true });
+    G.cannons.push({ x: GEN.cursor, w: padW, armed: true, kind: "cannon" });
+    GEN.cursor += padW;
+  }
+
+  function spawnGroundWithDivePad(){
+    var padW = 46;
+    var y = GEN.currentY;
+    G.segments.push({ x: GEN.cursor, width: padW, gap: false, y0: y, y1: y });
+    G.cannons.push({ x: GEN.cursor, w: padW, armed: true, kind: "dive" });
     GEN.cursor += padW;
   }
 
@@ -452,6 +497,22 @@
     GEN.lastCannonAt = distAtSpawn;
   }
 
+  // a rarer "big air" spot: ramp up to the highest hill crest, launch off the
+  // dive pad, then land all the way down at the lowest valley - the extra
+  // elevation drop (beyond anything a normal jump/cannon sees) stacks on top
+  // of the dive pad's own floaty flight to give enough total airtime for a
+  // long trick chain (see DIVE_SPIN_CAP)
+  function spawnDiveChunk(distAtSpawn){
+    var speed = speedForDistance(distAtSpawn);
+    spawnGround(110 + Math.random() * 50, ELEV_MIN);
+    spawnGroundWithDivePad();
+    var forcedGapWidth = clamp(speed * DIVE_AIRTIME * 0.82, maxGapFor(speed) + 50, 300);
+    spawnGap(forcedGapWidth);
+    spawnGround(150 + Math.random() * 90, ELEV_MAX);
+    spawnGround(120 + Math.random() * 80, GROUND_Y);
+    GEN.lastDiveAt = distAtSpawn;
+  }
+
   function spawnNextChunk(){
     var d = G.distance;
     var tier = tierForDistance(d);
@@ -462,6 +523,18 @@
       GEN.firstCannonDone = true;
       showToast("🎪 だいほう! のると じどうで ジャンプ!", 2200);
       return;
+    }
+    if (tier >= 2){
+      if (!GEN.firstDiveDone){
+        spawnDiveChunk(d);
+        GEN.firstDiveDone = true;
+        showToast("🛫 ジャンプだい! とんでいるあいだ なんかいもタップで とくぎれんぞく!", 2600);
+        return;
+      }
+      if ((d - GEN.lastDiveAt) > 1400 && Math.random() < 0.3){
+        spawnDiveChunk(d);
+        return;
+      }
     }
     var cannonGap = tier >= 2 ? 550 : 800;
     if ((d - GEN.lastCannonAt) > cannonGap && Math.random() < 0.4){
@@ -694,6 +767,20 @@
     el.classList.add("pop");
   }
 
+  function showTrickCombo(count, cap){
+    var el = document.getElementById("trickCombo");
+    el.textContent = "×" + count;
+    el.classList.add("show");
+    el.classList.remove("pop");
+    void el.offsetWidth;
+    el.classList.add("pop");
+    document.getElementById("canvasWrap").classList.toggle("trick-combo-max", count >= cap);
+  }
+  function hideTrickCombo(){
+    document.getElementById("trickCombo").classList.remove("show");
+    document.getElementById("canvasWrap").classList.remove("trick-combo-max");
+  }
+
   var toastTimer = null;
   function showToast(text, dur){
     var el = document.getElementById("toast");
@@ -712,6 +799,14 @@
     G.cat.rot = 0;
     G.cat.grounded = true;
     G.cat.cannonFlight = false;
+    G.cat.diveFlight = false;
+    G.cat.cannonCharging = false;
+    G.cat.cannonChargeT = 0;
+    G.cat.cannonChargeDX = 0;
+    G.cat.cannonChargeDY = 0;
+    G.cat.drawOffsetX = 0;
+    G.cat.drawOffsetY = 0;
+    G.cat.suckScale = 1;
     G.cat.jumpsUsed = 0;
     G.cat.runFrame = 0;
     G.cat.runTimer = 0;
@@ -730,6 +825,9 @@
     GEN.currentY = GROUND_Y;
     GEN.lastCannonAt = -9999;
     GEN.firstCannonDone = false;
+    GEN.lastDiveAt = -9999;
+    GEN.firstDiveDone = false;
+    hideTrickCombo();
 
     G.distance = 0;
     G.distHudT = 0;
@@ -759,10 +857,11 @@
     if (G.state === "idle"){ startGame(); return; }
     if (G.state !== "playing") return;
 
-    // mid-air trick is the only tap action during a cannon flight -
+    // mid-air trick is the only tap action during a cannon/dive flight -
     // double-jump does not apply there, so return unconditionally
-    if (G.cat.cannonFlight){
-      if (G.cat.trickCooldown <= 0 && G.cat.spinsThisFlight < 2 && !G.cat.spinActive){
+    if (G.cat.cannonFlight || G.cat.diveFlight){
+      var spinCap = G.cat.cannonFlight ? CANNON_SPIN_CAP : DIVE_SPIN_CAP;
+      if (G.cat.trickCooldown <= 0 && G.cat.spinsThisFlight < spinCap && !G.cat.spinActive){
         G.cat.spinActive = true;
         G.cat.spinT = 0;
         G.cat.spinsThisFlight += 1;
@@ -772,6 +871,7 @@
         updateHUD();
         popHUD("scoreVal");
         playSound("spin");
+        showTrickCombo(G.cat.spinsThisFlight, spinCap);
       }
       return;
     }
@@ -942,6 +1042,33 @@
 
     if (G.state !== "playing") return;
 
+    // brief "sucked toward the cannon muzzle" hold before the actual launch -
+    // the world doesn't scroll and no gravity applies here, so the forced
+    // gap on the other side of the cannon is unaffected by how long this takes
+    if (G.cat.cannonCharging){
+      G.cat.cannonChargeT += dt * 1000;
+      var chargeP = clamp(G.cat.cannonChargeT / CANNON_CHARGE_MS, 0, 1);
+      G.cat.drawOffsetX = G.cat.cannonChargeDX * chargeP;
+      G.cat.drawOffsetY = G.cat.cannonChargeDY * chargeP;
+      G.cat.suckScale = 1 - 0.5 * chargeP;
+      if (G.cat.cannonChargeT >= CANNON_CHARGE_MS){
+        G.cat.cannonCharging = false;
+        G.cat.drawOffsetX = 0;
+        G.cat.drawOffsetY = 0;
+        G.cat.suckScale = 1;
+        G.cat.cannonFlight = true;
+        G.cat.vy = CANNON_JUMP_VY;
+        G.cat.spinsThisFlight = 0;
+        G.cat.trickCooldown = 0;
+        G.timescale = 0.35;
+        setTimeout(function(){ G.timescale = 1; }, 150);
+        triggerShake(6, 220);
+        spawnBurst(CAT_X, G.cat.y, ["#ffd166", "#ff8fc0", "#fff"], 22, 1.3);
+        playSound("cannon");
+      }
+      return;
+    }
+
     // scroll everything left
     var dx = G.speed * dt;
     G.distance += dx;
@@ -994,7 +1121,7 @@
         cat.y = groundHere - CAT_R;
       }
     } else {
-      var gravity = cat.cannonFlight ? CANNON_GRAVITY : GRAVITY;
+      var gravity = cat.cannonFlight ? CANNON_GRAVITY : (cat.diveFlight ? DIVE_GRAVITY : GRAVITY);
       cat.vy += gravity * dt;
       if (cat.vy > MAX_FALL_VY) cat.vy = MAX_FALL_VY;
       cat.y += cat.vy * dt;
@@ -1014,9 +1141,11 @@
         cat.rot = 0;
         cat.grounded = true;
         cat.cannonFlight = false;
+        cat.diveFlight = false;
         cat.jumpsUsed = 0;
         cat.spinActive = false;
         cat.spinsThisFlight = 0;
+        hideTrickCombo();
         triggerShake(4, 140);
         spawnBurst(CAT_X, groundHere, ["#fff", "#e8d2b8"], 6, 0.5);
         playSound("land");
@@ -1040,21 +1169,37 @@
       }
     }
 
-    // cannon trigger
+    // cannon / dive pad trigger - catches the cat even if a double-jump has
+    // it slightly airborne as it passes over the pad (only requiring
+    // "grounded" let a mistimed jump sail clean over the pad and then die in
+    // the big forced gap behind it with no launch to clear it)
     for (var cni = 0; cni < G.cannons.length; cni++){
       var cn = G.cannons[cni];
-      if (cn.armed && cat.grounded && CAT_X >= cn.x && CAT_X <= cn.x + cn.w){
+      var padGroundY = groundHeightAtX(cn.x + cn.w/2);
+      var nearPad = padGroundY !== null && Math.abs((cat.y + CAT_R) - padGroundY) < 36;
+      if (cn.armed && nearPad && CAT_X >= cn.x && CAT_X <= cn.x + cn.w){
         cn.armed = false;
         cat.grounded = false;
-        cat.cannonFlight = true;
-        cat.vy = CANNON_JUMP_VY;
-        cat.spinsThisFlight = 0;
-        cat.trickCooldown = 0;
-        G.timescale = 0.35;
-        setTimeout(function(){ G.timescale = 1; }, 150);
-        triggerShake(6, 220);
-        spawnBurst(CAT_X, cat.y, ["#ffd166", "#ff8fc0", "#fff"], 22, 1.3);
-        playSound("cannon");
+        if (cn.kind === "dive"){
+          cat.diveFlight = true;
+          cat.vy = DIVE_JUMP_VY;
+          cat.spinsThisFlight = 0;
+          cat.trickCooldown = 0;
+          G.timescale = 0.35;
+          setTimeout(function(){ G.timescale = 1; }, 150);
+          triggerShake(6, 220);
+          spawnBurst(CAT_X, cat.y, ["#8fe8d1", "#5fd1a8", "#fff"], 22, 1.3);
+          playSound("cannon");
+        } else {
+          // don't launch immediately - get "sucked" toward the muzzle first,
+          // see the cannonCharging branch at the top of update()
+          cat.cannonCharging = true;
+          cat.cannonChargeT = 0;
+          var muzzleY = groundHeightAtX(cn.x + cn.w/2) - 52;
+          cat.cannonChargeDX = (cn.x + cn.w/2) - CAT_X;
+          cat.cannonChargeDY = muzzleY - cat.y;
+          spawnBurst(CAT_X, cat.y, ["#fff3c2", "#ffd166"], 8, 0.6);
+        }
       }
     }
 
@@ -1324,7 +1469,39 @@
       ctx.fillStyle = "rgba(70,45,20,0.25)";
       ctx.beginPath(); ctx.ellipse(0, 3, cn.w*0.8, 7, 0, 0, Math.PI*2); ctx.fill();
 
-      if (cannonImg.complete && cannonImg.naturalWidth){
+      if (cn.kind === "dive"){
+        // simple procedural launch pad (no cannon barrel, no dedicated art) -
+        // a wide angled ramp in the mint palette so it reads as a different
+        // kind of gimmick from the orange cannon at a glance
+        var padGrad = ctx.createLinearGradient(-cn.w*0.7, 0, cn.w*0.7, -34);
+        padGrad.addColorStop(0, "#3fae87");
+        padGrad.addColorStop(0.5, "#5fd1a8");
+        padGrad.addColorStop(1, "#8fe8d1");
+        ctx.fillStyle = padGrad;
+        ctx.beginPath();
+        ctx.moveTo(-cn.w*0.7, 4);
+        ctx.lineTo(cn.w*0.7, 4);
+        ctx.lineTo(cn.w*0.55, -30);
+        ctx.lineTo(-cn.w*0.55, -16);
+        ctx.closePath();
+        ctx.fill();
+        ctx.fillStyle = "rgba(255,255,255,0.5)";
+        ctx.fillRect(-cn.w*0.5, -14, cn.w, 3);
+
+        if (cn.armed){
+          var dpulse = 0.5 + 0.5*Math.sin(t/180);
+          for (var dring = 0; dring < 3; dring++){
+            ctx.strokeStyle = "rgba(95,209,168," + (0.55 + dpulse*0.35 - dring*0.15) + ")";
+            ctx.lineWidth = 4 - dring;
+            ctx.beginPath();
+            ctx.arc(0, -20, cn.w*0.5 + 6 + dpulse*6 + dring*9, 0, Math.PI*2);
+            ctx.stroke();
+          }
+          if (Math.random() < 0.18){
+            spawnBurst(cx, baseY - 20, ["#8fe8d1","#5fd1a8","#fff"], 2, 0.4);
+          }
+        }
+      } else if (cannonImg.complete && cannonImg.naturalWidth){
         var aspect = cannonImg.naturalHeight / cannonImg.naturalWidth;
         var size = cn.w * 2.6;
         ctx.drawImage(cannonImg, -size/2, -size*aspect, size, size*aspect);
@@ -1359,7 +1536,7 @@
         ctx.beginPath(); ctx.arc(0, -52, cn.w*0.42, 0, Math.PI*2); ctx.fill();
       }
 
-      if (cn.armed){
+      if (cn.kind !== "dive" && cn.armed){
         // bigger, brighter layered pulse so it unmistakably reads as "alive"
         var pulse = 0.5 + 0.5*Math.sin(t/180);
         for (var ring = 0; ring < 3; ring++){
@@ -1372,21 +1549,6 @@
         if (Math.random() < 0.18){
           spawnBurst(cx, baseY - 54, ["#ffd166","#fff3c2","#ff8fc0"], 2, 0.4);
         }
-
-        // obvious bouncing up-arrow callout, so "something automatic
-        // happens here" reads even to a first-time player at a glance
-        var bounce = Math.sin(t/140) * 6;
-        ctx.save();
-        ctx.translate(0, -96 + bounce);
-        ctx.fillStyle = "#fff";
-        ctx.strokeStyle = "#e8552f";
-        ctx.lineWidth = 3;
-        ctx.beginPath();
-        ctx.moveTo(0, -14); ctx.lineTo(9, 3); ctx.lineTo(3.5, 3); ctx.lineTo(3.5, 15);
-        ctx.lineTo(-3.5, 15); ctx.lineTo(-3.5, 3); ctx.lineTo(-9, 3);
-        ctx.closePath();
-        ctx.fill(); ctx.stroke();
-        ctx.restore();
       }
       ctx.restore();
     }
@@ -1450,9 +1612,10 @@
     var cat = G.cat;
     var img = cat.grounded ? CAT_FRAMES[cat.runFrame] : catAirImg;
     ctx.save();
-    ctx.translate(CAT_X, cat.y);
+    ctx.translate(CAT_X + cat.drawOffsetX, cat.y + cat.drawOffsetY);
     ctx.rotate(cat.rot);
-    ctx.scale(1/Math.max(G.squash,0.01), G.squash);
+    var suck = cat.suckScale;
+    ctx.scale(suck/Math.max(G.squash,0.01), suck*G.squash);
     var size = CAT_R * 2.6;
     if (img.complete && img.naturalWidth){
       var aspect = img.naturalHeight / img.naturalWidth;
