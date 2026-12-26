@@ -836,13 +836,10 @@
   }
 
   var toastTimer = null;
-  function showToast(text, dur){
-    var el = document.getElementById("toast");
-    el.textContent = text;
-    el.hidden = false;
-    if (toastTimer) clearTimeout(toastTimer);
-    toastTimer = setTimeout(function(){ el.hidden = true; }, dur || 1300);
-  }
+  // in-play popup banners (cannon/dive-pad intro, stage arrival) were judged
+  // distracting clutter during actual play - callers are left in place but
+  // this is now a no-op
+  function showToast(text, dur){}
 
   // ============================================================
   //  flow
@@ -1739,6 +1736,7 @@
   resetGame();
   renderScoreBoard(document.getElementById("startScoreBoard"), loadScores());
   updateHUD();
+  requestAnimationFrame(function(){ repositionBadges(); }); // re-measure after first real paint, in case fonts/safe-area weren't settled yet for the synchronous call above
   requestAnimationFrame(loop);
 
 })();
