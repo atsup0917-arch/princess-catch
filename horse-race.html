@@ -336,7 +336,7 @@
   var AI_STUMBLE_MS = 500;
   var AI_STUMBLE_MULT = 0.5;
 
-  var BUMP_RANGE_M = 1.5;
+  var BUMP_RANGE_M = 2.2; // widened - 1.5 often didn't trigger until the sprites looked fully overlapped
   var BUMP_MULT = 0.6;
   var BUMP_MS = 400;
   var BUMP_COOLDOWN_MS = 600;
@@ -968,6 +968,17 @@
     triggerShake(6, 250);
     spawnBurst(G.player.x, HORSE_ROW_Y, ["#caa472", "#efe0c2"], 10, 0.8);
   }
+  // stepping in a puddle costs a permanent speed stage (symmetric to a dash
+  // star granting one) rather than just a brief slow - a clearer, lasting
+  // consequence instead of a flicker that's easy to miss
+  function applyPuddleHit(){
+    G.player.dashStacks = Math.max(0, G.player.dashStacks - 1);
+    playSound("hit");
+    triggerShake(6, 250);
+    spawnBurst(G.player.x, HORSE_ROW_Y, ["#6ea0d2", "#caa472"], 10, 0.8);
+    G.nearMissFlashT = G.nowT;
+    G.nearMissFlashText = "みずたまり! はやさ -6%";
+  }
 
   function triggerShake(mag, dur){ G.shake.t = 0; G.shake.dur = dur || 200; G.shake.mag = mag || 5; }
 
@@ -1247,7 +1258,8 @@
         } else {
           var avoided = (o.type === "hurdle" && !G.player.grounded);
           if (!avoided){
-            applyPlayerSlow();
+            if (o.type === "hazard") applyPuddleHit();
+            else applyPlayerSlow();
             G.combo = 0;
             G.hitCount++;
             maybeAwardRiskyDashBonus(o, false);
