@@ -85,7 +85,7 @@
 <div class="overlay" id="startOverlay">
   <div class="card">
     <h1>👑 ころころレース</h1>
-    <p>スマホを かたむけて<br>ボールを ころがそう!<br>ジャンプして 🎯に ちゃくちすると<br>ビューンと はやくなるよ</p>
+    <p>スマホを かたむけて<br>ボールを ころがそう!<br>ジャンプの 🎯の まんなかや<br>カーブの <span style="color:#12a06d">みどりの道</span>で はやくなるよ</p>
     <div class="levels" id="levels">
       <button type="button" data-l="0">🐢<br>ゆっくり</button>
       <button type="button" data-l="1">🐰<br>ふつう</button>
@@ -292,6 +292,18 @@ function canvasTex(w, h, draw){
   ribbon(L, 0, L, -1.6, 0, LENGTH, side);
   ribbon(Rr, 0, Rr, -1.6, 0, LENGTH, side);
 
+  // カーブの内側は「近道ゾーン」(緑に光る)
+  var inner = new THREE.MeshBasicMaterial({ color:0x3ee0a0, transparent:true, opacity:.5, side:THREE.DoubleSide, depthWrite:false });
+  var from = 0;
+  for (var c = 1; c <= LENGTH; c++){
+    if (c === LENGTH || track[c].k !== track[from].k || track[c].w !== track[from].w){
+      if (track[from].k){
+        var d = track[from].k > 0 ? 1 : -1;
+        ribbon(function(p){ return d*(p.w - 2.4); }, 0.02, function(p){ return d*(p.w - 0.55); }, 0.02, from, c, inner);
+      }
+      from = c;
+    }
+  }
   var stripe = new THREE.MeshBasicMaterial({ vertexColors:true, side:THREE.DoubleSide });
   var warn = new THREE.MeshBasicMaterial({ color:0xff5f9e, side:THREE.DoubleSide });
   var start = 0;
@@ -386,6 +398,7 @@ var stars = [], pads = [], bumpers = [];
   });
   [[52,0],[150,1.8],[230,-2],[300,0],[350,2],[455,0],[500,-1.8],[560,0],[695,1.8],[742,0],[835,-2],[910,0],[945,2],[1033,0],[1072,-1.5]].forEach(function(a){
     var p = at(a[0]);
+    if (p.k) a[1] = (p.k > 0 ? 1 : -1) * (p.w - 1.9);    // カーブの板は 内側に置く
     var m = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 3.4), new THREE.MeshBasicMaterial({ map:tex }));
     m.position.copy(worldPos(a[0], a[1], 0.06)); m.rotation.order = "YXZ";
     m.rotation.set(-Math.PI/2, -p.h, 0); scene.add(m);
@@ -395,6 +408,8 @@ var stars = [], pads = [], bumpers = [];
   var top = new THREE.MeshLambertMaterial({ color:0xffffff });
   [[88,-2],[92,-0.4],[180,0],[275,-2.2],[288,2],[372,-1.5],[398,2.4],[520,0],
    [600,1.8],[622,-2],[653,0],[725,-2.2],[775,2],[820,-1.8],[851,0],[920,-2.4],[965,1.5],[990,-2],[1051,0],[1090,2]].forEach(function(a){
+    var k = at(a[0]).k;
+    if (k) a[1] = (k > 0 ? -1 : 1) * Math.max(0.8, Math.abs(a[1]));   // カーブのクッションは 外側に置く
     var g = new THREE.Group();
     var body = new THREE.Mesh(new THREE.CylinderGeometry(0.8, 0.9, 1.3, 18), cushion);
     body.position.y = 0.65; g.add(body);
@@ -407,7 +422,7 @@ var stars = [], pads = [], bumpers = [];
 
 // ジャンプ台と 着地の まと
 var RAMP_LEN = 3.5, RAMP_H = 0.9, RAMP_W = 1.7, JUMP_DIST = 15, JUMP_TOP = 1.8, TARGET_R = 1.3;
-var ramps = [[80,0,2.8], [220,1.2,-2.4], [335,-1.2,2.4], [508,0,-3.0], [638,0,2.8], [836,1.2,-2.6], [1036,0,3.0]].map(function(a){
+var ramps = [[80,2.2,-1.0], [220,1.2,-2.4], [335,-1.2,2.4], [508,0,-3.0], [638,0,2.8], [836,1.2,-2.6], [1036,0,3.0]].map(function(a){
   return { s:a[0], x:a[1], land:a[0] + JUMP_DIST, lx:a[2] };     // 台の先・台の横位置・的の位置
 });
 (function(){
@@ -655,14 +670,14 @@ function reset(){
     b.s = b.me ? 4 : 5.5 + Math.floor((i-1)/2)*2.2;
     b.x = b.me ? 0 : ((i % 2) ? -1 : 1) * (1.8 + (i > 4 ? 1.2 : 0));
     b.v = 0; b.vx = 0; b.tx = b.x; b.fall = 0; b.fy = 0; b.boost = 0; b.rank = 1; b.done = 0;
-    b.air = false; b.jy = 0; b.ramp = null; b.landed = null;
+    b.air = false; b.jy = 0; b.ramp = null; b.landed = null; b.inside = false;
     b.pace = lv.lo + (lv.hi - lv.lo) * ((i-1) / 4);
     b.phase = i * 1.9;
     b.mesh.quaternion.identity();
     b.mesh.rotateX(-0.15);
   });
   stars.forEach(function(st){ st.got = false; st.mesh.visible = true; });
-  G.time = 0; G.stars = 0; G.finished = 0; rec = []; G.jumps = 0; G.nice = 0;
+  G.time = 0; G.stars = 0; G.finished = 0; rec = []; G.jumps = 0; G.nice = 0; G.center = 0;
   setGhosts();
   $("starVal").textContent = "0"; $("msg").textContent = "";
 }
@@ -758,9 +773,15 @@ function jumpStep(b, prevS, dt){
     if (u >= 1){
       b.jy = 0; b.air = false; b.landed = b.s - r.land;
       if (b.me && r){
-        if (Math.abs(b.x - r.lx) < TARGET_R){       // 横の位置が まとに 合っていれば 成功
-          b.boost = 1.8; G.nice++; whoosh(); flash("ピタッ!", 1.2, "nice");
+        // まとの 真ん中に 近いほど 長く加速する
+        var d = Math.abs(b.x - r.lx);
+        if (d < TARGET_R){
+          var center = d < TARGET_R*0.35;                  // ピンクの丸の中
+          b.boost = center ? 2.8 : 1.0 + 1.0*(1 - d/TARGET_R);
+          G.nice++; if (center) G.center++;
+          flash(center ? "まんなか!!" : "ピタッ!", center ? 1.5 : 1.1, "nice"); whoosh();
           beep(784,.1,"triangle"); beep(1175,.1,"triangle",.12,.08); beep(1568,.25,"triangle",.12,.16);
+          if (center){ beep(2093,.35,"triangle",.12,.26); }
         } else beep(200,.1,"sine",.14);
       }
     }
@@ -799,6 +820,8 @@ function stepBall(b, dt){
   b.boost = Math.max(0, b.boost - dt);
   if (b.boost > 0) target *= 1.6;
   target += Math.max(0, at(b.s).y - at(b.s+4).y) * 6;   // 下り坂は少し速い
+  // さくに こすりながら走ると おそくなる
+  if (!b.air && p.rail && Math.abs(b.x) > p.w - R - 0.15) target *= 0.8;
   b.v += (target - b.v) * Math.min(1, dt * (target > b.v ? (b.boost > 0 ? 7 : 1.6) : 2.5));
 
   // カーブでは外がわへ引っぱられる
@@ -810,7 +833,10 @@ function stepBall(b, dt){
   b.vx += (want - b.vx) * Math.min(1, dt*10);
   b.x += b.vx * dt;
   var prevS = b.s;
-  b.s = Math.min(LENGTH - 1, b.s + b.v * dt);
+  // カーブは 内側を走るほど 道のりが短い(k>0 は右カーブ)
+  var cut = b.air ? 0 : Math.max(-0.1, Math.min(0.25, p.k * b.x * 2.2));
+  b.inside = cut > 0.06 && Math.abs(b.x) <= p.w - R - 0.15;
+  b.s = Math.min(LENGTH - 1, b.s + b.v * (1 + cut) * dt);
   jumpStep(b, prevS, dt);
 
   var np = at(b.s);
@@ -964,8 +990,9 @@ function drawBoost(dt){
   fx += ((on ? 1 : 0) - fx) * Math.min(1, dt*9);
   var el = $("speed"); el.style.opacity = (fx*0.85).toFixed(2); el.className = fx > 0.05 ? "on" : "";
   trailWait -= dt;
-  if (on && trailWait <= 0){
-    trailWait = 0.025;
+  var glow = on || (me.inside && !me.fall && G.state === "race");   // 内側を 走れている合図
+  if (glow && trailWait <= 0){
+    trailWait = on ? 0.025 : 0.07;
     var t = trail[(trailNext += 7) % trail.length];
     t.life = 0.45; t.sp.visible = true;
     t.sp.position.copy(worldPos(me.s - 0.9, me.x + (Math.random()-.5)*1.4, R + me.jy + (Math.random()-.4)*1.1));
@@ -1040,14 +1067,18 @@ window.__marbleDebug = {
   start: startRace,
   setMode: function(m){ mode = m; }, listenTilt: listenTilt,
   state: function(){ return { state:G.state, time:G.time, stars:G.stars, s:me.s, x:me.x, rank:me.rank, done:me.done, fall:me.fall,
-    jumps:G.jumps, nice:G.nice, air:me.air, landed:me.landed,
+    jumps:G.jumps, nice:G.nice, center:G.center, air:me.air, landed:me.landed,
     others: balls.slice(1).map(function(b){ return Math.round(b.s); }) }; },
   step: function(n, autopilot){
     for (var i = 0; i < n; i++){
       if (autopilot && !me.fall){
         var p = at(me.s + 3); me.tx = autopilot === "edge" ? p.w + 3 : 0;
+        if (autopilot === "inner" || autopilot === "rail"){
+          var q = at(me.s + 2);
+          if (q.k) me.tx = (q.k > 0 ? 1 : -1) * (autopilot === "rail" ? q.w : q.w - R - 0.35);
+        }
         if (autopilot === "jump") ramps.forEach(function(r){
-          if (me.air && me.ramp === r) me.tx = r.lx; else if (r.s - me.s > 0 && r.s - me.s < 20) me.tx = r.x;
+          if (me.air && me.ramp === r) me.tx = r.lx + (window.__aim || 0); else if (r.s - me.s > 0 && r.s - me.s < 20) me.tx = r.x;
         });
       }
       update(1/60);
