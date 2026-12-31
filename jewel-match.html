@@ -2,1503 +2,433 @@
 <html lang="ja">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" type="image/png" sizes="32x32" href="icons/icon-32.png">
-<link rel="icon" type="image/png" sizes="16x16" href="icons/icon-16.png">
 <link rel="apple-touch-icon" href="icons/icon-180.png">
-<meta name="theme-color" content="#2ec4b6">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="ぷりきゃっち">
-<title>プリンセスの ジュエルマッチ</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Mochiy+Pop+One&family=Zen+Maru+Gothic:wght@500;700;900&display=swap" rel="stylesheet">
-<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
-
+<meta name="theme-color" content="#3b2a63">
+<title>プリンセスの ほうせきれんさ</title>
+<link href="https://fonts.googleapis.com/css2?family=Mochiy+Pop+One&family=Zen+Maru+Gothic:wght@700;900&display=swap" rel="stylesheet">
 <style>
-  :root{
-    --sky-top:#e3fff6;
-    --sky-mid:#e4f7ff;
-    --sky-bottom:#dcebff;
-    --card:#fffaf4;
-    --card-edge:#ffffff;
-    --ink:#5b4b6b;
-    --ink-soft:#8d7fa0;
-    --mint:#2ec4b6;
-    --mint-deep:#1a9c8f;
-    --pink-deep:#ef5fa0;
-    --lavender:#b79cf0;
-    --gold:#ffd166;
-    --gold-deep:#e8a90a;
-    --shadow:rgba(91,75,107,.22);
-    --chip:#f7eefb;
-  }
-
-  *{box-sizing:border-box;}
-
-  html,body{
-    height:100%;
-    overflow:hidden;
-    overscroll-behavior:none;
-    touch-action:none;
-    -webkit-user-select:none;
-    user-select:none;
-    -webkit-touch-callout:none;
-    word-break:keep-all;
-    overflow-wrap:break-word;
-  }
-
-  body{
-    margin:0;
-    background:
-      radial-gradient(circle at 15% 8%, #fff 0, rgba(255,255,255,0) 40%),
-      linear-gradient(180deg,#e3fff6 0%, #e4f7ff 45%, #d9e6ff 100%);
-    display:flex;
-    align-items:center;
-    justify-content:center;
-    font-family:"Zen Maru Gothic","Hiragino Maru Gothic ProN","Hiragino Sans",sans-serif;
-    color:var(--ink);
-    -webkit-tap-highlight-color:transparent;
-  }
-
-  .stage{
-    width:100%;
-    max-width:560px;
-    height:100%;
-    display:flex;
-  }
-
-  .card{
-    position:relative;
-    flex:1;
-    min-height:0;
-    width:100%;
-  }
-
-  .hud{
-    position:absolute;
-    top:0; left:0; right:0;
-    z-index:5;
-    padding:calc(10px + env(safe-area-inset-top,0px)) 8px 0;
-    display:flex;
-    align-items:flex-start;
-    gap:6px;
-  }
-  .hud-stats{
-    display:flex;
-    flex-wrap:wrap;
-    gap:6px;
-    row-gap:6px;
-    flex:1;
-    min-width:0;
-  }
-  .hud-actions{
-    display:flex;
-    flex-wrap:nowrap;
-    gap:6px;
-    flex-shrink:0;
-    justify-content:flex-end;
-  }
-  .closebtn{
-    text-decoration:none;
-    color:var(--ink) !important;
-  }
-  .hud-chip{
-    background:var(--chip);
-    border-radius:999px;
-    padding:5px 9px;
-    font-weight:700;
-    font-size:.74rem;
-    color:var(--ink);
-    display:flex;
-    align-items:center;
-    gap:4px;
-    white-space:nowrap;
-  }
-  .hud-chip b{
-    font-variant-numeric:tabular-nums;
-    font-size:.95rem;
-    color:var(--mint-deep);
-  }
-  .combo-chip{
-    background:linear-gradient(180deg,#ffd166,#e8a90a);
-    color:#fff;
-    animation:comboPulse .5s ease-in-out infinite alternate;
-  }
-  .combo-chip[hidden]{ display:none; }
-  .combo-chip b{ color:#fff; }
-  @keyframes comboPulse{ from{ transform:scale(1); } to{ transform:scale(1.08); } }
-  .mute-btn{
-    border:none;
-    cursor:pointer;
-    font-size:.95rem;
-    padding:5px 8px;
-    font-family:inherit;
-    line-height:1;
-  }
-  .mute-btn:active{ transform:translateY(1px); }
-
-  .canvas-wrap{
-    position:absolute;
-    inset:0;
-    overflow:hidden;
-    display:flex;
-    align-items:center;
-    justify-content:center;
-  }
-  canvas{
-    width:100%;
-    height:100%;
-    display:block;
-    touch-action:none;
-    background:var(--sky-bottom);
-  }
-
-  .overlay{
-    position:absolute;
-    inset:0;
-    display:flex;
-    align-items:center;
-    justify-content:center;
-    padding:14px;
-    background:rgba(91,75,107,.28);
-    backdrop-filter:blur(1.5px);
-  }
+  *{ box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  html,body{ margin:0; height:100%; overflow:hidden; overscroll-behavior:none; user-select:none; -webkit-user-select:none;
+    font-family:"Zen Maru Gothic",sans-serif; font-weight:700; color:#4a3566;
+    background:linear-gradient(180deg,#3b2a63,#7a4f9e 60%,#e59ac0); }
+  .app{ height:100%; max-width:480px; margin:0 auto; display:flex; flex-direction:column; padding:8px 8px calc(10px + env(safe-area-inset-bottom,0px)); gap:8px; }
+  button{ font-family:inherit; font-weight:900; border:none; border-radius:999px; cursor:pointer; color:#4a3566; background:#fff; touch-action:manipulation; }
+  button:active{ transform:translateY(2px); }
+  .top{ display:flex; gap:6px; align-items:center; }
+  .chip{ background:#fff; border-radius:999px; padding:6px 11px; font-size:13px; white-space:nowrap; }
+  .chip b{ font-size:17px; color:#d6246e; }
+  .top .sp{ flex:1; }
+  .top button{ padding:7px 11px; font-size:13px; }
+  #wrap{ flex:1; min-height:0; display:flex; align-items:center; justify-content:center; position:relative; }
+  #board{ position:relative; background:rgba(255,255,255,.14); border:3px solid rgba(255,255,255,.45); border-radius:18px; touch-action:none; }
+  .cellbg{ position:absolute; border-radius:10px; background:rgba(255,255,255,.07); }
+  .gem{ position:absolute; left:0; top:0; transition:transform .2s cubic-bezier(.4,1.3,.6,1), opacity .25s, scale .25s; }
+  .gem.nt{ transition:none; }
+  .gem svg{ width:100%; height:100%; display:block; filter:drop-shadow(0 3px 2px rgba(0,0,0,.3)); }
+  .gem.sel svg{ filter:drop-shadow(0 0 6px #fff) drop-shadow(0 0 6px #fff); }
+  .gem.pop{ scale:1.45; opacity:0; }
+  .gem.hint svg{ animation:hint .6s ease-in-out infinite alternate; }
+  @keyframes hint{ from{ filter:drop-shadow(0 0 2px #fff200); } to{ filter:drop-shadow(0 0 10px #fff200) drop-shadow(0 0 6px #fff200); transform:scale(1.1); } }
+  .mark{ position:absolute; z-index:4; pointer-events:none; border:4px dashed #fff200; border-radius:12px; }
+  #banner{ position:absolute; left:0; right:0; top:32%; z-index:5; text-align:center; pointer-events:none;
+    font-family:"Mochiy Pop One",sans-serif; font-size:40px; color:#ffe45c; -webkit-text-stroke:8px #b3206a; paint-order:stroke fill; opacity:0; }
+  .bar{ display:flex; gap:8px; }
+  .bar button{ flex:1; padding:12px 0; font-size:12px; white-space:nowrap; box-shadow:0 4px 0 rgba(0,0,0,.18); }
+  .bar button:disabled{ opacity:.45; }
+  .overlay{ position:fixed; inset:0; z-index:20; display:flex; align-items:center; justify-content:center; padding:14px; background:rgba(40,25,70,.55); }
   .overlay[hidden]{ display:none; }
-
-  .overlay-card{
-    width:100%;
-    max-width:270px;
-    background:var(--card);
-    border-radius:20px;
-    padding:16px 16px 18px;
-    text-align:center;
-    box-shadow:0 10px 26px rgba(91,75,107,.35);
-    max-height:92%;
-    overflow-y:auto;
-  }
-  .overlay-emoji{ font-size:1.9rem; margin:0 0 2px; line-height:1; }
-  .overlay-card h2{
-    font-family:"Mochiy Pop One",cursive,sans-serif;
-    font-size:1.05rem;
-    margin:0 0 8px;
-    color:var(--mint-deep);
-    text-wrap:balance;
-  }
-  .overlay-desc{
-    font-size:.82rem;
-    line-height:1.6;
-    color:var(--ink-soft);
-    margin:0 0 10px;
-  }
-  .howto{
-    display:flex;
-    flex-direction:column;
-    gap:5px;
-    font-size:.74rem;
-    color:var(--ink);
-    background:var(--chip);
-    border-radius:12px;
-    padding:9px 10px;
-    margin-bottom:10px;
-    text-align:left;
-  }
-  .overlay-score{
-    font-size:.95rem;
-    font-weight:700;
-    margin:0 0 2px;
-  }
-  .overlay-score span{ color:var(--mint-deep); font-variant-numeric:tabular-nums; font-size:1.15rem; }
-  .overlay-rank{
-    font-size:.8rem;
-    color:var(--pink-deep);
-    font-weight:700;
-    margin:0 0 10px;
-  }
-
-  .score-board{
-    text-align:left;
-    background:var(--chip);
-    border-radius:12px;
-    padding:9px 12px;
-    margin-bottom:12px;
-  }
-  .score-board-title{
-    font-size:.72rem;
-    font-weight:700;
-    color:var(--ink-soft);
-    margin:0 0 5px;
-    letter-spacing:.04em;
-  }
-  .score-board ol{
-    margin:0; padding:0 0 0 1.1em;
-    font-size:.78rem;
-  }
-  .score-board li{
-    display:flex;
-    justify-content:space-between;
-    gap:8px;
-    padding:1px 0;
-  }
-  .score-board li b{ font-variant-numeric:tabular-nums; color:var(--mint-deep); }
-  .score-board .empty{ font-size:.76rem; color:var(--ink-soft); list-style:none; margin-left:0; }
-
-  .primary-btn,.secondary-btn{
-    font-family:"Zen Maru Gothic",sans-serif;
-    font-weight:900;
-    font-size:.92rem;
-    border:none;
-    border-radius:999px;
-    padding:10px 20px;
-    cursor:pointer;
-    transition:transform .12s ease, filter .12s ease;
-  }
-  .primary-btn{
-    background:linear-gradient(180deg,#6fe3d6,var(--mint));
-    color:#fff;
-    box-shadow:0 5px 0 var(--mint-deep), 0 8px 16px rgba(46,196,182,.35);
-    width:100%;
-  }
-  .secondary-btn{
-    background:var(--chip);
-    color:var(--ink);
-    box-shadow:0 4px 0 #e2d4ea;
-  }
-  .secondary-btn.active{ background:var(--mint); color:#fff; }
-  .overlay-buttons{ display:flex; gap:10px; }
-  .overlay-buttons .primary-btn, .overlay-buttons .secondary-btn{ flex:1; width:auto; }
-
-  .primary-btn:active,.secondary-btn:active{ transform:translateY(3px); filter:brightness(.97); }
-
-  .toast{
-    position:absolute;
-    top:10px; left:50%;
-    transform:translateX(-50%);
-    background:rgba(91,75,107,.82);
-    color:#fff;
-    font-size:.78rem;
-    font-weight:700;
-    padding:6px 16px;
-    border-radius:999px;
-    white-space:nowrap;
-  }
-  .toast[hidden]{ display:none; }
-
-  @media (prefers-reduced-motion:reduce){
-    .primary-btn,.secondary-btn{ transition:none; }
-  }
-  .howto-pics{ display:grid; grid-template-columns:repeat(3,1fr); gap:6px; margin:0 0 10px; }
-  .howto-pics div{ background:rgba(255,255,255,.75); border-radius:12px; padding:7px 2px; font-size:11px; font-weight:700; line-height:1.35; }
-  .howto-pics b{ display:block; font-size:26px; line-height:1.2; white-space:nowrap; }
-  #missionDot{ display:inline-block; width:14px; height:14px; border-radius:4px; transform:rotate(45deg); margin:0 3px; }
+  .card{ width:min(100%,340px); max-height:94%; overflow-y:auto; background:#fffafd; border-radius:22px; padding:16px; text-align:center; }
+  .card h1,.card h2{ font-family:"Mochiy Pop One",sans-serif; font-weight:400; margin:0 0 8px; color:#8a3fb0; font-size:19px; }
+  .card p{ margin:4px 0 10px; font-size:13px; line-height:1.6; }
+  .tabs{ display:flex; gap:6px; margin-bottom:10px; }
+  .tabs button{ flex:1; padding:9px 0; font-size:13px; background:#efe4f8; }
+  .tabs button.on{ background:#8a3fb0; color:#fff; }
+  .levels{ display:grid; grid-template-columns:repeat(5,1fr); gap:7px; margin-bottom:10px; }
+  .levels button{ aspect-ratio:1; border-radius:14px; background:#ffe3f1; font-size:18px; padding:0; line-height:1.1; }
+  .levels button small{ display:block; font-size:9px; color:#e0a100; letter-spacing:-1px; min-height:11px; }
+  .levels button:disabled{ background:#e9e5ec; color:#b5adbd; }
+  .big{ width:100%; padding:13px; font-size:16px; background:#ff6fae; color:#fff; box-shadow:0 5px 0 #c23c7c; margin-top:6px; }
+  .sub{ padding:9px 18px; font-size:13px; background:#efe4f8; margin-top:12px; }
+  .stars{ font-size:40px; letter-spacing:4px; }
+  .fx{ position:fixed; top:-40px; z-index:25; pointer-events:none; }
 </style>
 </head>
 <body>
+<div class="app">
+  <div class="top">
+    <div class="chip" id="stageName">かんたん 1</div>
+    <div class="chip">あと <b id="movesLeft">1</b> て</div>
+    <div class="sp"></div>
+    <button type="button" id="btnMute" aria-label="おとの きりかえ">🔊</button>
+    <button type="button" id="btnHome">とじる</button>
+  </div>
+  <div id="wrap"><div id="board"></div><div id="banner"></div></div>
+  <div class="bar">
+    <button type="button" id="btnUndo">↩️ もどす</button>
+    <button type="button" id="btnReset">🔄 やりなおす</button>
+    <button type="button" id="btnHint">💡 ヒント</button>
+    <button type="button" id="btnList">📋 めん</button>
+  </div>
+</div>
 
-
-<div class="stage">
+<div class="overlay" id="listOverlay">
   <div class="card">
-    <div class="hud">
-      <div class="hud-stats">
-        <div class="hud-chip">スコア <b id="scoreVal">0</b></div>
-        <div class="hud-chip">のこりて <b id="movesVal">25</b></div>
-        <div class="hud-chip">🎯<span id="missionDot"></span><b id="missionVal">0/10</b></div>
-        <div class="hud-chip combo-chip" id="comboChip" hidden>✨×<b id="comboVal">2</b></div>
-      </div>
-      <div class="hud-actions">
-        <button class="hud-chip mute-btn" id="btnMute" aria-label="おとの きりかえ">🔊</button>
-        <button class="hud-chip mute-btn closebtn" id="btnHome" type="button" aria-label="とじる">とじる</button>
-      </div>
-    </div>
+    <h1>💎 ほうせきれんさ</h1>
+    <p>となりと いれかえて、3つ そろえて けそう。<br>きめられた てすうで <b>ぜんぶ けせたら</b> クリア!<br>うえの ほうせきが おちて れんさするよ。</p>
+    <div class="tabs"><button type="button" data-t="e">かんたん<br>1て</button><button type="button" data-t="n">ふつう<br>2て</button><button type="button" data-t="h">むずかしい<br>3て</button></div>
+    <div class="levels" id="levels"></div>
+    <button type="button" class="sub" id="btnBack">ホームに もどる</button>
+  </div>
+</div>
 
-    <div class="canvas-wrap" id="canvasWrap">
-      <canvas id="game" width="320" height="650"></canvas>
-      <div class="toast" id="toast" hidden></div>
-
-      <div class="overlay" id="startOverlay">
-        <div class="overlay-card">
-          <p class="overlay-emoji">💎✨</p>
-          <h2>プリンセスの ジュエルマッチ</h2>
-          <div class="howto-pics">
-            <div><b>👉💎</b>ゆびで<br>すべらせる</div>
-            <div><b style="font-size:21px">💎💎💎</b>3つ<br>そろえる</div>
-            <div><b>🎯</b>ミッションで<br>て+3</div>
-          </div>
-          <div class="score-board">
-            <p class="score-board-title">これまでの きろく TOP5</p>
-            <div id="startScoreBoard"></div>
-          </div>
-          <button id="btnStart" class="primary-btn">あそぶ</button>
-        </div>
-      </div>
-
-      <div class="overlay" id="gameoverOverlay" hidden>
-        <div class="overlay-card">
-          <p class="overlay-emoji" id="goEmoji">💫</p>
-          <h2 id="goReason">おつかれさま!</h2>
-          <p class="overlay-score">スコア <span id="goScore">0</span> てん</p>
-          <p class="overlay-score" id="goStars" style="display:none;">⭐+<span>0</span> ゲット!</p>
-          <p class="overlay-rank" id="goRank"></p>
-          <div class="score-board">
-            <p class="score-board-title">きろく TOP5</p>
-            <div id="goScoreBoard"></div>
-          </div>
-          <div class="overlay-buttons">
-            <button id="btnRetry" class="primary-btn">もういちど</button>
-            <button id="btnClose" class="secondary-btn">とじる</button>
-          </div>
-        </div>
-      </div>
-
-    </div>
-
+<div class="overlay" id="endOverlay" hidden>
+  <div class="card">
+    <h2 id="endTitle"></h2>
+    <div class="stars" id="endStars"></div>
+    <p id="endText"></p>
+    <button type="button" class="big" id="endMain"></button>
+    <button type="button" class="sub" id="endSub"></button>
   </div>
 </div>
 
 <script>
 (function(){
-  "use strict";
+"use strict";
+// 面のデータ: 列ごとに 下から上へ。m=てすう c=いちばん長い れんさ
+// (作るときに コンピューターで「m手で 解ける・m手より少なくは 解けない」ことを 確かめてある)
+var LEVELS = {"e":[{"m":1,"c":2,"b":"2|12|21|1||"},{"m":1,"c":2,"b":"1001|0|1|||"},{"m":1,"c":3,"b":"0|0|11|00|10|0"},{"m":1,"c":3,"b":"0|20|00200|2||"},{"m":1,"c":3,"b":"|0|31|001|31|3"},{"m":1,"c":3,"b":"||1|012|012|20"},{"m":1,"c":4,"b":"1|1|321|213|213|1"},{"m":1,"c":4,"b":"||11010|030|003|3"},{"m":1,"c":5,"b":"0|203|0232|2312|12|1"},{"m":1,"c":5,"b":"|||220211|101|210221"}],"n":[{"m":2,"c":2,"b":"|2|0|22|0212112|0"},{"m":2,"c":3,"b":"0|10|001|221|02|0"},{"m":2,"c":5,"b":"1|131|3311|1201101|20|2"},{"m":2,"c":4,"b":"303|3103|11230|332|23|3"},{"m":2,"c":3,"b":"3|00|1301|0131|031|3130"},{"m":2,"c":3,"b":"21221|2200|32100|030|3|"},{"m":2,"c":4,"b":"|3|1331131|23231|0030331|2"},{"m":2,"c":4,"b":"23|3323|223003|21220|122|1"},{"m":2,"c":4,"b":"30|2022011|03031|0211|21|2"},{"m":2,"c":4,"b":"2|33020|21322|1011212|122|"}],"h":[{"m":3,"c":3,"b":"|1010011|231|03301|2131103|23"},{"m":3,"c":3,"b":"2|02|2313311|0121|012002|3303"},{"m":3,"c":3,"b":"3|3102|12323|1203200|3023|303"},{"m":3,"c":4,"b":"020|0110302|1342440|323|34402|02043"},{"m":3,"c":4,"b":"12|0242022|114410|002301|0031|22320"},{"m":3,"c":4,"b":"1221|2413|141323|4340432|3133002|34"},{"m":3,"c":4,"b":"24|12240|240140|4112302|4103|143440"},{"m":3,"c":4,"b":"2|3210|4410422|3131320|2300203|3133221"},{"m":3,"c":4,"b":"22323|2321433|122344|120034|2443|04344"},{"m":3,"c":4,"b":"30|20223|43440|4434001|3031330|1404430"}]};
+var TIERS = { e:{name:"かんたん", star:5}, n:{name:"ふつう", star:10}, h:{name:"むずかしい", star:20} };
+var W = 6, H = 8;
+var SAVE_KEY = "princesscatch-jewel-puzzle";
+var MUTE_KEY = "princesscatch-muted";   // 全ゲーム共通
 
-  // ---------- constants ----------
-  var W = 320, H = 650;
-  var HS_KEY = "princessJewelMatch_highscores";
-  var MUTE_KEY = "princesscatch-muted";   // 全ゲーム共通
+function $(id){ return document.getElementById(id); }
+function load(k, d){ try{ return JSON.parse(localStorage.getItem(k)) || d; }catch(e){ return d; } }
+function save(k, v){ try{ localStorage.setItem(k, JSON.stringify(v)); }catch(e){} }
 
-  // 8*40=320 fills the canvas width edge-to-edge; 13 rows (520px) fills nearly
-  // the full H=650 canvas height below the HUD, so the board uses the whole
-  // screen like the other games instead of leaving a big empty gap at the
-  // bottom.
-  var COLS = 8, ROWS = 13, TILE = 40;
-  var MOVES_START = 25; // generous move count - this puzzle is meant to feel
-                          // "sit and think" rather than time-pressured, a
-                          // deliberate contrast with breaker/unicorn's
-                          // real-time pressure
-  // 5 gem colors (not 6): with 6+ types a child takes noticeably longer to
-  // spot a match on this large a board, which reads as frustrating rather
-  // than relaxing - 5 is the common "easy/kids" tuning point for match-3
-  // boards. All five share the exact same cut-gem silhouette and differ
-  // only by color (classic Bejeweled/Candy Crush legibility convention) -
-  // this replaces the original mismatched-shape emoji set, which was hard
-  // to tell apart at a glance.
-  var GEM_TYPES = [
-    { name: "ruby",     base: "#e8355c", light: "#ff7a97", dark: "#a4123a" },
-    { name: "sapphire", base: "#2f7fe0", light: "#7fc1ff", dark: "#1450a0" },
-    { name: "emerald",  base: "#1fb373", light: "#7eeab8", dark: "#0d7a4c" },
-    { name: "amethyst", base: "#9b4fe0", light: "#d3a6ff", dark: "#6a1fae" },
-    { name: "topaz",    base: "#f5a623", light: "#ffd98a", dark: "#b9760a" }
-  ];
-
-  var canvas = document.getElementById("game");
-  var ctx = canvas.getContext("2d");
-  var dpr = Math.max(1, window.devicePixelRatio || 1);
-  canvas.width = W * dpr;
-  canvas.height = H * dpr;
-  ctx.scale(dpr, dpr);
-
-  // Same "worst-case, once" HUD clearance technique used in breaker.html's
-  // recalcGridTop()/unicorn-flap.html's recalcPipeTopMargin(): force the HUD
-  // text to its longest plausible state, measure its real rendered bottom
-  // edge once, and keep the board below that line from the very first
-  // frame - never react after the fact.
-  var boardTop = 90;
-  var boardLeft = (W - COLS * TILE) / 2;
-  function recalcBoardTop() {
-    var hud = document.querySelector(".hud");
-    var canvasRect = canvas.getBoundingClientRect();
-    if (!hud || canvasRect.height <= 0) return;
-    var scoreEl = document.getElementById("scoreVal");
-    var movesEl = document.getElementById("movesVal");
-    var comboChip = document.getElementById("comboChip");
-    var prevScore = scoreEl.textContent, prevMoves = movesEl.textContent, prevComboHidden = comboChip.hidden;
-    scoreEl.textContent = "9999";
-    movesEl.textContent = "99";
-    comboChip.hidden = false;
-    var hudRect = hud.getBoundingClientRect();
-    var scale = H / canvasRect.height;
-    var hudBottomInCanvas = (hudRect.bottom - canvasRect.top) * scale;
-    boardTop = Math.max(60, Math.ceil(hudBottomInCanvas) + 10);
-    scoreEl.textContent = prevScore;
-    movesEl.textContent = prevMoves;
-    comboChip.hidden = prevComboHidden;
+// ---------- ルール(面を作ったときと 同じにすること) ----------
+function matches(b){
+  var m = {}, c, r, k;
+  for (c = 0; c < W; c++) for (r = 0; r < b[c].length; r++){
+    k = b[c][r];
+    if (r+2 < b[c].length && b[c][r+1] === k && b[c][r+2] === k) m[c+","+r] = m[c+","+(r+1)] = m[c+","+(r+2)] = 1;
+    if (c+2 < W && b[c+1][r] === k && b[c+2][r] === k) m[c+","+r] = m[(c+1)+","+r] = m[(c+2)+","+r] = 1;
   }
-  recalcBoardTop();
-  window.addEventListener("resize", recalcBoardTop);
-
-  function clamp(v, lo, hi) { return Math.max(lo, Math.min(hi, v)); }
-  function idx(r, c) { return r * COLS + c; }
-  function inBounds(r, c) { return r >= 0 && r < ROWS && c >= 0 && c < COLS; }
-  function randomType() { return Math.floor(Math.random() * GEM_TYPES.length); }
-  function makeCell(type, special) { return { type: type, special: special || null }; }
-
-  // ---------- state ----------
-  var G = {
-    state: "idle", // idle | playing | resolving | gameover
-    score: 0,
-    moves: MOVES_START,
-    combo: 0,
-    grid: [],
-    selected: null, // {r,c} or null
-    phase: "idle", // idle | swapping | clearing | falling
-    phaseT: 0,
-    clearingCells: null,
-    pendingSpecialsToPlace: null,
-    pendingBombEffect: null, // {clearAll:true} or {colorType:n}, set by a bomb-involving swap
-    fallOffsets: new Array(COLS * ROWS).fill(0), // current render y-offset in px, per cell, for fall/refill tween
-    swapOffsets: {}, // idx -> {dx,dy} render offset in px, only populated for the 2 cells mid-swap
-    swapAnim: null, // {ia, ib, dx, dy, failed} while phase === "swapping"
-    particles: [],
-    comboCelebration: null, // {text, tier, t, dur}
-    muted: false,
-    lastT: 0
-  };
-
-  try { G.muted = localStorage.getItem(MUTE_KEY) === "1"; } catch (e) {}
-
-  // ---------- board generation ----------
-  function cellMatchesAt(grid, r, c, type) {
-    // would placing `type` at (r,c) immediately create a 3-run? used only
-    // during initial board generation to avoid free starting matches.
-    if (c >= 2 && grid[idx(r, c-1)].type === type && grid[idx(r, c-2)].type === type) return true;
-    if (r >= 2 && grid[idx(r-1, c)].type === type && grid[idx(r-2, c)].type === type) return true;
-    return false;
-  }
-
-  function generateCleanBoard() {
-    var grid = new Array(COLS * ROWS);
-    for (var r = 0; r < ROWS; r++) {
-      for (var c = 0; c < COLS; c++) {
-        var t;
-        var tries = 0;
-        do { t = randomType(); tries++; } while (cellMatchesAt(grid, r, c, t) && tries < 20);
-        grid[idx(r, c)] = makeCell(t, null);
-      }
-    }
-    return grid;
-  }
-
-  // ---------- match detection ----------
-  // Returns {cells: Set<index>, groups: [{len, orientation, cells, type}]}
-  // describing every run of 3+ found right now, scanning rows then columns
-  // independently. Each group keeps its own cell list + orientation so
-  // beginResolvePass() can place special gems (see below) - a cell that
-  // shows up in both an 'h' and a 'v' group is exactly an L/T-shaped match,
-  // detected for free with no extra geometry code.
-  function findMatches(grid) {
-    var cells = new Set();
-    var groups = [];
-    for (var r = 0; r < ROWS; r++) {
-      var runStart = 0;
-      for (var c = 1; c <= COLS; c++) {
-        var same = c < COLS && grid[idx(r, c)].type === grid[idx(r, runStart)].type;
-        if (!same) {
-          var len = c - runStart;
-          if (len >= 3) {
-            var groupCells = [];
-            for (var k = runStart; k < c; k++) { cells.add(idx(r, k)); groupCells.push(idx(r, k)); }
-            groups.push({ len: len, orientation: "h", cells: groupCells, type: grid[idx(r, runStart)].type });
-          }
-          runStart = c;
-        }
-      }
-    }
-    for (var c2 = 0; c2 < COLS; c2++) {
-      var runStart2 = 0;
-      for (var r2 = 1; r2 <= ROWS; r2++) {
-        var same2 = r2 < ROWS && grid[idx(r2, c2)].type === grid[idx(runStart2, c2)].type;
-        if (!same2) {
-          var len2 = r2 - runStart2;
-          if (len2 >= 3) {
-            var groupCells2 = [];
-            for (var k2 = runStart2; k2 < r2; k2++) { cells.add(idx(k2, c2)); groupCells2.push(idx(k2, c2)); }
-            groups.push({ len: len2, orientation: "v", cells: groupCells2, type: grid[idx(runStart2, c2)].type });
-          }
-          runStart2 = r2;
-        }
-      }
-    }
-    return { cells: cells, groups: groups };
-  }
-
-  // ---------- no-possible-move detection + reshuffle ----------
-  function wouldMatchAfterSwap(grid, i1, i2) {
-    var tmp = grid[i1];
-    grid[i1] = grid[i2];
-    grid[i2] = tmp;
-    var has = findMatches(grid).cells.size > 0;
-    tmp = grid[i1];
-    grid[i1] = grid[i2];
-    grid[i2] = tmp;
-    return has;
-  }
-
-  function hasAnyPossibleMove(grid) {
-    // Any special gem on the board is itself always a usable move (per
-    // attemptSwap, swapping one with any neighbor always triggers
-    // something) - without this, a board whose only remaining productive
-    // move involves a special (not a plain type-based 3-run) would read as
-    // "dead" and get needlessly reshuffled, destroying a gem the player
-    // just earned.
-    for (var si = 0; si < grid.length; si++) {
-      if (grid[si] && grid[si].special) return true;
-    }
-    for (var r = 0; r < ROWS; r++) {
-      for (var c = 0; c < COLS; c++) {
-        var i = idx(r, c);
-        if (c + 1 < COLS && wouldMatchAfterSwap(grid, i, idx(r, c + 1))) return true;
-        if (r + 1 < ROWS && wouldMatchAfterSwap(grid, i, idx(r + 1, c))) return true;
-      }
-    }
-    return false;
-  }
-
-  function dealValidBoard() {
-    var grid, tries = 0;
-    do {
-      grid = generateCleanBoard();
-      tries++;
-    } while (!hasAnyPossibleMove(grid) && tries < 30);
-    return grid;
-  }
-
-  function reshuffleBoard() {
-    G.grid = dealValidBoard();
-    G.fallOffsets = new Array(COLS * ROWS).fill(0);
-    showToast("てが なくなったよ、シャッフルするね!");
-    playSound("shuffle");
-  }
-
-  // ---------- ミッション と ヒント ----------
-  function newMission(n){
-    var prev = G.mission ? G.mission.type : -1, t;
-    do { t = randomType(); } while (t === prev);
-    G.mission = { type:t, need:10 + n*2, got:0, count:n };
-  }
-  function findHint(){
-    for (var r = 0; r < ROWS; r++) for (var c = 0; c < COLS; c++){
-      var i = idx(r, c);
-      if (c+1 < COLS && wouldMatchAfterSwap(G.grid, i, idx(r, c+1))) return [{r:r,c:c},{r:r,c:c+1}];
-      if (r+1 < ROWS && wouldMatchAfterSwap(G.grid, i, idx(r+1, c))) return [{r:r,c:c},{r:r+1,c:c}];
-    }
-    return null;
-  }
-
-  // ---------- scoring ----------
-  // 10pts/gem is the base unit; a 4-match adds a flat +20, a 5+-match
-  // adds +40 - rewards harder-to-set-up matches without making 3-matches
-  // feel worthless. The whole group's points are then multiplied by the
-  // current cascade combo tier (see comboMultiplier, same shape as
-  // breaker.html's). Special-gem creation and their triggered area-clears
-  // add their own flat bonuses on top (see beginResolvePass).
-  function scoreForGroup(len) {
-    var base = len * 10;
-    if (len >= 5) base += 40;
-    else if (len === 4) base += 20;
-    return base;
-  }
-  function comboMultiplier(combo) {
-    if (combo >= 5) return 2;
-    if (combo >= 3) return 1.5;
-    return 1;
-  }
-
-  // ---------- special gems ----------
-  // A 4-in-a-row creates a striped gem that clears a full line PERPENDICULAR
-  // to the match (a horizontal 4-match -> clears a column, and vice versa -
-  // this is the standard match-3 convention, counter-intuitive but correct).
-  // An L/T-shaped match (a cell shared by both an 'h' and a 'v' group this
-  // pass) creates a wrapped gem that explodes its surrounding 3x3 when later
-  // triggered. 5-in-a-row creates a color bomb that clears every gem of one
-  // color board-wide. All three auto-trigger the instant they're swept into
-  // any clear (a normal match, another special's blast, or a bomb swap) -
-  // single-pass chain reactions, no separate "armed" state to track.
-  function cellsAffectedBySpecial(i, cell) {
-    var r = Math.floor(i / COLS), c = i % COLS, out = [];
-    if (cell.special === "clearRow") {
-      for (var cc = 0; cc < COLS; cc++) out.push(idx(r, cc));
-    } else if (cell.special === "clearCol") {
-      for (var rr = 0; rr < ROWS; rr++) out.push(idx(rr, c));
-    } else if (cell.special === "wrapped") {
-      for (var dr = -1; dr <= 1; dr++) {
-        for (var dc = -1; dc <= 1; dc++) {
-          if (inBounds(r + dr, c + dc)) out.push(idx(r + dr, c + dc));
-        }
-      }
-    } else if (cell.special === "bomb") {
-      for (var k = 0; k < G.grid.length; k++) {
-        if (G.grid[k] && G.grid[k].type === cell.type) out.push(k);
-      }
-    }
-    return out;
-  }
-
-  function expandClearSet(seed) {
-    var toClear = new Set(seed);
-    var queue = Array.from(seed);
-    while (queue.length) {
-      var i = queue.pop();
-      var cell = G.grid[i];
-      if (!cell || !cell.special) continue;
-      cellsAffectedBySpecial(i, cell).forEach(function(j){
-        if (!toClear.has(j)) { toClear.add(j); queue.push(j); }
-      });
-    }
-    return toClear;
-  }
-
-  // ---------- resolve loop (state machine, driven from update(dt)) ----------
-  var CLEAR_DUR = 220, FALL_DUR = 180, SWAP_DUR = 140;
-  // shorter + eased (not linear) than the matched-swap slide: this is a
-  // "nope, try again" nudge, not a slow swap-and-undo, so it needs to read
-  // as snappy/immediate rather than a leisurely round trip.
-  var SWAP_FAIL_LEG = 80;
-  // a failed swap must never travel the full tile distance - if it did, it
-  // would look pixel-for-pixel identical to the start of a real (matched)
-  // swap, which is exactly what made it hard to read as "invalid" instead
-  // of "actually swapped". Capping it well short of the neighbor's slot
-  // makes "didn't make it" visually unmistakable from "swapped".
-  var SWAP_FAIL_FRACTION = 0.38;
-  function easeOutQuad(x) { return 1 - (1 - x) * (1 - x); }
-
-  function beginResolvePass() {
-    var result = findMatches(G.grid);
-    var bombEffect = G.pendingBombEffect;
-    G.pendingBombEffect = null;
-
-    if (result.cells.size === 0 && !bombEffect) {
-      endResolve();
-      return;
-    }
-    G.combo += 1;
-
-    // ---- decide which cells get a new special gem this pass ----
-    var specialsToPlace = {}; // idx -> special kind
-    var priorities = {};
-    function claim(ix, special, priority) {
-      if (priorities[ix] === undefined || priorities[ix] < priority) {
-        specialsToPlace[ix] = special;
-        priorities[ix] = priority;
-      }
-    }
-    var byCell = {};
-    result.groups.forEach(function(g, gi){
-      g.cells.forEach(function(ix){ (byCell[ix] = byCell[ix] || []).push(gi); });
-    });
-    result.groups.forEach(function(g){
-      if (g.len >= 5) {
-        claim(g.cells[Math.floor(g.cells.length / 2)], "bomb", 3);
-      } else if (g.len === 4) {
-        var special = g.orientation === "h" ? "clearCol" : "clearRow";
-        claim(g.cells[Math.floor(g.cells.length / 2)], special, 1);
-      }
-    });
-    Object.keys(byCell).forEach(function(ixStr){
-      var gids = byCell[ixStr];
-      if (gids.length < 2) return;
-      var hasH = gids.some(function(gi){ return result.groups[gi].orientation === "h"; });
-      var hasV = gids.some(function(gi){ return result.groups[gi].orientation === "v"; });
-      if (hasH && hasV) claim(+ixStr, "wrapped", 2);
-    });
-
-    // ---- seed the clear set: the match itself, plus any bomb-swap effect ----
-    var seed = new Set(result.cells);
-    if (bombEffect) {
-      if (bombEffect.clearAll) {
-        for (var k = 0; k < G.grid.length; k++) if (G.grid[k]) seed.add(k);
-      } else {
-        for (var k2 = 0; k2 < G.grid.length; k2++) {
-          if (G.grid[k2] && G.grid[k2].type === bombEffect.colorType) seed.add(k2);
-        }
-        if (typeof bombEffect.bombIdx === "number") seed.add(bombEffect.bombIdx);
-      }
-    }
-    var toClear = expandClearSet(seed);
-
-    // newly-placed specials survive this pass (they're the reward, not
-    // clutter to clear immediately) - remove them from the clear set.
-    var placedIdxs = Object.keys(specialsToPlace).map(Number);
-    placedIdxs.forEach(function(ix){ toClear.delete(ix); });
-
-    // ---- score: base match score + special-creation bonus + flat rate for
-    // any extra cells a triggered special caught ----
-    var gained = 0;
-    for (var gi2 = 0; gi2 < result.groups.length; gi2++) gained += scoreForGroup(result.groups[gi2].len);
-    placedIdxs.forEach(function(ix){
-      var special = specialsToPlace[ix];
-      gained += special === "bomb" ? 80 : (special === "wrapped" ? 50 : 30);
-    });
-    var extraCount = 0;
-    toClear.forEach(function(ix){
-      if (!result.cells.has(ix)) extraCount++;
-    });
-    gained += extraCount * 10;
-    gained = Math.round(gained * comboMultiplier(G.combo));
-    G.score += gained;
-    // ミッション:えらばれた色を あつめる
-    var got = 0;
-    toClear.forEach(function(ix){ if (G.grid[ix] && G.grid[ix].type === G.mission.type) got++; });
-    G.mission.got += got;
-    if (G.mission.got >= G.mission.need){
-      G.moves += 3; G.score += 100;
-      showToast("🎯 ミッション クリア! て +3", 1800);
-      newMission(G.mission.count + 1);
-    }
-    updateHUD();
-    updateComboUI();
-    if (G.combo >= 2) spawnComboCelebration(G.combo);
-    playSound(G.combo >= 2 ? "combo" : "pop");
-
-    G.clearingCells = toClear;
-    G.pendingSpecialsToPlace = specialsToPlace;
-    G.phase = "clearing";
-    G.phaseT = 0;
-  }
-
-  function applyGravityAndRefill() {
-    for (var c = 0; c < COLS; c++) {
-      var write = ROWS - 1;
-      for (var r = ROWS - 1; r >= 0; r--) {
-        var i = idx(r, c);
-        if (G.grid[i] !== null) {
-          if (write !== r) {
-            G.grid[idx(write, c)] = G.grid[i];
-            G.grid[i] = null;
-            // the gem visually falls from its old row to `write`'s row
-            G.fallOffsets[idx(write, c)] = (write - r) * -TILE;
-          }
-          write--;
-        }
-      }
-      for (var r2 = write; r2 >= 0; r2--) {
-        G.grid[idx(r2, c)] = makeCell(randomType(), null);
-        // new gems spawn above the board and fall in
-        G.fallOffsets[idx(r2, c)] = (r2 - write - 1) * -TILE - TILE;
-      }
-    }
-    G.phase = "falling";
-    G.phaseT = 0;
-  }
-
-  function endResolve() {
-    G.combo = 0;
-    updateComboUI();
-    G.phase = "idle";
-    G.selected = null;
-    if (!hasAnyPossibleMove(G.grid)) {
-      reshuffleBoard();
-    }
-    if (G.moves <= 0 && G.state === "playing") {
-      gameOver();
+  return m;
+}
+// 2つを いれかえる(よこは、あいている所へ ずらすこともできる)。そろわない手は null
+function tryMove(b, c, r, c2, r2){
+  if (c2 < 0 || c2 >= W || r2 < 0 || r >= b[c].length) return null;
+  var n = b.slice(), a = b[c][r];
+  function put(s, i, k){ return s.slice(0,i) + k + s.slice(i+1); }
+  if (r2 < b[c2].length){
+    var d = b[c2][r2];
+    if (a === d) return null;
+    n[c] = put(n[c], r, d); n[c2] = put(n[c2], r2, a);
+  } else if (r2 === r){
+    n[c] = b[c].slice(0,r) + b[c].slice(r+1); n[c2] = b[c2] + a;
+  } else return null;
+  return Object.keys(matches(n)).length ? n : null;
+}
+function remove(b, m){
+  return b.map(function(col, c){ return col.split("").filter(function(_, r){ return !m[c+","+r]; }).join(""); });
+}
+function cascade(b){ var m; while (Object.keys(m = matches(b)).length) b = remove(b, m); return b; }
+function empty(b){ return b.join("") === ""; }
+function solve(b, depth){      // depth手いないで ぜんぶ消せる さいしょの手
+  for (var c = 0; c < W; c++) for (var r = 0; r < b[c].length; r++){
+    var dirs = [[1,0],[0,1],[-1,0]];
+    for (var i = 0; i < 3; i++){
+      var c2 = c+dirs[i][0], r2 = r+dirs[i][1];
+      if (dirs[i][0] === -1 && c2 >= 0 && r2 < b[c2].length) continue;
+      var n = tryMove(b, c, r, c2, r2);
+      if (!n) continue;
+      var res = cascade(n);
+      if (empty(res) || (depth > 1 && solve(res, depth-1))) return {c:c, r:r, c2:c2, r2:r2};
     }
   }
+  return null;
+}
 
-  function update(dt) {
-    var dtMs = dt * 1000;
-    // 6びょう 手が止まったら ヒントを光らせる
-    if (G.state === "playing" && G.phase === "idle"){
-      G.idleMs = (G.idleMs || 0) + dtMs;
-      if (G.idleMs > 6000 && !G.hint) G.hint = findHint();
-    } else { G.idleMs = 0; G.hint = null; }
-
-    for (var pi = G.particles.length - 1; pi >= 0; pi--) {
-      var p = G.particles[pi];
-      p.t += dtMs;
-      p.vy += 260 * dt;
-      p.x += p.vx * dt;
-      p.y += p.vy * dt;
-      if (p.t > p.dur) G.particles.splice(pi, 1);
-    }
-    if (G.comboCelebration) {
-      G.comboCelebration.t += dtMs;
-      if (G.comboCelebration.t >= G.comboCelebration.dur) G.comboCelebration = null;
-    }
-
-    if (G.state !== "playing") return;
-
-    if (G.phase === "swapping") {
-      G.phaseT += dtMs;
-      var sa = G.swapAnim;
-      if (sa && sa.failed) {
-        // quick nudge-and-back, eased so the outward snap reads as
-        // immediate rather than a slow linear slide. No grid change and no
-        // resolve pass follows - this swap never happened logically, only
-        // visually.
-        var legP;
-        if (G.phaseT < SWAP_FAIL_LEG) {
-          legP = easeOutQuad(G.phaseT / SWAP_FAIL_LEG);
-        } else {
-          legP = 1 - easeOutQuad(clamp((G.phaseT - SWAP_FAIL_LEG) / SWAP_FAIL_LEG, 0, 1));
-        }
-        var failDx = sa.dx * SWAP_FAIL_FRACTION, failDy = sa.dy * SWAP_FAIL_FRACTION;
-        G.swapOffsets[sa.ia] = { dx: failDx * legP, dy: failDy * legP };
-        G.swapOffsets[sa.ib] = { dx: -failDx * legP, dy: -failDy * legP };
-        if (G.phaseT >= SWAP_FAIL_LEG * 2) {
-          G.swapOffsets = {};
-          G.swapAnim = null;
-          G.phase = "idle";
-        }
-        return;
-      }
-      if (sa) {
-        // matched swap: grid is already updated, so slide each gem in from
-        // its old (pre-swap) screen position down to zero offset.
-        var p = 1 - clamp(G.phaseT / SWAP_DUR, 0, 1);
-        G.swapOffsets[sa.ia] = { dx: sa.dx * p, dy: sa.dy * p };
-        G.swapOffsets[sa.ib] = { dx: -sa.dx * p, dy: -sa.dy * p };
-      }
-      if (G.phaseT >= SWAP_DUR) {
-        G.swapOffsets = {};
-        G.swapAnim = null;
-        G.phase = "idle";
-        beginResolvePass();
-      }
-    } else if (G.phase === "clearing") {
-      G.phaseT += dtMs;
-      if (G.phaseT >= CLEAR_DUR) {
-        G.clearingCells.forEach(function(i){ G.grid[i] = null; });
-        var placed = G.pendingSpecialsToPlace || {};
-        Object.keys(placed).forEach(function(ixStr){
-          var cell = G.grid[+ixStr];
-          if (cell) cell.special = placed[ixStr];
-        });
-        G.pendingSpecialsToPlace = null;
-        applyGravityAndRefill();
-      }
-    } else if (G.phase === "falling") {
-      G.phaseT += dtMs;
-      if (G.phaseT >= FALL_DUR) {
-        G.fallOffsets = new Array(COLS * ROWS).fill(0);
-        G.phase = "idle";
-        beginResolvePass();
-      }
-    }
-  }
-
-  // ---------- combo celebration ----------
-  function spawnComboCelebration(combo) {
-    var tier = combo >= 5 ? 3 : (combo >= 3 ? 2 : 1);
-    var text = (tier === 3 ? "だいれんぞく ×" : "れんぞく ×") + combo + "!";
-    G.comboCelebration = { text: text, tier: tier, t: 0, dur: 900 + tier * 150 };
-    spawnComboParticles(tier);
-  }
-
-  function spawnComboParticles(tier) {
-    var n = 10 + tier * 6;
-    var palette = ["#ffd166", "#ef5fa0", "#2ec4b6"];
-    for (var i = 0; i < n; i++) {
-      var ang = Math.random() * Math.PI * 2;
-      var spd = 80 + Math.random() * 140;
-      G.particles.push({
-        x: W / 2, y: H * 0.38,
-        vx: Math.cos(ang) * spd, vy: Math.sin(ang) * spd - 40,
-        t: 0, dur: 420 + Math.random() * 180,
-        color: palette[Math.floor(Math.random() * palette.length)],
-        r: 3 + Math.random() * 2.5
-      });
-    }
-  }
-
-  // ---------- input ----------
-  function toBoardCell(clientX, clientY) {
-    var rect = canvas.getBoundingClientRect();
-    var scale = H / rect.height;
-    var x = (clientX - rect.left) * scale;
-    var y = (clientY - rect.top) * scale;
-    var c = Math.floor((x - boardLeft) / TILE);
-    var r = Math.floor((y - boardTop) / TILE);
-    if (!inBounds(r, c)) return null;
-    return { r: r, c: c };
-  }
-
-  function attemptSwap(a, b) {
-    var ia = idx(a.r, a.c), ib = idx(b.r, b.c);
-    var ca = G.grid[ia], cb = G.grid[ib];
-    var bothBombs = ca.special === "bomb" && cb.special === "bomb";
-    var oneBomb = !bothBombs && (ca.special === "bomb" || cb.special === "bomb");
-    var dx = (b.c - a.c) * TILE, dy = (b.r - a.r) * TILE;
-    G.grid[ia] = cb;
-    G.grid[ib] = ca;
-    // A color bomb swapped with anything always detonates, regardless of
-    // whether the swap would've matched on its own - this is the only way
-    // to trigger one given tap-select-then-tap-adjacent input (no
-    // drag-onto gesture), and matches how every match-3 player expects
-    // bombs to behave: swap it into anything for a guaranteed big payoff.
-    var matched = oneBomb || bothBombs || findMatches(G.grid).cells.size > 0;
-    if (!matched) {
-      // revert the logical grid - no match, no move spent - but still show
-      // a brief there-and-back slide so a failed swap doesn't look like the
-      // tap was simply ignored (it used to snap back within the same
-      // frame, with zero visible motion).
-      G.grid[ia] = ca;
-      G.grid[ib] = cb;
-      playSound("no");
-      G.selected = null;
-      G.swapAnim = { ia: ia, ib: ib, dx: dx, dy: dy, failed: true };
-      G.phase = "swapping";
-      G.phaseT = 0;
-      return;
-    }
-    G.moves = Math.max(0, G.moves - 1);
-    updateHUD();
-    G.selected = null;
-    if (bothBombs) G.pendingBombEffect = { clearAll: true };
-    else if (oneBomb) {
-      // The bomb's own cell must be seeded too, not just cells matching the
-      // OTHER gem's color - its own .type is whatever color created it,
-      // which is almost never the same as the gem it was swapped with, so
-      // without this it would survive its own detonation and could be
-      // swapped back and forth for repeated free full-color wipes.
-      G.pendingBombEffect = {
-        colorType: (ca.special === "bomb" ? cb.type : ca.type),
-        bombIdx: (ca.special === "bomb" ? ib : ia)
-      };
-    }
-    G.swapAnim = { ia: ia, ib: ib, dx: dx, dy: dy, failed: false };
-    G.phase = "swapping";
-    G.phaseT = 0;
-  }
-
-  canvas.addEventListener("pointerdown", function(e){
-    // Guard against the full-screen canvas swallowing a tap meant for the
-    // start/game-over overlay buttons (same fix applied to
-    // unicorn-flap.html today - see its canvas pointerdown handler).
-    if (!document.getElementById("startOverlay").hidden || !document.getElementById("gameoverOverlay").hidden) return;
-    if (G.state !== "playing" || G.phase !== "idle") return;
-    var cell = toBoardCell(e.clientX, e.clientY);
-    if (!cell) return;
-    G.idleMs = 0; G.hint = null;
-    G.drag = { cell:cell, x:e.clientX, y:e.clientY };
-    if (!G.selected) {
-      G.selected = cell;
-      return;
-    }
-    if (G.selected.r === cell.r && G.selected.c === cell.c) {
-      G.selected = null;
-      return;
-    }
-    var dr = Math.abs(G.selected.r - cell.r), dc = Math.abs(G.selected.c - cell.c);
-    var adjacent = (dr + dc) === 1;
-    if (adjacent) {
-      attemptSwap(G.selected, cell);
-    } else {
-      G.selected = cell; // move selection instead of erroring - forgiving for small fingers
-    }
-  });
-
-  // 指で さっと すべらせても 入れかわる
-  canvas.addEventListener("pointermove", function(e){
-    if (!G.drag || G.state !== "playing" || G.phase !== "idle") return;
-    var dx = e.clientX - G.drag.x, dy = e.clientY - G.drag.y;
-    var need = TILE * canvas.getBoundingClientRect().height / H * 0.45;
-    if (Math.max(Math.abs(dx), Math.abs(dy)) < need) return;
-    var a = G.drag.cell, horiz = Math.abs(dx) > Math.abs(dy);
-    var b = { r: a.r + (horiz ? 0 : (dy > 0 ? 1 : -1)), c: a.c + (horiz ? (dx > 0 ? 1 : -1) : 0) };
-    G.drag = null;
-    if (inBounds(b.r, b.c)) attemptSwap(a, b);
-  });
-  window.addEventListener("pointerup", function(){ G.drag = null; });
-  window.addEventListener("pointercancel", function(){ G.drag = null; });
-
-  document.addEventListener("touchmove", function(e){ e.preventDefault(); }, { passive: false });
-  document.addEventListener("gesturestart", function(e){ e.preventDefault(); });
-
-  // ---------- flow ----------
-  function startGame() {
-    ensureAudio();
-    G.state = "playing";
-    G.score = 0;
-    G.moves = MOVES_START;
-    G.combo = 0;
-    G.selected = null;
-    G.phase = "idle";
-    G.pendingSpecialsToPlace = null;
-    G.pendingBombEffect = null;
-    G.particles = [];
-    G.comboCelebration = null;
-    G.fallOffsets = new Array(COLS * ROWS).fill(0);
-    G.swapOffsets = {};
-    G.swapAnim = null;
-    G.grid = dealValidBoard();
-    try{ var T = JSON.parse(localStorage.getItem("princesscatch-today")||"{}"), D = new Date().toDateString(); if (T.d !== D) T = {d:D, g:{}, done:false}; T.g["jewel"] = 1; localStorage.setItem("princesscatch-today", JSON.stringify(T)); }catch(e){}
-    G.mission = null; newMission(0); G.hint = null; G.idleMs = 0; G.drag = null;
-    updateHUD();
-    updateComboUI();
-    document.getElementById("startOverlay").hidden = true;
-    document.getElementById("gameoverOverlay").hidden = true;
-    startMusic();
-  }
-
-  /* ---- shared family ranking (Firebase, same project as princesscatch) ---- */
-  var PLAYER_KEY = "princesscatch-player-name";
-  var firebaseConfig = {
-    apiKey: "AIzaSyC8oJgP7Yf0z3X3_3TuxvosNOtomJGX1zk",
-    authDomain: "princess-catch-game.firebaseapp.com",
-    projectId: "princess-catch-game",
-    storageBucket: "princess-catch-game.firebasestorage.app",
-    messagingSenderId: "999869143031",
-    appId: "1:999869143031:web:23c00fa82c6320601ac0f2"
-  };
-  var sharedDb = null;
+// ---------- 音 ----------
+var muted = false; try{ muted = localStorage.getItem(MUTE_KEY) === "1"; }catch(e){}
+var audio = null, bgm = null, bgmWasOn = false;
+var TRACKS = ["bgm/childrens-march-theme.mp3", "bgm/happy-adventure-loop.mp3", "bgm/jump.mp3"];
+function tone(f, dur, delay, type, vol){
+  if (muted) return;
   try{
-    if(window.firebase){
-      firebase.initializeApp(firebaseConfig);
-      sharedDb = firebase.firestore();
-    }
-  }catch(e){ sharedDb = null; }
+    audio = audio || new (window.AudioContext || window.webkitAudioContext)();
+    if (audio.state !== "running") audio.resume();
+    var t = audio.currentTime + (delay||0), o = audio.createOscillator(), g = audio.createGain();
+    o.type = type || "sine"; o.frequency.value = f;
+    g.gain.setValueAtTime(vol || .12, t); g.gain.exponentialRampToValueAtTime(.001, t+dur);
+    o.connect(g); g.connect(audio.destination); o.start(t); o.stop(t+dur);
+  }catch(e){}
+}
+function chainSound(n){        // れんさが つづくほど 音が 高くなる
+  var base = 440 * Math.pow(1.19, n-1);
+  tone(base, .18); tone(base*1.26, .18, .06); tone(base*1.5, .3, .12, "triangle");
+}
+function startMusic(){
+  if (muted || bgm) { if (bgm && !muted) bgm.play().catch(function(){}); return; }
+  bgm = new Audio(TRACKS[Math.floor(Math.random()*TRACKS.length)]); bgm.loop = true; bgm.volume = .25; bgm.play().catch(function(){});
+}
+document.addEventListener("visibilitychange", function(){
+  if (document.hidden){ bgmWasOn = !!(bgm && !bgm.paused); if (bgmWasOn) bgm.pause(); }
+  else if (bgmWasOn){ bgmWasOn = false; bgm.play().catch(function(){}); }
+});
 
-  function getPlayerName(){
-    try{ return localStorage.getItem(PLAYER_KEY) || null; }catch(e){ return null; }
-  }
-  function submitSharedScore(finalScore){
-    if(!sharedDb) return;
-    var name = getPlayerName();
-    if(!name) return;
-    sharedDb.collection("jewel_scores").add({
-      name: name,
-      score: finalScore,
-      createdAt: firebase.firestore.FieldValue.serverTimestamp()
-    }).catch(function(e){ /* offline or blocked: ignore, local score already saved */ });
-  }
+// ---------- 宝石の絵(色だけでなく 形も ちがう) ----------
+var LOOK = [
+  ["#ff7a97","#d61f50","M50 88C10 60 6 38 14 24C24 8 44 10 50 27C56 10 76 8 86 24C94 38 90 60 50 88Z"],
+  ["#8ecbff","#1d6fd8","M50 6L90 50L50 94L10 50Z"],
+  ["#8ff0c0","#0f9a5f","M28 10H72L90 28V72L72 90H28L10 72V28Z"],
+  ["#dcb6ff","#7b2fc4","M50 8A42 42 0 1 1 49.9 8Z"],
+  ["#ffe08a","#e09400","M50 5L63 34L95 38L71 60L78 92L50 75L22 92L29 60L5 38L37 34Z"]
+];
+function gemSVG(k){
+  var l = LOOK[k];
+  return '<svg viewBox="0 0 100 100"><path d="'+l[2]+'" fill="'+l[1]+'"/><path d="'+l[2]+'" fill="'+l[0]+'" transform="translate(50 46) scale(.68) translate(-50 -50)"/>'
+    + '<ellipse cx="38" cy="34" rx="11" ry="7" fill="#fff" opacity=".85" transform="rotate(-35 38 34)"/></svg>';
+}
 
-  // Shared ⭐ currency (same localStorage save file as the home screen's
-  // wardrobe). A solid 25-move session (now with special-gem bonuses on
-  // top) tends to land around 800-2500+ points, noticeably higher on
-  // average than breaker's score scale, so a lower conversion rate than
-  // breaker's 0.15 keeps a typical haul in the same ~30-150 star ballpark
-  // as the other games.
-  function awardStars(amount) {
-    amount = Math.max(0, Math.round(amount));
-    if (!amount) return 0;
-    var KEY = "princesscatch-save-v1";
-    var state;
-    try { state = JSON.parse(localStorage.getItem(KEY) || "{}"); } catch (e) { state = {}; }
-    state.points = (state.points || 0) + amount;
-    try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {}
-    return amount;
-  }
+// ---------- じょうたい ----------
+var tier = "e", idx = 0, board = [], gems = [], history = [], left = 0, busy = false;
+var usedHint = false, retried = false, sel = null, drag = null, cell = 50, gen = 0;
+var boardEl = $("board");
 
-  function gameOver() {
-    if (G.state === "gameover") return;
-    G.state = "gameover";
-    stopMusic();
-    var scores = loadScores();
-    var entry = { score: G.score, date: new Date().toLocaleDateString("ja-JP") };
-    scores.push(entry);
-    scores.sort(function(a, b){ return b.score - a.score; });
-    var top5 = scores.slice(0, 5);
-    saveScores(top5);
-    var idx2 = top5.indexOf(entry);
-
-    var starsGained = awardStars(G.score * 0.05);
-    var goStars = document.getElementById("goStars");
-    if (starsGained > 0) {
-      goStars.querySelector("span").textContent = starsGained;
-      goStars.style.display = "";
-    } else {
-      goStars.style.display = "none";
-    }
-
-    document.getElementById("goReason").textContent = "てすうが なくなったよ!";
-    document.getElementById("goEmoji").textContent = idx2 === 0 ? "🏆" : "💫";
-    document.getElementById("goScore").textContent = G.score;
-    var rankNote = "";
-    if (idx2 === 0) rankNote = "やったー! さいこうきろくだよ ✨";
-    else if (idx2 > 0) rankNote = "トップ5に ランクイン!(" + (idx2 + 1) + "い)";
-    else rankNote = "つぎは もっと たかいスコアを ねらおう!";
-    document.getElementById("goRank").textContent = rankNote;
-    renderScoreBoard(document.getElementById("goScoreBoard"), top5);
-    document.getElementById("gameoverOverlay").hidden = false;
-    submitSharedScore(G.score);
-  }
-
-  function backToStart() {
-    G.state = "idle";
-    renderScoreBoard(document.getElementById("startScoreBoard"), loadScores());
-    document.getElementById("gameoverOverlay").hidden = true;
-    document.getElementById("startOverlay").hidden = false;
-  }
-
-  // ---------- high scores ----------
-  function loadScores() {
-    try {
-      var raw = localStorage.getItem(HS_KEY);
-      var arr = raw ? JSON.parse(raw) : [];
-      if (!Array.isArray(arr)) return [];
-      return arr;
-    } catch (e) { return []; }
-  }
-  function saveScores(arr) {
-    try { localStorage.setItem(HS_KEY, JSON.stringify(arr)); } catch (e) {}
-  }
-  function renderScoreBoard(el, scores) {
-    if (!scores.length) {
-      el.innerHTML = '<p class="empty">まだ きろくが ないよ</p>';
-      return;
-    }
-    var html = "<ol>";
-    for (var i = 0; i < scores.length; i++) {
-      html += "<li><span>" + (i + 1) + "い</span><b>" + scores[i].score + "</b><span>" + scores[i].date + "</span></li>";
-    }
-    html += "</ol>";
-    el.innerHTML = html;
-  }
-
-  // ---------- HUD ----------
-  function updateHUD() {
-    document.getElementById("scoreVal").textContent = G.score;
-    document.getElementById("movesVal").textContent = G.moves;
-    if (G.mission){
-      document.getElementById("missionDot").style.background = GEM_TYPES[G.mission.type].base;
-      document.getElementById("missionVal").textContent = G.mission.got + "/" + G.mission.need;
-    }
-  }
-  function updateComboUI() {
-    var chip = document.getElementById("comboChip");
-    if (!chip) return;
-    if (G.combo >= 2) {
-      chip.hidden = false;
-      document.getElementById("comboVal").textContent = G.combo;
-    } else {
-      chip.hidden = true;
-    }
-  }
-
-  var toastTimer = null;
-  function showToast(text, dur) {
-    var el = document.getElementById("toast");
-    el.textContent = text;
-    el.hidden = false;
-    if (toastTimer) clearTimeout(toastTimer);
-    toastTimer = setTimeout(function(){ el.hidden = true; }, dur || 1300);
-  }
-
-  document.getElementById("btnStart").addEventListener("click", startGame);
-  document.getElementById("btnRetry").addEventListener("click", startGame);
-  document.getElementById("btnClose").addEventListener("click", backToStart);
-
-  // ---------- audio (synthesized, no external files - same technique as breaker.html) ----------
-  var audioCtx = null;
-  function ensureAudio() {
-    if (!audioCtx) {
-      try { audioCtx = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) {}
-    }
-    if (audioCtx && audioCtx.state === "suspended") { audioCtx.resume(); }
-  }
-  function beep(freq, dur, type, peak, delay) {
-    if (G.muted || !audioCtx) return;
-    var t0 = audioCtx.currentTime + (delay || 0);
-    var osc = audioCtx.createOscillator();
-    var gain = audioCtx.createGain();
-    osc.type = type || "sine";
-    osc.frequency.setValueAtTime(freq, t0);
-    gain.gain.setValueAtTime(0, t0);
-    gain.gain.linearRampToValueAtTime(peak || 0.16, t0 + 0.012);
-    gain.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
-    osc.connect(gain);
-    gain.connect(audioCtx.destination);
-    osc.start(t0);
-    osc.stop(t0 + dur + 0.03);
-  }
-  function playSound(name) {
-    if (G.muted) return;
-    ensureAudio();
-    if (!audioCtx) return;
-    switch (name) {
-      case "pop":
-        beep(880, 0.1, "square", 0.17);
-        beep(1320, 0.1, "square", 0.12, 0.05);
-        break;
-      case "no": beep(220, 0.1, "sine", 0.12); break;
-      case "combo":
-        beep(988, 0.08, "square", 0.14);
-        beep(1319, 0.1, "square", 0.14, 0.07);
-        break;
-      case "shuffle":
-        beep(660, 0.1, "sine", 0.13);
-        beep(880, 0.12, "sine", 0.13, 0.1);
-        break;
-    }
-  }
-  /* ---- background music: real tracks picked at random, no immediate
-     repeats (all OpenGameArt.org, CC0): Children's March Theme (Cleyton
-     Kauffman), Happy Adventure (Loop), Jump (ThePixel) ---- */
-  var BGM_TRACKS = [
-    "bgm/childrens-march-theme.mp3",
-    "bgm/happy-adventure-loop.mp3",
-    "bgm/jump.mp3"
-  ];
-  var bgmAudio = null, lastBgmTrack = null;
-  function pickNextBgmTrack() {
-    if (BGM_TRACKS.length <= 1) return BGM_TRACKS[0];
-    var pick;
-    do { pick = BGM_TRACKS[Math.floor(Math.random() * BGM_TRACKS.length)]; } while (pick === lastBgmTrack);
-    return pick;
-  }
-  function startMusic() {
-    if (G.muted) return;
-    if (bgmAudio) bgmAudio.pause();
-    lastBgmTrack = pickNextBgmTrack();
-    bgmAudio = new Audio(lastBgmTrack);
-    bgmAudio.loop = true;
-    bgmAudio.volume = 0.35;
-    bgmAudio.play().catch(function(){});
-  }
-  function stopMusic() { if (bgmAudio) bgmAudio.pause(); }
-
-  // べつの画面に行ったら 音楽を止めて、もどったら つづける
-  var bgmWasOn = false;
-  document.addEventListener("visibilitychange", function(){
-    if (document.hidden){ bgmWasOn = !!(bgmAudio && !bgmAudio.paused); if (bgmWasOn) bgmAudio.pause(); }
-    else if (bgmWasOn){ bgmWasOn = false; bgmAudio.play().catch(function(){}); }
+function strings(){ return gems.map(function(col){ return col.map(function(g){ return g.k; }).join(""); }); }
+function pos(el, c, r){ el.style.transform = "translate("+(c*cell)+"px,"+((H-1-r)*cell)+"px)"; }
+function layout(){
+  var w = $("wrap");
+  cell = Math.floor(Math.min((w.clientWidth-8)/W, (w.clientHeight-8)/H));
+  boardEl.style.width = (cell*W+6)+"px"; boardEl.style.height = (cell*H+6)+"px";
+  Array.prototype.forEach.call(boardEl.querySelectorAll(".cellbg"), function(e){
+    e.style.left = (+e.dataset.c*cell+2)+"px"; e.style.top = ((H-1-e.dataset.r)*cell+2)+"px"; e.style.width = e.style.height = (cell-4)+"px";
   });
-
-  function updateMuteBtn() {
-    document.getElementById("btnMute").textContent = G.muted ? "🔇" : "🔊";
+  gems.forEach(function(col, c){ col.forEach(function(g, r){ g.el.style.width = g.el.style.height = cell+"px"; g.el.style.padding = "3px"; pos(g.el, c, r); }); });
+}
+function build(strs){
+  clearHint(); sel = null;
+  boardEl.innerHTML = "";
+  for (var c = 0; c < W; c++) for (var r = 0; r < H; r++){
+    var bg = document.createElement("div"); bg.className = "cellbg"; bg.dataset.c = c; bg.dataset.r = r; boardEl.appendChild(bg);
   }
-  document.getElementById("btnMute").addEventListener("click", function(){
-    G.muted = !G.muted;
-    try { localStorage.setItem(MUTE_KEY, G.muted ? "1" : "0"); } catch (e) {}
-    updateMuteBtn();
-    if (!G.muted) {
-      ensureAudio();
-      if (G.state === "playing") startMusic();
-    } else {
-      stopMusic();
-    }
+  gems = strs.map(function(col){
+    return col.split("").map(function(k){
+      var el = document.createElement("div"); el.className = "gem nt"; el.innerHTML = gemSVG(+k); boardEl.appendChild(el);
+      return { k:k, el:el };
+    });
   });
-  updateMuteBtn();
+  layout();
+  void boardEl.offsetWidth;                      // 置いてから 動きを つける
+  gems.forEach(function(col){ col.forEach(function(g){ g.el.classList.remove("nt"); }); });
+}
+function hud(){
+  $("stageName").textContent = TIERS[tier].name + " " + (idx+1);
+  $("movesLeft").textContent = left;
+  $("btnUndo").disabled = !history.length;
+}
+function start(t, i){
+  tier = t; idx = i; gen++;
+  var lv = LEVELS[t][i];
+  left = lv.m; history = []; usedHint = false; retried = false; busy = false;
+  $("listOverlay").hidden = true; $("endOverlay").hidden = true;
+  build(lv.b.split("|")); hud(); startMusic();
+  try{ var T = load("princesscatch-today", {}), D = new Date().toDateString(); if (T.d !== D) T = {d:D, g:{}, done:false}; T.g.jewel = 1; save("princesscatch-today", T); }catch(e){}
+  if (t === "e" && i === 0) showHint(false);       // さいしょの面だけ おてほん
+}
+function reset(){
+  var lv = LEVELS[tier][idx];
+  if (history.length) retried = true;
+  gen++; left = lv.m; history = []; busy = false; $("endOverlay").hidden = true;
+  build(lv.b.split("|")); hud();
+}
+function undo(){
+  if (busy || !history.length) return;
+  retried = true; left++; build(history.pop()); $("endOverlay").hidden = true; hud();
+}
 
-  // Explicit click handler instead of a bare <a href>: this card's HUD sits
-  // over a canvas with touch-action:none and a page-wide touchmove
-  // preventDefault (to stop iOS scroll/bounce during gameplay), which can
-  // make a native anchor tap unreliable on real touch devices even though
-  // it hit-tests fine in a desktop/synthetic click. Every other HUD button
-  // already works this way - this just brings とじる in line with them.
-  document.getElementById("btnHome").addEventListener("click", function(){
-    window.location.href = "index.html";
+// ---------- ヒント ----------
+function clearHint(){
+  Array.prototype.forEach.call(boardEl.querySelectorAll(".mark"), function(e){ e.remove(); });
+  Array.prototype.forEach.call(boardEl.querySelectorAll(".hint"), function(e){ e.classList.remove("hint"); });
+}
+function showHint(count){
+  if (busy || left < 1) return;
+  clearHint();
+  var h = solve(strings(), left);
+  if (!h){ banner("もどってみよう", 26); return; }
+  if (count) usedHint = true;
+  gems[h.c][h.r].el.classList.add("hint");
+  var m = document.createElement("div"); m.className = "mark";       // いれかえる 相手
+  m.style.left = (h.c2*cell)+"px"; m.style.top = ((H-1-h.r2)*cell)+"px"; m.style.width = m.style.height = cell+"px";
+  boardEl.appendChild(m);
+}
+
+// ---------- うごかす ----------
+var shown = 0;
+function banner(text, size){
+  var b = $("banner"), n = ++shown;
+  b.textContent = text; b.style.fontSize = (size||40)+"px"; b.style.opacity = 1;
+  if (b.animate) b.animate([{transform:"scale(.4)"},{transform:"scale(1.2)"},{transform:"scale(1)"}], {duration:260});
+  setTimeout(function(){ if (n === shown) b.style.opacity = 0; }, 800);
+}
+function wait(ms){ return new Promise(function(ok){ setTimeout(ok, ms); }); }
+function select(g){
+  if (sel) sel.el.classList.remove("sel");
+  sel = g; if (g) g.el.classList.add("sel");
+}
+function find(c, r){ return gems[c] && gems[c][r]; }
+async function move(c, r, c2, r2){
+  if (busy || left < 1) return;
+  var b = strings(), n = tryMove(b, c, r, c2, r2);
+  select(null);
+  if (!n){               // そろわない手は もとに もどる(てすうは へらない)
+    var g = find(c, r);
+    if (g && g.el.animate) g.el.animate([{marginLeft:"0px"},{marginLeft:(c2>c?9:c2<c?-9:0)+"px", marginTop:(r2>r?-9:r2<r?9:0)+"px"},{marginLeft:"0px"}], {duration:220});
+    tone(160, .12, 0, "square", .05);
+    return;
+  }
+  var my = ++gen; busy = true; clearHint();
+  history.push(b); left--; hud();
+  var a = gems[c][r];
+  if (r2 < gems[c2].length){ var d = gems[c2][r2]; gems[c][r] = d; gems[c2][r2] = a; pos(d.el, c, r); pos(a.el, c2, r2); }
+  else { gems[c].splice(r, 1); gems[c2].push(a); pos(a.el, c2, gems[c2].length-1); gems[c].forEach(function(g, y){ pos(g.el, c, y); }); }
+  tone(520, .07);
+  await wait(230);
+  var chain = 0, m;
+  while (Object.keys(m = matches(strings())).length){
+    if (my !== gen) return;
+    chain++;
+    Object.keys(m).forEach(function(key){ var p = key.split(","); gems[p[0]][p[1]].el.classList.add("pop"); });
+    chainSound(chain);
+    if (chain > 1) banner(chain + "れんさ!", 34 + chain*4);
+    if (chain >= 3 && navigator.vibrate) navigator.vibrate(30);
+    await wait(330);
+    if (my !== gen) return;
+    gems = gems.map(function(col, x){
+      return col.filter(function(g, y){ if (m[x+","+y]){ g.el.remove(); return false; } return true; });
+    });
+    gems.forEach(function(col, x){ col.forEach(function(g, y){ pos(g.el, x, y); }); });
+    await wait(260);
+  }
+  if (my !== gen) return;
+  busy = false;
+  if (empty(strings())) return win(chain);
+  if (left < 1 || !anyMove()) lose();
+}
+function anyMove(){
+  var b = strings();
+  for (var c = 0; c < W; c++) for (var r = 0; r < b[c].length; r++)
+    if (tryMove(b,c,r,c+1,r) || tryMove(b,c,r,c-1,r) || tryMove(b,c,r,c,r+1)) return true;
+  return false;
+}
+function confetti(n){
+  for (var i = 0; i < n; i++){
+    var p = document.createElement("span"); p.className = "fx";
+    p.textContent = ["💎","✨","⭐","🎉","💖"][i%5]; p.style.left = Math.random()*94+"%"; p.style.fontSize = (18+Math.random()*18)+"px";
+    document.body.appendChild(p);
+    if (p.animate) p.animate([{transform:"translateY(0)"},{transform:"translateY("+(innerHeight+90)+"px) rotate(360deg)"}], {duration:1300+Math.random()*1200, fill:"forwards"});
+    setTimeout(function(el){ el.remove(); }, 2600, p);
+  }
+}
+function end(title, stars, text, main, mainFn, sub, subFn){
+  $("endTitle").textContent = title; $("endStars").textContent = stars; $("endText").textContent = text;
+  $("endMain").textContent = main; $("endMain").onclick = mainFn;
+  $("endSub").textContent = sub; $("endSub").onclick = subFn;
+  $("endOverlay").hidden = false;
+}
+function win(chain){
+  var score = usedHint ? 1 : retried ? 2 : 3;
+  var data = load(SAVE_KEY, {}), key = tier + idx, first = !data[key], reward = first ? TIERS[tier].star : 0;
+  data[key] = Math.max(data[key] || 0, score); save(SAVE_KEY, data);
+  if (reward){ var s = load("princesscatch-save-v1", {}); s.points = (s.points || 0) + reward; save("princesscatch-save-v1", s); }
+  banner("ぜんぶ けせた!", 30); confetti(36);
+  [523,659,784,1047].forEach(function(f,i){ tone(f, .3, i*.12, "triangle"); });
+  var g = gen;
+  setTimeout(function(){
+    if (g !== gen) return;
+    var last = idx === LEVELS[tier].length-1;
+    end("クリア!", "★★★".slice(0,score) + "☆☆☆".slice(0,3-score),
+      (chain > 1 ? chain + "れんさ! " : "") + (reward ? "⭐" + reward + " ゲット!" : ""),
+      last ? "めんを えらぶ" : "つぎの めん", last ? openList : function(){ start(tier, idx+1); },
+      "もういちど", function(){ start(tier, idx); });
+  }, 1000);
+}
+function lose(){
+  var g = gen;
+  setTimeout(function(){
+    if (g !== gen) return;
+    end("おしい!", "💎", "のこっちゃった。じゅんばんを かえて みよう", "やりなおす", function(){ retried = true; reset(); }, "1て もどす", undo);
+  }, 450);
+}
+
+// ---------- そうさ:タッチして 2つえらぶ / ゆびで すべらせる ----------
+function cellAt(e){
+  var b = boardEl.getBoundingClientRect();
+  var c = Math.floor((e.clientX - b.left - 3)/cell), r = H-1-Math.floor((e.clientY - b.top - 3)/cell);
+  return (c >= 0 && c < W && r >= 0 && r < H) ? {c:c, r:r} : null;
+}
+function where(g){ for (var c = 0; c < W; c++){ var r = gems[c].indexOf(g); if (r >= 0) return {c:c, r:r}; } return null; }
+boardEl.addEventListener("pointerdown", function(e){
+  if (busy) return;
+  var p = cellAt(e); if (!p) return;
+  startMusic();
+  var g = find(p.c, p.r), s = sel && where(sel);
+  if (s && Math.abs(s.c-p.c) + Math.abs(s.r-p.r) === 1 && (g || s.r === p.r)){ move(s.c, s.r, p.c, p.r); return; }
+  if (!g){ select(null); return; }
+  select(g); tone(700, .05, 0, "sine", .06);
+  drag = { c:p.c, r:p.r, x:e.clientX, y:e.clientY };
+});
+boardEl.addEventListener("pointermove", function(e){
+  if (!drag || busy) return;
+  var dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+  if (Math.max(Math.abs(dx), Math.abs(dy)) < cell*.4) return;
+  var d = drag, h = Math.abs(dx) > Math.abs(dy); drag = null;
+  move(d.c, d.r, d.c + (h ? (dx>0?1:-1) : 0), d.r + (h ? 0 : (dy>0?-1:1)));
+});
+window.addEventListener("pointerup", function(){ drag = null; });
+window.addEventListener("pointercancel", function(){ drag = null; });
+
+// ---------- めんえらび ----------
+function renderList(){
+  var data = load(SAVE_KEY, {});
+  Array.prototype.forEach.call(document.querySelectorAll(".tabs button"), function(b){ b.classList.toggle("on", b.dataset.t === tier); });
+  var box = $("levels"); box.innerHTML = "";
+  LEVELS[tier].forEach(function(_, i){
+    var b = document.createElement("button"); b.type = "button";
+    var s = data[tier+i] || 0;
+    b.disabled = i > 0 && !data[tier+(i-1)];          // 前の面を クリアすると ひらく
+    b.innerHTML = (b.disabled ? "🔒" : i+1) + "<small>" + "★★★".slice(0,s) + "</small>";
+    b.addEventListener("click", function(){ start(tier, i); });
+    box.appendChild(b);
   });
-
-  // ---------- render ----------
-  function drawSky() {
-    var g = ctx.createLinearGradient(0, 0, 0, H);
-    g.addColorStop(0, "#e3fff6");
-    g.addColorStop(0.5, "#e4f7ff");
-    g.addColorStop(1, "#dcebff");
-    ctx.fillStyle = g;
-    ctx.fillRect(0, 0, W, H);
-  }
-
-  function cellScreenPos(r, c) {
-    var i = idx(r, c);
-    var so = G.swapOffsets[i];
-    var x = boardLeft + c * TILE + (so ? so.dx : 0);
-    var y = boardTop + r * TILE + (G.fallOffsets[i] || 0) + (so ? so.dy : 0);
-    return { x: x, y: y };
-  }
-
-  function drawBoard() {
-    for (var r = 0; r < ROWS; r++) {
-      for (var c = 0; c < COLS; c++) {
-        var i = idx(r, c);
-        var cell = G.grid[i];
-        if (!cell) continue;
-        if (G.phase === "clearing" && G.clearingCells && G.clearingCells.has(i)) {
-          var shrink = 1 - clamp(G.phaseT / CLEAR_DUR, 0, 1);
-          drawTile(r, c, cell, shrink);
-        } else {
-          drawTile(r, c, cell, 1);
-        }
-      }
-    }
-    if (G.hint && G.phase === "idle") {
-      ctx.save();
-      ctx.strokeStyle = "#fff"; ctx.lineWidth = 4; ctx.shadowColor = "#ffb300"; ctx.shadowBlur = 14;
-      ctx.globalAlpha = 0.55 + 0.45*Math.sin(performance.now()/180);
-      G.hint.forEach(function(h){ var q = cellScreenPos(h.r, h.c); ctx.strokeRect(q.x+2, q.y+2, TILE-4, TILE-4); });
-      ctx.restore();
-    }
-    if (G.selected && G.phase === "idle") {
-      var pos = cellScreenPos(G.selected.r, G.selected.c);
-      ctx.save();
-      ctx.strokeStyle = "#ffffff";
-      ctx.lineWidth = 3;
-      ctx.shadowColor = "rgba(255,255,255,.9)";
-      ctx.shadowBlur = 8;
-      ctx.strokeRect(pos.x + 2, pos.y + 2, TILE - 4, TILE - 4);
-      ctx.restore();
-    }
-  }
-
-  // A pentagon "cut-gem" silhouette (flat top, two shoulders, pointed
-  // bottom) - every color shares this exact shape, only the fill color
-  // differs, so matches read instantly instead of needing to parse 5
-  // different pictograms.
-  function gemPath(cx, cy, size) {
-    var s = size / 2;
-    ctx.beginPath();
-    ctx.moveTo(cx - 0.5 * s, cy - 0.85 * s);
-    ctx.lineTo(cx + 0.5 * s, cy - 0.85 * s);
-    ctx.lineTo(cx + s, cy - 0.15 * s);
-    ctx.lineTo(cx, cy + s);
-    ctx.lineTo(cx - s, cy - 0.15 * s);
-    ctx.closePath();
-  }
-
-  function drawTile(r, c, cell, scale) {
-    var pos = cellScreenPos(r, c);
-    var cx = pos.x + TILE / 2, cy = pos.y + TILE / 2;
-    var size = TILE - 8;
-    var gem = GEM_TYPES[cell.type];
-    ctx.save();
-    ctx.translate(cx, cy);
-    ctx.scale(scale, scale);
-    ctx.translate(-cx, -cy);
-
-    gemPath(cx, cy, size);
-    var grad = ctx.createLinearGradient(cx - size / 2, cy - size / 2, cx + size / 2, cy + size / 2);
-    grad.addColorStop(0, gem.light);
-    grad.addColorStop(1, gem.base);
-    ctx.fillStyle = grad;
-    ctx.fill();
-    ctx.lineWidth = 1.5;
-    ctx.strokeStyle = gem.dark;
-    ctx.stroke();
-
-    // facet lines from the two top corners down to the bottom point
-    var s = size / 2;
-    ctx.strokeStyle = "rgba(0,0,0,.18)";
-    ctx.lineWidth = 1;
-    ctx.beginPath();
-    ctx.moveTo(cx - 0.5 * s, cy - 0.85 * s); ctx.lineTo(cx, cy + s);
-    ctx.moveTo(cx + 0.5 * s, cy - 0.85 * s); ctx.lineTo(cx, cy + s);
-    ctx.stroke();
-
-    // diagonal sparkle highlight near the top
-    ctx.strokeStyle = "rgba(255,255,255,.65)";
-    ctx.lineWidth = 2;
-    ctx.beginPath();
-    ctx.moveTo(cx - 0.3 * s, cy - 0.6 * s);
-    ctx.lineTo(cx + 0.05 * s, cy - 0.15 * s);
-    ctx.stroke();
-
-    if (cell.special === "clearRow" || cell.special === "clearCol") {
-      ctx.strokeStyle = "rgba(255,255,255,.9)";
-      ctx.lineWidth = 3;
-      if (cell.special === "clearRow") {
-        ctx.beginPath(); ctx.moveTo(cx - s + 2, cy - 4); ctx.lineTo(cx + s - 2, cy - 4); ctx.stroke();
-        ctx.beginPath(); ctx.moveTo(cx - s + 2, cy + 4); ctx.lineTo(cx + s - 2, cy + 4); ctx.stroke();
-      } else {
-        ctx.beginPath(); ctx.moveTo(cx - 4, cy - s + 2); ctx.lineTo(cx - 4, cy + s - 2); ctx.stroke();
-        ctx.beginPath(); ctx.moveTo(cx + 4, cy - s + 2); ctx.lineTo(cx + 4, cy + s - 2); ctx.stroke();
-      }
-    } else if (cell.special === "wrapped") {
-      ctx.save();
-      ctx.strokeStyle = "rgba(255,255,255,.85)";
-      ctx.lineWidth = 2;
-      ctx.setLineDash([3, 3]);
-      ctx.beginPath();
-      ctx.arc(cx, cy, size * 0.62, 0, Math.PI * 2);
-      ctx.stroke();
-      ctx.restore();
-    } else if (cell.special === "bomb") {
-      ctx.save();
-      ctx.shadowColor = "#ffffff";
-      ctx.shadowBlur = 6 + 4 * Math.sin(performance.now() / 180);
-      gemPath(cx, cy, size * 0.9);
-      ctx.strokeStyle = "rgba(255,255,255,.95)";
-      ctx.lineWidth = 2;
-      ctx.stroke();
-      ctx.restore();
-    }
-
-    ctx.restore();
-  }
-
-  function drawParticle(p) {
-    var a = clamp(1 - p.t / p.dur, 0, 1);
-    ctx.save();
-    ctx.globalAlpha = a;
-    ctx.fillStyle = p.color;
-    ctx.beginPath();
-    ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.restore();
-  }
-
-  function drawComboCelebration() {
-    var cel = G.comboCelebration;
-    if (!cel) return;
-    var p = clamp(cel.t / cel.dur, 0, 1);
-    var scale, alpha, yOffset = 0;
-    if (p < 0.18) {
-      var inP = clamp(p / 0.18, 0, 1);
-      scale = 0.4 + 0.75 * (1 - (1 - inP) * (1 - inP));
-      alpha = inP;
-    } else if (p < 0.7) {
-      var midP = (p - 0.18) / (0.7 - 0.18);
-      scale = 1 + Math.sin(midP * Math.PI * 4) * 0.03;
-      alpha = 1;
-    } else {
-      var outP = (p - 0.7) / 0.3;
-      scale = 1 + outP * 0.3;
-      alpha = 1 - outP;
-      yOffset = outP * -20;
-    }
-    var cx = W / 2, cy = H * 0.38 + yOffset;
-    ctx.save();
-    ctx.globalAlpha = alpha;
-    ctx.translate(cx, cy);
-    ctx.scale(scale, scale);
-    ctx.translate(-cx, -cy);
-    var fontSize = cel.tier === 3 ? 40 : (cel.tier === 2 ? 34 : 28);
-    ctx.font = "900 " + fontSize + "px 'Mochiy Pop One', sans-serif";
-    ctx.textAlign = "center";
-    ctx.textBaseline = "middle";
-    ctx.shadowColor = cel.tier === 3 ? "#ffd166" : "#e8a90a";
-    ctx.shadowBlur = cel.tier === 3 ? 18 : 8;
-    ctx.lineWidth = 6;
-    ctx.strokeStyle = cel.tier === 3 ? "#ef5fa0" : "#e8a90a";
-    ctx.strokeText(cel.text, cx, cy);
-    ctx.shadowBlur = 0;
-    ctx.fillStyle = "#ffffff";
-    ctx.fillText(cel.text, cx, cy);
-    ctx.restore();
-  }
-
-  function render() {
-    drawSky();
-    if (G.state === "playing") {
-      drawBoard();
-    }
-    for (var pi = 0; pi < G.particles.length; pi++) drawParticle(G.particles[pi]);
-    drawComboCelebration();
-  }
-
-  function loop(t) {
-    if (!G.lastT) G.lastT = t;
-    var dt = Math.min(0.05, (t - G.lastT) / 1000);
-    G.lastT = t;
-    update(dt);
-    render();
-    requestAnimationFrame(loop);
-  }
-
-  // ---------- init ----------
-  renderScoreBoard(document.getElementById("startScoreBoard"), loadScores());
-  updateHUD();
-  requestAnimationFrame(loop);
-
-  /* ---- PWA: keep localStorage from being evicted on iOS home-screen launches ---- */
-  if("serviceWorker" in navigator){
-    navigator.serviceWorker.register("sw.js").catch(function(e){});
-  }
-  if(navigator.storage && navigator.storage.persist){
-    navigator.storage.persist().catch(function(e){});
-  }
+}
+function openList(){ gen++; busy = false; $("endOverlay").hidden = true; renderList(); $("listOverlay").hidden = false; }
+Array.prototype.forEach.call(document.querySelectorAll(".tabs button"), function(b){
+  b.addEventListener("click", function(){ tier = b.dataset.t; renderList(); });
+});
+$("btnList").addEventListener("click", openList);
+$("btnUndo").addEventListener("click", undo);
+$("btnReset").addEventListener("click", function(){ reset(); });
+$("btnHint").addEventListener("click", function(){ showHint(true); });
+function goHome(){ location.href = "index.html"; }
+$("btnHome").addEventListener("click", goHome);
+$("btnBack").addEventListener("click", goHome);
+$("btnMute").textContent = muted ? "🔇" : "🔊";
+$("btnMute").addEventListener("click", function(){
+  muted = !muted; try{ localStorage.setItem(MUTE_KEY, muted ? "1" : "0"); }catch(e){}
+  this.textContent = muted ? "🔇" : "🔊";
+  if (muted){ if (bgm) bgm.pause(); } else startMusic();
+});
+window.addEventListener("resize", layout);
+build(LEVELS.e[0].b.split("|")); left = 1; hud(); openList();
+window.__jp = { LEVELS:LEVELS, start:start, solve:solve, strings:strings, move:move, state:function(){ return {left:left, busy:busy, tier:tier, idx:idx}; } };
 })();
 </script>
-
 </body>
 </html>

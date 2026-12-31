@@ -421,7 +421,7 @@ body{margin:0;background:var(--sky-bot);overscroll-behavior:none;word-break:keep
           <span class="gc-ic">🦄</span><span class="gc-label">ユニコーン<br>フラップ</span>
         </button>
         <button class="gamecard gamerow-jewel" id="openJewel" type="button">
-          <span class="gc-ic">💎</span><span class="gc-label">ジュエル<br>マッチ</span>
+          <span class="gc-ic">💎</span><span class="gc-label">ほうせき<br>れんさ</span>
         </button>
         <button class="gamecard gamerow-nyanko" id="openNyanko" type="button">
           <span class="gc-ic">🐱</span><span class="gc-label">にゃんこ<br>RUN</span>
@@ -492,9 +492,6 @@ body{margin:0;background:var(--sky-bot);overscroll-behavior:none;word-break:keep
           </button>
           <button class="gamerow gamerow-unicorn" id="rankSelectUnicorn" type="button">
             <span class="ic">🦄</span><span class="label">ユニコーンフラップ</span><span class="arrow">›</span>
-          </button>
-          <button class="gamerow gamerow-jewel" id="rankSelectJewel" type="button">
-            <span class="ic">💎</span><span class="label">ジュエルマッチ</span><span class="arrow">›</span>
           </button>
           <button class="gamerow gamerow-nyanko" id="rankSelectNyanko" type="button">
             <span class="ic">🐱</span><span class="label">にゃんこRUN</span><span class="arrow">›</span>
@@ -1543,9 +1540,6 @@ body{margin:0;background:var(--sky-bot);overscroll-behavior:none;word-break:keep
   });
   document.getElementById("rankSelectUnicorn").addEventListener("click", function(){
     showRankScoreFor("unicorn_scores", "🦄 ユニコーンフラップ");
-  });
-  document.getElementById("rankSelectJewel").addEventListener("click", function(){
-    showRankScoreFor("jewel_scores", "💎 ジュエルマッチ");
   });
   document.getElementById("rankSelectNyanko").addEventListener("click", function(){
     showRankScoreFor("nyanko_scores", "🐱 にゃんこRUN");
