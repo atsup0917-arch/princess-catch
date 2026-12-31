@@ -213,6 +213,51 @@
   .primary-btn:active,.secondary-btn:active{ transform:translateY(3px); filter:brightness(.97); }
 
   @media (prefers-reduced-motion:reduce){ .primary-btn,.secondary-btn{ transition:none; } }
+
+  /* --- presentation layer --- */
+  .hud-stats #progVal, .hud-stats .speed-chip, #dashPct{ display:none; }
+  .hud-stats .hud-chip:nth-child(2){ display:none; }
+  .hud-chip{ box-shadow:0 3px 0 rgba(107,74,59,.18); border:2px solid #fff; }
+  .course-bar{ position:absolute; left:28px; right:28px; height:10px; z-index:6; border-radius:99px;
+    background:rgba(255,255,255,.85); box-shadow:0 2px 0 rgba(107,74,59,.25); pointer-events:none; }
+  .course-bar::before{ content:""; position:absolute; left:50%; top:-2px; bottom:-2px; width:3px; background:var(--honey); }
+  .course-bar::after{ content:"🏁"; position:absolute; right:-20px; top:-6px; font-size:14px; }
+  .course-dot{ position:absolute; top:50%; width:13px; height:13px; margin:-6.5px 0 0 -6.5px; border-radius:50%; border:2px solid #fff;
+    box-shadow:0 1px 3px rgba(0,0,0,.3); }
+  .course-dot.me{ width:22px; height:22px; margin:-11px 0 0 -11px; background:var(--pink-deep); border-width:3px; z-index:2; }
+  .course-dot.ghost{ background:rgba(255,255,255,.6); border:2px dashed #9c8ad6; z-index:1; }
+  .rank-badge{ font-family:"Mochiy Pop One",cursive,sans-serif; font-size:1.25rem; padding:5px 20px; border:3px solid #fff;
+    box-shadow:0 4px 0 rgba(107,74,59,.3); }
+  .rank-badge.r1{ background:linear-gradient(180deg,#ffd94d,#f5a300); }
+  .rank-badge.r2{ background:linear-gradient(180deg,#c9d6e8,#8fa3bd); }
+  .rank-badge.r3{ background:linear-gradient(180deg,#e8b187,#c27b4a); }
+  .rank-badge.pop{ animation:rankPop .45s ease; }
+  @keyframes rankPop{ 40%{ transform:translateX(-50%) scale(1.4); } }
+  .tilt-btn{ width:76px; height:76px; font-size:2rem; border:4px solid #fff; background:rgba(255,255,255,.8); }
+  .tilt-btn:active{ filter:brightness(.9); box-shadow:0 1px 3px rgba(0,0,0,.2); }
+  .overlay-card{ border:5px solid #fff; box-shadow:0 0 0 4px var(--pink), 0 14px 30px rgba(107,74,59,.4); animation:cardIn .35s cubic-bezier(.2,1.5,.4,1); }
+  @keyframes cardIn{ from{ transform:scale(.6); opacity:0; } }
+  #calibText{ font-family:"Mochiy Pop One",cursive,sans-serif; font-size:2.2rem; color:var(--pink-deep); }
+  #calibText.tick{ animation:cardIn .35s cubic-bezier(.2,1.8,.4,1); }
+  .title-horse{ height:90px; margin:12px auto 4px; display:block; animation:trot .5s ease-in-out infinite alternate; }
+  @keyframes trot{ to{ transform:translateY(-9px) rotate(-3deg); } }
+  #startOverlay h2{ font-size:1.25rem; color:var(--pink-deep); }
+  .howto-icons{ display:grid; grid-template-columns:repeat(3,1fr); gap:6px; margin-bottom:10px; }
+  .howto-icons div{ background:var(--chip); border-radius:14px; padding:7px 2px; font-size:.68rem; font-weight:700; }
+  .howto-icons b{ display:block; font-size:1.35rem; line-height:1.3; color:var(--honey-deep); }
+  details.score-board summary{ list-style:none; cursor:pointer; margin:0; }
+  .primary-btn{ font-size:1.1rem; padding:12px 20px; }
+  .podium{ display:flex; align-items:flex-end; justify-content:center; gap:5px; margin:0 0 8px; }
+  .podium div{ width:31%; text-align:center; }
+  .podium img{ height:44px; max-width:100%; object-fit:contain; display:block; margin:0 auto -2px; }
+  .podium .me img{ animation:trot .4s ease-in-out infinite alternate; }
+  .podium b{ display:block; border-radius:8px 8px 0 0; color:#fff; font-size:1rem; }
+  .podium .p1 b{ height:40px; line-height:40px; background:#f5b400; }
+  .podium .p2 b{ height:28px; line-height:28px; background:#9fb2cb; }
+  .podium .p3 b{ height:20px; line-height:20px; background:#c98553; }
+  .confetti{ position:absolute; top:-14px; width:9px; height:14px; z-index:9; pointer-events:none; animation:fall linear forwards; }
+  @keyframes fall{ to{ transform:translateY(105vh) rotate(720deg); } }
+  #goEmoji{ font-size:1.5rem; font-family:"Mochiy Pop One",cursive,sans-serif; color:var(--pink-deep); }
 </style>
 </head>
 <body>
@@ -225,7 +270,7 @@
         <div class="hud-chip">📏 <b id="progVal">0m / 750m</b></div>
         <div class="hud-chip">⏱ <b id="timeVal">0びょう</b></div>
         <div class="hud-chip speed-chip" id="speedChip">💨 <b id="speedVal">0</b></div>
-        <div class="hud-chip dash-chip" id="dashChip">⭐×<b id="dashStackVal">0</b> +<span id="dashPct">0</span>%</div>
+        <div class="hud-chip dash-chip" id="dashChip">⭐×<b id="dashStackVal">0</b><span hidden> +<span id="dashPct">0</span>%</span></div>
         <div class="hud-chip ghost-chip" id="ghostChip" hidden>👻 <span id="ghostNameVal"></span><span id="ghostDeltaVal">±0</span>m</div>
         <div class="hud-chip combo-chip" id="comboChip">✨ <b id="comboVal">0</b> コンボ</div>
       </div>
@@ -237,6 +282,7 @@
 
     <div class="canvas-wrap" id="canvasWrap">
       <canvas id="game" width="320" height="650"></canvas>
+      <div class="course-bar" id="courseBar"></div>
       <div class="rank-badge" id="rankBadge">1い / 4とう中</div>
       <div class="near-miss-flash" id="nearMissFlash"></div>
       <div class="lap-flash" id="lapFlash"></div>
@@ -257,24 +303,21 @@
       <div class="overlay" id="startOverlay">
         <div class="overlay-card">
           <div class="overlay-scroll">
-          <p class="overlay-emoji">🐴🏇</p>
+          <img class="title-horse" id="titleHorse" alt="">
           <h2>プリンセスの<wbr>ポニーダービー</h2>
-          <p class="overlay-desc">◀▶ボタンで レーンを かえながら、おなじコースを2しゅう して、ほかの おうまさんと きょうそうしよう!</p>
-          <div class="howto">
-            <div>がめんの ◀▶ボタンで ポニーが ひだり/みぎに うごくよ</div>
-            <div>⬆ボタンで ジャンプ!さくを とびこえよう</div>
-            <div>✨きいろい ほしを とると ちょっとの あいだ ダッシュできるよ!(ほかの おうまさんも とるよ)</div>
-            <div>ほかの おうまさんに ぶつかると すこし おそくなるよ</div>
-            <div>おなじコースを2しゅう して、ゴールで 1い〜4いが きまるよ。⭐も もらえるよ!</div>
+          <div class="howto-icons">
+            <div><b>◀▶</b>よける</div>
+            <div><b>⬆</b>さくを ジャンプ</div>
+            <div><b>⭐</b>はやくなる!</div>
           </div>
           <div class="score-board" id="ghostPicker" hidden>
             <p class="score-board-title">👻 だれの ゴーストと はしる?</p>
             <div id="ghostPickerList"></div>
           </div>
-          <div class="score-board">
-            <p class="score-board-title">これまでの きろく TOP5</p>
+          <details class="score-board">
+            <summary class="score-board-title">🏆 これまでの きろく ▼</summary>
             <div id="startScoreBoard"></div>
-          </div>
+          </details>
           </div>
           <button id="btnStart" class="primary-btn">あそぶ</button>
         </div>
@@ -284,6 +327,7 @@
         <div class="overlay-card">
           <div class="overlay-scroll">
           <p class="overlay-emoji" id="goEmoji">🏆</p>
+          <div class="podium" id="podium"></div>
           <h2 id="goRankText">1い / 4とう中</h2>
           <p class="overlay-score">スコア <span id="goScore">0</span> てん</p>
           <p class="overlay-score">タイム <span id="goTime">0びょう</span></p>
@@ -318,7 +362,7 @@
 
   var LANE_COUNT = 3;
   var LANE_X = [66, 160, 254];
-  var TRACK_LEFT = 20, TRACK_RIGHT = 300;
+  var TRACK_LEFT = 32, TRACK_RIGHT = 288;
   var HORSE_ROW_Y = 520;
   var LANE_EASE = 10;
   var PX_PER_METER = 6;
@@ -452,6 +496,9 @@
 
   var canvas = document.getElementById("game");
   var ctx = canvas.getContext("2d");
+  var DPR = Math.min(3, window.devicePixelRatio || 1);
+  canvas.width = W * DPR; canvas.height = H * DPR;
+  ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
   var dpr = Math.max(1, window.devicePixelRatio || 1);
   canvas.width = W * dpr;
   canvas.height = H * dpr;
@@ -656,7 +703,36 @@
         break;
     }
   }
-  function stopMusic(){ /* no BGM track for this short race - sfx only */ }
+  var musicTimer = null, musicStep = 0;
+  // original 16-step loop: melody on every step, bass on every fourth
+  var MELODY = [523,659,784,659, 880,784,659,0, 587,698,880,698, 784,659,587,0];
+  var BASS = [131,175,147,196];
+  function startMusic(){
+    stopMusic();
+    musicStep = 0;
+    musicTimer = setInterval(function(){
+      if (document.hidden) return;
+      var lastLap = G.player.progress >= RACE_DISTANCE;
+      var n = MELODY[musicStep % 16];
+      if (n) beep(lastLap ? n * 1.122 : n, 0.16, "triangle", 0.045);
+      if (musicStep % 4 === 0) beep(BASS[(musicStep / 4) % 4] * (lastLap ? 1.122 : 1), 0.3, "sine", 0.09);
+      musicStep++;
+    }, 180);
+  }
+  function stopMusic(){ clearInterval(musicTimer); musicTimer = null; }
+  function playCheer(){
+    if (G.muted || !audioCtx) return;
+    var len = Math.floor(audioCtx.sampleRate * 1.8);
+    var buf = audioCtx.createBuffer(1, len, audioCtx.sampleRate);
+    var data = buf.getChannelData(0);
+    for (var i = 0; i < len; i++) data[i] = (Math.random()*2 - 1) * Math.sin(Math.PI * i / len);
+    var src = audioCtx.createBufferSource(), filter = audioCtx.createBiquadFilter(), gain = audioCtx.createGain();
+    src.buffer = buf; filter.type = "bandpass"; filter.frequency.value = 1100; filter.Q.value = 0.7;
+    gain.gain.value = 0.22;
+    src.connect(filter); filter.connect(gain); gain.connect(audioCtx.destination);
+    src.start();
+    [784,988,1175,1568].forEach(function(f, i){ beep(f, i === 3 ? 0.5 : 0.14, "triangle", 0.14, 0.15 + i*0.13); });
+  }
   function updateMuteBtn(){ document.getElementById("btnMute").textContent = G.muted ? "🔇" : "🔊"; }
   document.getElementById("btnMute").addEventListener("click", function(){
     G.muted = !G.muted;
@@ -927,7 +1003,15 @@
     lapFlash.classList.toggle("show", lapFlashActive);
     document.getElementById("progVal").textContent = progressInLap + "m / " + RACE_DISTANCE + "m";
     document.getElementById("timeVal").textContent = Math.floor(G.raceClock) + "びょう";
-    document.getElementById("rankBadge").textContent = computeRank() + "い / 4とう中";
+    var rankNow = computeRank();
+    var badge = document.getElementById("rankBadge");
+    var rankText = rankNow + "い / 4とう中";
+    if (badge.textContent !== rankText){
+      badge.textContent = rankText;
+      badge.className = "rank-badge r" + rankNow;
+      void badge.offsetWidth; badge.classList.add("pop");
+    }
+    updateCourseBar();
     var speedChip = document.getElementById("speedChip");
     var dashFlash = (G.nowT - G.player.dashFlashT) < DASH_FLASH_MS;
     var stackMult = 1 + G.player.dashStacks * DASH_STACK_BONUS;
@@ -984,7 +1068,53 @@
     var hudBottom = hud.getBoundingClientRect().bottom;
     var wrapTop = wrap.getBoundingClientRect().top;
     var clearance = (hudBottom - wrapTop) + 10;
-    document.getElementById("rankBadge").style.top = clearance + "px";
+    document.getElementById("courseBar").style.top = clearance + "px";
+    document.getElementById("rankBadge").style.top = (clearance + 18) + "px";
+  }
+  function updateCourseBar(){
+    var bar = document.getElementById("courseBar");
+    if (!bar.children.length){
+      ["ai", "ai", "ai", "ghost", "me"].forEach(function(kind){
+        var d = document.createElement("div"); d.className = "course-dot " + kind; bar.appendChild(d);
+      });
+    }
+    var racers = G.ai.map(function(a){ return { p: a.progress, c: a.colors.mane }; });
+    racers.push({ p: G.ghost && G.ghostState ? G.ghostState.progress : null });
+    racers.push({ p: G.player.progress });
+    racers.forEach(function(r, i){
+      var d = bar.children[i];
+      d.style.display = r.p === null ? "none" : "";
+      if (r.p !== null) d.style.left = clamp(r.p / TOTAL_DISTANCE, 0, 1) * 100 + "%";
+      if (r.c) d.style.background = r.c;
+    });
+  }
+  function confettiRain(n){
+    var host = document.getElementById("canvasWrap");
+    var colors = ["#ff8fc0", "#ffd166", "#5fd1a8", "#8fd9ff", "#cdb8ff"];
+    for (var i = 0; i < n; i++){
+      var c = document.createElement("i");
+      c.className = "confetti";
+      c.style.left = Math.random() * 100 + "%";
+      c.style.background = colors[i % colors.length];
+      c.style.animationDuration = (2 + Math.random() * 1.8) + "s";
+      c.style.animationDelay = Math.random() * 0.9 + "s";
+      c.addEventListener("animationend", function(){ this.remove(); });
+      host.appendChild(c);
+    }
+  }
+  function renderPodium(){
+    var all = G.ai.map(function(a, i){ return { p: a.progress, img: rivalImgs[i], me: false }; });
+    all.push({ p: G.player.progress, img: horseRunAImg, me: true });
+    all.sort(function(x, y){ return y.p - x.p; });
+    var box = document.getElementById("podium");
+    box.textContent = "";
+    [1, 0, 2].forEach(function(i){
+      var cell = document.createElement("div");
+      cell.className = "p" + (i+1) + (all[i].me ? " me" : "");
+      var img = document.createElement("img"); img.src = all[i].img.src; img.alt = "";
+      var step = document.createElement("b"); step.textContent = i + 1;
+      cell.appendChild(img); cell.appendChild(step); box.appendChild(cell);
+    });
   }
   window.addEventListener("resize", repositionBadges);
 
@@ -1058,6 +1188,7 @@
     function step(){
       if (i >= steps.length){ overlay.hidden = true; cb(); return; }
       text.textContent = steps[i];
+      text.classList.remove("tick"); void text.offsetWidth; text.classList.add("tick");
       playSound(i < steps.length - 1 ? "tick" : "go");
       i++;
       setTimeout(step, i === steps.length ? 500 : 450);
@@ -1074,6 +1205,7 @@
     runCountdown(function(){
       G.state = "racing";
       G.raceClock = 0;
+      startMusic();
     }, isRetry);
   }
 
@@ -1086,6 +1218,7 @@
     G.player.jumpStartT = G.nowT;
     G.ghostRec.jumps.push(G.raceClock);
     playSound("jump");
+    spawnBurst(G.player.x, HORSE_ROW_Y + 14, ["#fff4d6", "#e9c48a"], 8, 0.6);
   }
 
   function applyPlayerSlow(){
@@ -1112,6 +1245,8 @@
     G.state = "finishing";
     stopMusic();
     playSound("finish");
+    playCheer();
+    confettiRain(60);
     spawnBurst(G.player.x, HORSE_ROW_Y - 10, ["#ffd166", "#ff8fc0", "#5fd1a8", "#fff"], 26, 1.3);
     setTimeout(showResults, 650);
   }
@@ -1170,7 +1305,7 @@
       goStars.style.display = "none";
     }
 
-    document.getElementById("goEmoji").textContent = rank === 1 ? "🏆" : (rank === 2 ? "🥈" : (rank === 3 ? "🥉" : "💫"));
+    document.getElementById("goEmoji").textContent = rank === 1 ? "🏆 ゆうしょう!" : (rank <= 3 ? "👏 やったね!" : "💫 ナイスラン!");
     document.getElementById("goRankText").textContent = rank + "い / 4とう中";
     document.getElementById("goScore").textContent = entry.score;
     document.getElementById("goTime").textContent = Math.floor(finishTimeSec) + "びょう";
@@ -1180,6 +1315,8 @@
     else rankNote = "つぎは 1いを ねらおう!";
     document.getElementById("goNote").textContent = rankNote;
     renderScoreBoard(document.getElementById("goScoreBoard"), top5);
+    renderPodium();
+    if (rank === 1) confettiRain(80);
     document.getElementById("gameoverOverlay").hidden = false;
     document.getElementById("tiltButtons").hidden = true;
     submitSharedScore(entry.score);
@@ -1234,6 +1371,7 @@
     G.player.dustTimer -= dt;
     if (G.player.grounded && G.player.dustTimer <= 0){
       G.player.dustTimer = strideInterval;
+      beep(120 + Math.random()*40, 0.045, "triangle", 0.06);
       var puffs = dashing ? 3 : 2;
       for (var i = 0; i < puffs; i++){
         G.particles.push({
@@ -1273,8 +1411,8 @@
   }
   function drawSpeedStreaks(){
     G.speedStreaks.forEach(function(s){
-      ctx.strokeStyle = s.gold ? "rgba(255,209,102,.85)" : "rgba(255,255,255,.55)";
-      ctx.lineWidth = s.gold ? 4 : 3;
+      ctx.strokeStyle = s.gold ? "rgba(255,209,102,.55)" : "rgba(255,255,255,.4)";
+      ctx.lineWidth = s.gold ? 2.5 : 2;
       ctx.beginPath();
       ctx.moveTo(s.x, s.y);
       ctx.lineTo(s.x, s.y - s.len);
@@ -1478,6 +1616,8 @@
           G.jumpBufferT = -9999; doJump();
         } else {
           playSound("land");
+          G.player.landT = G.nowT;
+          spawnBurst(G.player.x, HORSE_ROW_Y + 16, ["#fff4d6", "#e9c48a"], 10, 0.7);
         }
       }
     }
@@ -1570,59 +1710,103 @@
     ctx.closePath();
   }
 
-  function drawFencePosts(topY){
-    var spacing = 70, postW = 6, postH = 22;
-    var scrollOffset = (G.player.progress * PX_PER_METER) % spacing;
-    ctx.fillStyle = "#fff";
-    [TRACK_LEFT - 14, TRACK_RIGHT + 8].forEach(function(x){
-      for (var y = topY - spacing + scrollOffset; y < H + spacing; y += spacing){
-        ctx.fillRect(x, y, postW, postH);
+  // stable pseudo-random per roadside slot, so scenery scrolls without flickering
+  function slotRand(i, salt){ var v = Math.sin(i * 127.1 + salt * 311.7) * 43758.5453; return v - Math.floor(v); }
+  function circle(x, y, r, color){ ctx.fillStyle = color; ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI*2); ctx.fill(); }
+  function drawTree(x, y, blossom){
+    ctx.fillStyle = "rgba(0,0,0,.14)"; ctx.beginPath(); ctx.ellipse(x+3, y+16, 14, 5, 0, 0, Math.PI*2); ctx.fill();
+    ctx.fillStyle = "#9a6b45"; ctx.fillRect(x-3, y, 6, 15);
+    var dark = blossom ? "#f58ab8" : "#3f9a4a", light = blossom ? "#ffc1da" : "#62bd5c";
+    circle(x, y-6, 13, dark); circle(x-8, y+1, 9, dark); circle(x+8, y+1, 9, dark);
+    circle(x-3, y-10, 7, light);
+  }
+  function drawFlowers(x, y, i){
+    var colors = ["#fff", "#ff8fc0", "#ffd166", "#c9a7ff"];
+    for (var k = 0; k < 4; k++){
+      var fx = x + (slotRand(i, k+5) - .5) * 20, fy = y + (slotRand(i, k+9) - .5) * 30;
+      var col = colors[Math.floor(slotRand(i, k+13) * 4)];
+      for (var p = 0; p < 5; p++) circle(fx + Math.cos(p*1.256)*3, fy + Math.sin(p*1.256)*3, 2.4, col);
+      circle(fx, fy, 2, "#f5a300");
+    }
+  }
+  function drawFan(x, y, i){
+    var shirts = ["#ff6fae", "#5fb8e8", "#ffd166", "#a98be0"];
+    var hop = Math.abs(Math.sin(G.nowT * 0.008 + i)) * 5;
+    var yy = y - hop;
+    ctx.strokeStyle = "#ffd9bd"; ctx.lineWidth = 3; ctx.lineCap = "round";
+    ctx.beginPath(); ctx.moveTo(x-6, yy+4); ctx.lineTo(x-11, yy-6); ctx.moveTo(x+6, yy+4); ctx.lineTo(x+11, yy-6); ctx.stroke();
+    ctx.fillStyle = shirts[i & 3]; roundRect(x-8, yy, 16, 15, 7); ctx.fill();
+    circle(x, yy-6, 8, "#6b4a3b"); circle(x, yy-4, 6.5, "#ffd9bd");
+    circle(x-2.5, yy-5, 1.1, "#4a3428"); circle(x+2.5, yy-5, 1.1, "#4a3428");
+  }
+  function drawBalloons(x, y, i){
+    var sway = Math.sin(G.nowT * 0.002 + i) * 3;
+    ctx.strokeStyle = "rgba(255,255,255,.8)"; ctx.lineWidth = 1;
+    [[-6, -4, "#ff6fae"], [6, -8, "#ffd166"], [0, -18, "#8fd9ff"]].forEach(function(b){
+      ctx.beginPath(); ctx.moveTo(x, y+18); ctx.lineTo(x+b[0]+sway, y+b[1]); ctx.stroke();
+      circle(x+b[0]+sway, y+b[1], 7, b[2]); circle(x+b[0]+sway-2, y+b[1]-2, 2, "rgba(255,255,255,.7)");
+    });
+  }
+  function drawScenery(){
+    var gap = 58, scroll = G.player.progress * PX_PER_METER;
+    var first = Math.floor((scroll - (H - HORSE_ROW_Y)) / gap) - 1;
+    var last = Math.ceil((scroll + HORSE_ROW_Y) / gap) + 1;
+    for (var i = last; i >= first; i--){
+      var y = HORSE_ROW_Y - (i * gap - scroll);
+      for (var side = 0; side < 2; side++){
+        var x = side ? W - 15 : 15;
+        var r = slotRand(i, side);
+        if (r < .3) drawTree(x, y, slotRand(i, side+2) < .35);
+        else if (r < .55) drawFan(x, y, i*2 + side + 1000);
+        else if (r < .63) drawBalloons(x, y, i + side);
+        else if (r < .9) drawFlowers(x, y, i*2 + side);
+      }
+    }
+  }
+  function drawFence(){
+    var spacing = 40, offset = (G.player.progress * PX_PER_METER) % spacing;
+    [TRACK_LEFT - 3, TRACK_RIGHT + 3].forEach(function(x){
+      ctx.fillStyle = "#fff"; ctx.fillRect(x - 1.5, 0, 3, H);
+      for (var y = offset - spacing; y < H + spacing; y += spacing){
+        circle(x, y, 4.5, "#fff"); circle(x, y, 2, "#ff8fc0");
       }
     });
-    ctx.fillStyle = "rgba(255,255,255,.7)";
-    ctx.fillRect(TRACK_LEFT - 14, topY, 2, H - topY);
-    ctx.fillRect(TRACK_RIGHT + 8, topY, 2, H - topY);
   }
-  function drawLaneDividers(topY){
-    var dashLen = 16, gapLen = 14, period = dashLen + gapLen;
-    var offset = (G.player.progress * PX_PER_METER) % period;
-    ctx.strokeStyle = "rgba(255,255,255,.6)";
-    ctx.lineWidth = 3;
-    ctx.setLineDash([dashLen, gapLen]);
-    ctx.lineDashOffset = -offset;
-    [(LANE_X[0]+LANE_X[1])/2, (LANE_X[1]+LANE_X[2])/2].forEach(function(x){
-      ctx.beginPath(); ctx.moveTo(x, topY); ctx.lineTo(x, H); ctx.stroke();
-    });
-    ctx.setLineDash([]);
-  }
-  // Layered sine-wave hill silhouettes for depth (ported from nyanko-run.html's
-  // drawDistantHills/drawHillLayers) - cheap parallax that reads as "hills into
-  // the distance" rather than a flat backdrop. A prior version tried to use a
-  // Canva-illustrated road/scenery image here, but an illustration can never be
-  // trusted to line up pixel-for-pixel with this game's fixed straight lanes
-  // (it looked curved/misaligned against where the obstacles actually were,
-  // which read as confusing in play) - so the whole background is procedural
-  // again, drawn in exact alignment with TRACK_LEFT/TRACK_RIGHT/LANE_X, the
-  // same way every other visual element in this file already is.
-  // Scenery kept deliberately minimal (plain grass margins, no sky/hills/
-  // flowers) per feedback that decoration wasn't worth it visually - the
-  // track itself, the running horses, and the speed effects are what should
-  // carry the screen, not background dressing.
   function drawBackground(){
-    var topH = 6; // tiny margin so the track doesn't start flush at y=0
-    ctx.fillStyle = "#6bb85c";
-    ctx.fillRect(0, 0, W, H);
+    var scroll = G.player.progress * PX_PER_METER;
+    ctx.fillStyle = "#77c860"; ctx.fillRect(0, 0, W, H);
+    ctx.fillStyle = "#6dbd57";
+    for (var sy = (scroll % 80) - 80; sy < H; sy += 80) ctx.fillRect(0, sy, W, 40);
 
-    ctx.fillStyle = "#d2a564";
-    ctx.fillRect(TRACK_LEFT, topH, TRACK_RIGHT - TRACK_LEFT, H - topH);
-    // faint horizontal grain for texture, cheap substitute for a photographic dirt look
-    ctx.strokeStyle = "rgba(138,102,54,.14)"; ctx.lineWidth = 1;
-    for (var gy = topH + 10; gy < H; gy += 14){
-      ctx.beginPath(); ctx.moveTo(TRACK_LEFT + 4, gy); ctx.lineTo(TRACK_RIGHT - 4, gy); ctx.stroke();
+    var dirt = ctx.createLinearGradient(TRACK_LEFT, 0, TRACK_RIGHT, 0);
+    dirt.addColorStop(0, "#d9a866"); dirt.addColorStop(.5, "#ecc486"); dirt.addColorStop(1, "#d9a866");
+    ctx.fillStyle = dirt; ctx.fillRect(TRACK_LEFT, 0, TRACK_RIGHT - TRACK_LEFT, H);
+    // pebbles and raked stripes scroll with the ground to sell the speed
+    ctx.fillStyle = "rgba(255,255,255,.1)";
+    for (var by = (scroll % 120) - 120; by < H; by += 120) ctx.fillRect(TRACK_LEFT, by, TRACK_RIGHT - TRACK_LEFT, 60);
+    var first = Math.floor((scroll - 140) / 26);
+    for (var i = first; i < first + 30; i++){
+      var y = HORSE_ROW_Y - (i * 26 - scroll);
+      circle(TRACK_LEFT + 10 + slotRand(i, 3) * 236, y, 1.5 + slotRand(i, 4) * 2, "rgba(150,105,60,.3)");
     }
 
-    drawFencePosts(topH);
-    drawLaneDividers(topH);
+    ctx.strokeStyle = "rgba(255,255,255,.75)"; ctx.lineWidth = 3;
+    ctx.setLineDash([18, 16]); ctx.lineDashOffset = -(scroll % 34);
+    [(LANE_X[0]+LANE_X[1])/2, (LANE_X[1]+LANE_X[2])/2].forEach(function(x){
+      ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke();
+    });
+    ctx.setLineDash([]);
+    drawFence();
+    drawScenery();
+  }
+  // the final lap turns into a golden evening
+  function drawSunset(){
+    var t = clamp((G.player.progress - RACE_DISTANCE) / 80, 0, 1);
+    if (!t) return;
+    var g = ctx.createLinearGradient(0, 0, 0, H);
+    g.addColorStop(0, "rgba(150,90,200," + (.3*t) + ")");
+    g.addColorStop(1, "rgba(255,140,60," + (.16*t) + ")");
+    ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
   }
   function drawOneFinishLine(atProgress, isFinalLap){
     var sy = screenYFor(atProgress);
@@ -1646,14 +1830,18 @@
     }
   }
   function drawHurdle(x, y, scale){
-    var w = 52*scale, h = 22*scale;
-    ctx.save(); ctx.translate(x, y);
-    ctx.fillStyle = "#c99a5b";
-    roundRect(-w/2, -h/2, w, h, 6*scale); ctx.fill();
-    ctx.strokeStyle = "#8a6636"; ctx.lineWidth = 2*scale;
-    for (var i = 1; i <= 2; i++){
-      ctx.beginPath(); ctx.moveTo(-w/2+4, -h/2+i*h/3); ctx.lineTo(w/2-4, -h/2+i*h/3); ctx.stroke();
-    }
+    ctx.save(); ctx.translate(x, y); ctx.scale(scale, scale);
+    ctx.fillStyle = "rgba(90,55,30,.25)"; ctx.beginPath(); ctx.ellipse(0, 15, 40, 7, 0, 0, Math.PI*2); ctx.fill();
+    [-34, 34].forEach(function(px){
+      ctx.fillStyle = "#fff"; roundRect(px-5, -20, 10, 36, 4); ctx.fill();
+      circle(px, -22, 6, "#ffd166");
+    });
+    [-14, 1].forEach(function(by){
+      ctx.fillStyle = "#fff"; roundRect(-32, by, 64, 10, 3); ctx.fill();
+      ctx.fillStyle = "#ef4f8f";
+      for (var sx = -28; sx < 24; sx += 18) ctx.fillRect(sx, by, 9, 10);
+      ctx.strokeStyle = "#a93a66"; ctx.lineWidth = 1.5; roundRect(-32, by, 64, 10, 3); ctx.stroke();
+    });
     ctx.restore();
   }
   function drawPuddle(x, y, scale){
@@ -1667,8 +1855,12 @@
   function drawDashStar(x, y, scale, risky){
     var pulse = 1 + Math.sin(G.nowT * (risky ? 0.02 : 0.012)) * 0.12;
     ctx.save();
-    ctx.translate(x, y);
-    ctx.scale(scale * pulse, scale * pulse);
+    ctx.translate(x, y + Math.sin(G.nowT * 0.006 + x) * 3);
+    ctx.scale(scale * pulse * 1.35, scale * pulse * 1.35);
+    for (var k = 0; k < 4; k++){
+      var a = G.nowT * 0.003 + k * Math.PI/2;
+      circle(Math.cos(a)*21, Math.sin(a)*21, 1.8, "#fff");
+    }
     ctx.fillStyle = risky ? "rgba(255,111,174,.4)" : "rgba(255,209,102,.35)";
     ctx.beginPath(); ctx.arc(0, 0, 20, 0, Math.PI*2); ctx.fill();
     ctx.fillStyle = risky ? "#ff6fae" : "#ffd166";
@@ -1740,9 +1932,29 @@
     // classic cartoon "speed" distortion, right at the moment of picking up
     // a star (the speed gain itself is now permanent, not timed)
     var dashStretch = (G.nowT - G.player.dashFlashT) < DASH_FLASH_MS ? 1.12 : 1;
+    var air = clamp((HORSE_ROW_Y - G.player.y) / 55, 0, 1);
+    ctx.fillStyle = "rgba(90,55,30," + (.3 - .15*air) + ")";
+    ctx.beginPath(); ctx.ellipse(G.player.x, HORSE_ROW_Y + 14, 22 - 8*air, 7 - 3*air, 0, 0, Math.PI*2); ctx.fill();
+    var land = G.player.grounded ? clamp(1 - (G.nowT - (G.player.landT || -9999)) / 160, 0, 1) : 0;
+    var lean = clamp((LANE_X[G.player.lane] - G.player.x) / 94, -1, 1) * 0.22;
+    if (G.player.dashStacks >= 3 && G.state === "racing"){
+      var hues = ["#ff8fc0", "#ffd166", "#5fd1a8", "#8fd9ff"];
+      for (var k = 0; k < 4; k++){
+        ctx.globalAlpha = .5;
+        circle(G.player.x - 9 + k*6, G.player.y + 22 + Math.sin(G.nowT*.02 + k)*4, 3.5, hues[k]);
+        ctx.globalAlpha = .25;
+        circle(G.player.x - 9 + k*6, G.player.y + 34 + Math.sin(G.nowT*.02 + k + 1)*5, 3, hues[k]);
+      }
+      ctx.globalAlpha = 1;
+    }
     if (img.complete && img.naturalWidth){
-      var ih = 56 * squash * dashStretch, iw = (img.naturalWidth / img.naturalHeight * ih) / squash / dashStretch;
-      ctx.drawImage(img, G.player.x - iw/2 + shakeX, G.player.y - ih + 10 + bounce + shakeY, iw, ih);
+      var ih = 60 * squash * dashStretch * (1 - .18*land);
+      var iw = (img.naturalWidth / img.naturalHeight * 60) / dashStretch * (1 + .18*land);
+      ctx.save();
+      ctx.translate(G.player.x + shakeX, G.player.y + 10 + bounce + shakeY);
+      ctx.rotate(lean);
+      ctx.drawImage(img, -iw/2, -ih, iw, ih);
+      ctx.restore();
     } else {
       drawHorseShape(G.player.x + shakeX, G.player.y + shakeY, 1, PLAYER_COLORS, true, legPhase, false);
     }
@@ -1815,6 +2027,7 @@
     drawAIHorses();
     drawGhostHorse();
     drawPlayerHorse(shakeX, shakeY);
+    drawSunset();
     drawParticles();
   }
 
@@ -1835,6 +2048,7 @@
 
   migrateLegacyGhost();
   resetRace();
+  document.getElementById("titleHorse").src = horseRunAImg.src;
   renderScoreBoard(document.getElementById("startScoreBoard"), loadScores());
   syncFamilyGhosts();
   requestAnimationFrame(loop);
