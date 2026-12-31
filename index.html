@@ -337,6 +337,35 @@ body{margin:0;background:var(--sky-bot);overscroll-behavior:none;word-break:keep
   .newstickers img{ width:46%; animation:stickerPop .6s ease-out; }
   .newstickers img:only-child{ width:80%; }
   @keyframes stickerPop{ 0%{ transform:scale(.2) rotate(-25deg); } 70%{ transform:scale(1.15) rotate(6deg); } 100%{ transform:none; } }
+  /* ---------- はんこ ---------- */
+  #openHanko{ position:absolute; right:10px; top:10px; z-index:6; border:none; border-radius:16px; padding:6px 10px; font-family:inherit;
+    font-size:22px; line-height:1.1; background:rgba(255,255,255,.9); box-shadow:0 3px 0 rgba(0,0,0,.12); color:#7a3b5c; cursor:pointer; }
+  #openHanko span{ display:block; font-size:10px; font-weight:800; }
+  #hankoLayer{ position:absolute; inset:0; z-index:3; pointer-events:none; }
+  #hankoLayer.edit{ pointer-events:auto; cursor:pointer; }
+  .hanko{ position:absolute; width:44px; height:44px; margin:-22px 0 0 -22px; display:flex; align-items:center; justify-content:center;
+    font-size:34px; line-height:1; pointer-events:none; }
+  .hanko img{ width:52px; height:52px; flex-shrink:0; }
+  .hanko.pon{ animation:hankoPon .35s ease-out; }
+  @keyframes hankoPon{ 0%{ scale:2.2; opacity:0; } 60%{ scale:.85; opacity:1; } 100%{ scale:1; } }
+  #hankoTray{ position:relative; z-index:5; margin:6px 10px calc(10px + env(safe-area-inset-bottom,0px)); padding:8px; border-radius:18px;
+    background:rgba(255,255,255,.95); box-shadow:0 4px 0 rgba(0,0,0,.08); }
+  #hankoList{ display:grid; grid-template-columns:repeat(5,1fr); gap:6px; max-height:124px; overflow-y:auto; }
+  #hankoList button{ height:56px; border:3px solid transparent; border-radius:14px; background:#fff0f7; font-family:inherit; font-size:26px;
+    line-height:1; padding:0; cursor:pointer; color:#7a3b5c; }
+  #hankoList button img{ width:40px; height:40px; vertical-align:middle; }
+  #hankoList button small{ display:block; font-size:10px; font-weight:800; margin-top:2px; }
+  #hankoList button.locked{ background:#eee9ee; font-size:21px; }
+  #hankoList button.sel{ border-color:#ff5fa2; background:#ffe0ef; }
+  .hankobar{ display:flex; gap:8px; align-items:center; margin-top:6px; font-size:12px; font-weight:800; color:#7a3b5c; }
+  .hankobar span{ flex:1; min-width:0; }
+  .hankobar button{ border:none; border-radius:999px; padding:7px 12px; font-family:inherit; font-weight:800; font-size:12px; cursor:pointer; background:#eee4f7; color:#5b3a7a; }
+  .hankobar #hankoDone{ background:#ff6fae; color:#fff; }
+  #buyOverlay .big{ font-size:64px; line-height:1.3; }
+  #stampOverlay{ z-index:39; }
+  #bigStamp{ width:150px; height:150px; border-radius:50%; border:6px solid #ff5fa2; background:#fff0f7; font-size:80px; cursor:pointer;
+    box-shadow:0 10px 0 #e8a8c6; margin:6px auto 16px; display:block; }
+  #bigStamp.press{ transform:translateY(9px) scale(.94); box-shadow:0 1px 0 #e8a8c6; }
 </style>
 </head>
 <body>
@@ -362,6 +391,8 @@ body{margin:0;background:var(--sky-bot);overscroll-behavior:none;word-break:keep
     <span class="petal" style="left:48%;font-size:14px;animation-duration:13s;animation-delay:5s;">🌸</span>
     <span class="petal" style="left:68%;font-size:11px;animation-duration:10s;animation-delay:1.2s;">🌷</span>
     <span class="petal" style="left:85%;font-size:14px;animation-duration:12s;animation-delay:7s;">🌸</span>
+    <div id="hankoLayer"></div>
+    <button type="button" id="openHanko">🖌️<span>はんこ</span></button>
     <div class="princess-stage" id="princessStage">
       <img class="princess-img" id="princessImg" src="" alt="プリンセス">
     </div>
@@ -370,6 +401,11 @@ body{margin:0;background:var(--sky-bot);overscroll-behavior:none;word-break:keep
   <button class="playbtn" id="openGameSelect" type="button">
     <span class="ic">🎮</span><span class="label">あそぶ</span>
   </button>
+
+  <div id="hankoTray" hidden>
+    <div id="hankoList"></div>
+    <div class="hankobar"><span id="hankoMsg"></span><button type="button" id="hankoClear">ぜんぶけす</button><button type="button" id="hankoDone">できた!</button></div>
+  </div>
 
   <!-- game select grid -->
   <div class="overlay" id="gameSelectOverlay">
@@ -491,6 +527,25 @@ body{margin:0;background:var(--sky-bot);overscroll-behavior:none;word-break:keep
       <div style="margin-top:10px;">
         <button id="resetDataBtn" style="border:none;background:none;color:var(--ink-soft);font-family:var(--font-body);font-size:11px;text-decoration:underline;cursor:pointer;">さいしょからやり直す</button>
       </div>
+    </div>
+  </div>
+
+  <div class="overlay" id="stampOverlay">
+    <div class="backdrop-wash"></div>
+    <div class="rank-card">
+      <h2>💮 スタンプを おしてね!</h2>
+      <div class="stampcard" id="pressCard"></div>
+      <button type="button" id="bigStamp">💮</button>
+    </div>
+  </div>
+
+  <div class="overlay" id="buyOverlay">
+    <div class="backdrop-wash"></div>
+    <div class="rank-card">
+      <div class="big" id="buyIcon"></div>
+      <h2 id="buyText"></h2>
+      <button class="bigbtn" id="buyYes">かう!</button>
+      <button class="bigbtn secondary" id="buyNo">やめる</button>
     </div>
   </div>
 
@@ -923,9 +978,10 @@ body{margin:0;background:var(--sky-bot);overscroll-behavior:none;word-break:keep
     if (!T || !T.d || !Object.keys(T.g||{}).length) return;
     var b = loadBook(), fresh = [];
     if (b.stampDay !== T.d){
-      b.stampDay = T.d;
-      b.stamps += 1;                              // 休んでも スタンプは きえない
-      if (b.stamps >= STAMPS_PER_STICKER){ b.stamps = 0; var a = giveSticker(b.got); if (a) fresh.push(stickerImg("st", a)); }
+      if (T.d === new Date().toDateString()){        // 今日のぶんは 自分で おす
+        document.getElementById("pressCard").innerHTML = stampDots(b.stamps);
+        document.getElementById("stampOverlay").classList.add("show");
+      } else addStamp(b, T.d, fresh);                // おし忘れた日は じどうで つける
     }
     if (T.done && b.missionDay !== T.d){
       b.missionDay = T.d;
@@ -936,7 +992,21 @@ body{margin:0;background:var(--sky-bot);overscroll-behavior:none;word-break:keep
       b.nyDay = T.d;
       for (var k = 0; k < 2; k++){ var y = giveSticker(b.ny); if (y){ fresh.push(stickerImg("ny", y)); otoshidama = true; } }
     }
-    try{ localStorage.setItem(STICKER_KEY, JSON.stringify(b)); }catch(e){}
+    saveBook(b);
+    showNewStickers(fresh, otoshidama);
+  }
+  function saveBook(b){ try{ localStorage.setItem(STICKER_KEY, JSON.stringify(b)); }catch(e){} }
+  function addStamp(b, day, fresh){
+    b.stampDay = day;
+    b.stamps += 1;                                   // 休んでも スタンプは きえない
+    if (b.stamps >= STAMPS_PER_STICKER){ b.stamps = 0; var a = giveSticker(b.got); if (a) fresh.push(stickerImg("st", a)); }
+  }
+  function stampDots(n){
+    var h = "";
+    for (var i = 0; i < STAMPS_PER_STICKER; i++) h += i < n ? '<i class="on">💮</i>' : '<i></i>';
+    return h;
+  }
+  function showNewStickers(fresh, otoshidama){
     if (fresh.length){
       document.querySelector("#newStickerOverlay h2").textContent = otoshidama ? "🎍 お年玉シールだよ!" : "🎉 シールを もらったよ!";
       document.getElementById("newStickers").innerHTML = fresh.map(function(src){ return '<img src="'+src+'" alt="シール">'; }).join("");
@@ -945,9 +1015,8 @@ body{margin:0;background:var(--sky-bot);overscroll-behavior:none;word-break:keep
     }
   }
   function renderBook(){
-    var b = loadBook(), h = "", i;
-    for (i = 0; i < STAMPS_PER_STICKER; i++) h += i < b.stamps ? '<i class="on">💮</i>' : '<i></i>';
-    document.getElementById("stampCard").innerHTML = h;
+    var b = loadBook();
+    document.getElementById("stampCard").innerHTML = stampDots(b.stamps);
     function page(set, list){
       var out = "";
       for (var n = 1; n <= STICKER_COUNT; n++)
@@ -971,8 +1040,120 @@ body{margin:0;background:var(--sky-bot);overscroll-behavior:none;word-break:keep
     document.getElementById("newStickerOverlay").classList.remove("show");
   });
   document.getElementById("resetConfirmYes").addEventListener("click", function(){
-    try{ localStorage.removeItem(STICKER_KEY); localStorage.removeItem("princesscatch-today"); }catch(e){}
+    try{ localStorage.removeItem(STICKER_KEY); localStorage.removeItem("princesscatch-today"); localStorage.removeItem(HANKO_KEY); }catch(e){}
   }, true);
+
+  document.getElementById("bigStamp").addEventListener("click", function(){
+    var btn = this, b = loadBook(), today = new Date().toDateString(), fresh = [];
+    if (btn.disabled) return;
+    if (b.stampDay === today){ document.getElementById("stampOverlay").classList.remove("show"); return; }
+    btn.disabled = true; btn.classList.add("press");
+    var full = b.stamps + 1 >= STAMPS_PER_STICKER;
+    addStamp(b, today, fresh); saveBook(b);
+    pon();
+    document.getElementById("pressCard").innerHTML = stampDots(full ? STAMPS_PER_STICKER : b.stamps);
+    spawnConfettiBurst(14);
+    setTimeout(function(){
+      document.getElementById("stampOverlay").classList.remove("show");
+      btn.disabled = false; btn.classList.remove("press");
+      showNewStickers(fresh, false);
+    }, 900);
+  });
+  function pon(){ if (musicOn){ chime(180, 0.12, "triangle"); setTimeout(function(){ chime(880, 0.18); }, 70); } }
+
+  // ---- はんこ(ホームを かざる)----
+  var HANKO_KEY = "princesscatch-hanko", HANKO_MAX = 60;
+  var HANKO = [["💖",0],["⭐",20],["🌸",30],["🎀",50],["🍓",50],["🦋",80],["🦄",120],["👑",150],["🌈",200]];
+  var hankoSel = "💖", hankoBuying = null;
+  var hankoLayer = document.getElementById("hankoLayer");
+  function loadHanko(){
+    var h = {};
+    try{ h = JSON.parse(localStorage.getItem(HANKO_KEY) || "{}") || {}; }catch(e){}
+    return { owned: h.owned || [], placed: h.placed || [] };
+  }
+  function saveHanko(h){ try{ localStorage.setItem(HANKO_KEY, JSON.stringify(h)); }catch(e){} }
+  // id が "st3" "ny5" のように なっていたら シールの絵
+  function isSticker(id){ return /^(st|ny)[1-9]$/.test(id); }
+  function hankoFace(id){ return isSticker(id) ? '<img src="stickers/'+id+'.webp" alt="シール">' : id; }
+  function drawHanko(pop){
+    var list = loadHanko().placed;
+    hankoLayer.innerHTML = list.map(function(p, i){
+      return '<div class="hanko'+(pop && i === list.length-1 ? " pon" : "")+'" style="left:'+(+p.x)+'%;top:'+(+p.y)+'%;rotate:'+(+p.r)+'deg">'+hankoFace(p.id)+'</div>';
+    }).join("");
+  }
+  function drawTray(){
+    var h = loadHanko(), b = loadBook(), html = "";
+    function btn(id, inner, cls){ return '<button type="button" data-id="'+id+'" class="'+(cls||"")+(id===hankoSel?" sel":"")+'">'+inner+'</button>'; }
+    html += btn("erase", "🧽<small>けす</small>");
+    HANKO.forEach(function(x){
+      var have = !x[1] || h.owned.indexOf(x[0]) !== -1;
+      html += btn(x[0], have ? x[0] : x[0]+"<small>⭐"+x[1]+"</small>", have ? "" : "locked");
+    });
+    b.got.forEach(function(n){ html += btn("st"+n, hankoFace("st"+n)); });
+    b.ny.forEach(function(n){ html += btn("ny"+n, hankoFace("ny"+n)); });
+    var list = document.getElementById("hankoList"), top = list.scrollTop;
+    list.innerHTML = html; list.scrollTop = top;
+    document.getElementById("hankoMsg").textContent = "⭐" + state.points + " ・ えらんで タッチ!";
+  }
+  function setHankoMode(on){
+    hankoLayer.classList.toggle("edit", on);
+    document.getElementById("hankoTray").hidden = !on;
+    document.getElementById("openGameSelect").style.display = on ? "none" : "";
+    document.getElementById("openHanko").hidden = on;
+    if (on){ state.points = loadState().points; renderPoints(); drawTray(); }
+  }
+  document.getElementById("openHanko").addEventListener("click", function(){ setHankoMode(true); });
+  document.getElementById("hankoDone").addEventListener("click", function(){ setHankoMode(false); });
+  document.getElementById("hankoClear").addEventListener("click", function(){
+    var h = loadHanko();
+    if (!h.placed.length || !window.confirm("おした はんこを ぜんぶ けす?")) return;
+    h.placed = []; saveHanko(h); drawHanko();
+  });
+  document.getElementById("hankoList").addEventListener("click", function(e){
+    var el = e.target.closest("button"); if (!el) return;
+    var id = el.getAttribute("data-id");
+    if (el.classList.contains("locked")){
+      var item = HANKO.filter(function(x){ return x[0] === id; })[0], lack = item[1] - state.points;
+      hankoBuying = lack > 0 ? null : item;
+      document.getElementById("buyIcon").textContent = item[0];
+      document.getElementById("buyText").textContent = lack > 0 ? "あと ⭐" + lack + " で かえるよ" : "⭐" + item[1] + " で かう?";
+      document.getElementById("buyYes").style.display = lack > 0 ? "none" : "";
+      document.getElementById("buyNo").textContent = lack > 0 ? "とじる" : "やめる";
+      document.getElementById("buyOverlay").classList.add("show");
+      return;
+    }
+    hankoSel = id; drawTray();
+  });
+  document.getElementById("buyNo").addEventListener("click", function(){
+    document.getElementById("buyOverlay").classList.remove("show");
+  });
+  document.getElementById("buyYes").addEventListener("click", function(){
+    document.getElementById("buyOverlay").classList.remove("show");
+    var item = hankoBuying; hankoBuying = null;
+    var h = loadHanko();
+    if (!item || state.points < item[1] || h.owned.indexOf(item[0]) !== -1) return;
+    h.owned.push(item[0]); saveHanko(h);
+    state.points -= item[1]; saveState(); renderPoints();
+    hankoSel = item[0]; drawTray(); pon(); spawnConfettiBurst(14);
+  });
+  hankoLayer.addEventListener("click", function(e){
+    var r = hankoLayer.getBoundingClientRect(), h = loadHanko();
+    var px = e.clientX - r.left, py = e.clientY - r.top;
+    if (hankoSel === "erase"){
+      var best = -1, bd = 36;                                  // 近くの 1こを けす
+      h.placed.forEach(function(p, i){
+        var d = Math.hypot(p.x*r.width/100 - px, p.y*r.height/100 - py);
+        if (d <= bd){ bd = d; best = i; }
+      });
+      if (best < 0) return;
+      h.placed.splice(best, 1); saveHanko(h); drawHanko();
+      return;
+    }
+    h.placed.push({ id:hankoSel, x:Math.round(px/r.width*1000)/10, y:Math.round(py/r.height*1000)/10, r:Math.round(Math.random()*30-15) });
+    if (h.placed.length > HANKO_MAX) h.placed.shift();        // 多すぎたら 古いものから きえる
+    saveHanko(h); drawHanko(true); pon();
+  });
+  setTimeout(drawHanko, 0);
 
   // つぎの ごほうび と 今日のミッション
   function updateGoalBar(){
