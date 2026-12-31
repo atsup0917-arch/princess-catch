@@ -155,6 +155,23 @@
   }
   .near-miss-flash.show{ opacity:1; transform:translateX(-50%) scale(1); }
 
+  .lap-flash{
+    position:absolute; left:50%; top:30%; z-index:7; transform:translateX(-50%) scale(.6);
+    font-family:"Mochiy Pop One",cursive,sans-serif; font-weight:800; font-size:1.8rem;
+    color:var(--pink-deep); -webkit-text-stroke:3px #fff; paint-order:stroke fill;
+    text-shadow:0 3px 8px rgba(107,74,59,.45); opacity:0; pointer-events:none;
+    transition:opacity .2s, transform .2s;
+  }
+  .lap-flash.show{ opacity:1; transform:translateX(-50%) scale(1); }
+
+  .lap-chip{ font-size:.92rem; font-weight:800; }
+  .lap-chip b{ font-size:1.25rem; }
+
+  .ghost-chip{ background:linear-gradient(135deg, #cdb8ff, #9c8ad6); }
+  .ghost-chip span{ color:#fff; font-weight:800; font-variant-numeric:tabular-nums; }
+  .ghost-chip.ahead{ background:linear-gradient(135deg, #8fe8c0, #4fc98e); }
+  .ghost-chip[hidden]{ display:none; }
+
   .combo-chip{ display:none; }
   .combo-chip.show{ display:flex; }
 
@@ -188,11 +205,12 @@
   <div class="card">
     <div class="hud">
       <div class="hud-stats">
-        <div class="hud-chip" id="lapChip">1 / 2 しゅうめ</div>
+        <div class="hud-chip lap-chip" id="lapChip"><b id="lapVal">1</b>/2 しゅうめ</div>
         <div class="hud-chip">📏 <b id="progVal">0m / 750m</b></div>
         <div class="hud-chip">⏱ <b id="timeVal">0びょう</b></div>
         <div class="hud-chip speed-chip" id="speedChip">💨 <b id="speedVal">0</b></div>
         <div class="hud-chip dash-chip" id="dashChip">⭐×<b id="dashStackVal">0</b> +<span id="dashPct">0</span>%</div>
+        <div class="hud-chip ghost-chip" id="ghostChip" hidden>👻 <span id="ghostDeltaVal">±0</span>m</div>
         <div class="hud-chip combo-chip" id="comboChip">✨ <b id="comboVal">0</b> コンボ</div>
       </div>
       <div class="hud-actions">
@@ -205,6 +223,7 @@
       <canvas id="game" width="320" height="650"></canvas>
       <div class="rank-badge" id="rankBadge">1い / 4とう中</div>
       <div class="near-miss-flash" id="nearMissFlash"></div>
+      <div class="lap-flash" id="lapFlash"></div>
 
       <div class="tilt-buttons" id="tiltButtons" hidden>
         <button id="laneLeftBtn" class="tilt-btn" type="button" aria-label="ひだりのレーン">◀</button>
@@ -455,6 +474,7 @@
     // skill-scoring state (combo/near-miss/risky-dash), reset per race
     combo: 0, comboBest: 0, skillBonusTotal: 0, obstacleTotal: 0, obstacleCleanTotal: 0,
     hitCount: 0, nearMissFlashT: -9999, nearMissFlashText: "",
+    lastLapShown: 1, lapFlashT: -9999,
     // tilt-input bookkeeping
     _tiltZone: 1,
     _tiltSmoothed: 0,
@@ -779,7 +799,16 @@
     var lap = Math.min(TOTAL_LAPS, Math.floor(G.player.progress / RACE_DISTANCE) + 1);
     var progressInLap = Math.floor(G.player.progress - (lap - 1) * RACE_DISTANCE);
     if (lap >= TOTAL_LAPS) progressInLap = Math.min(progressInLap, RACE_DISTANCE);
-    document.getElementById("lapChip").textContent = lap + " / " + TOTAL_LAPS + " しゅうめ";
+    document.getElementById("lapVal").textContent = lap;
+    if (lap > G.lastLapShown){
+      G.lastLapShown = lap;
+      G.lapFlashT = G.nowT;
+      playSound("go");
+    }
+    var lapFlash = document.getElementById("lapFlash");
+    var lapFlashActive = (G.nowT - G.lapFlashT) < 1400;
+    if (lapFlashActive) lapFlash.textContent = lap + "しゅうめ!";
+    lapFlash.classList.toggle("show", lapFlashActive);
     document.getElementById("progVal").textContent = progressInLap + "m / " + RACE_DISTANCE + "m";
     document.getElementById("timeVal").textContent = Math.floor(G.raceClock) + "びょう";
     document.getElementById("rankBadge").textContent = computeRank() + "い / 4とう中";
@@ -807,6 +836,19 @@
     var comboChip = document.getElementById("comboChip");
     comboChip.classList.toggle("show", G.combo >= 2);
     if (G.combo >= 2) document.getElementById("comboVal").textContent = G.combo;
+
+    // always-visible "where's my ghost" readout - without this, a ghost
+    // that's scrolled off-screen (because this run is much faster/slower
+    // than the recorded one) looked like it had simply vanished
+    var ghostChip = document.getElementById("ghostChip");
+    if (G.ghost && G.ghostState){
+      var deltaM = Math.round(G.player.progress - G.ghostState.progress);
+      ghostChip.hidden = false;
+      ghostChip.classList.toggle("ahead", deltaM >= 0);
+      document.getElementById("ghostDeltaVal").textContent = (deltaM >= 0 ? "+" : "") + deltaM;
+    } else {
+      ghostChip.hidden = true;
+    }
 
     var flash = document.getElementById("nearMissFlash");
     var flashActive = (G.nowT - G.nearMissFlashT) < 900;
@@ -882,6 +924,7 @@
     G.combo = 0; G.comboBest = 0; G.skillBonusTotal = 0;
     G.obstacleTotal = 0; G.obstacleCleanTotal = 0; G.hitCount = 0;
     G.nearMissFlashT = -9999; G.nearMissFlashText = "";
+    G.lastLapShown = 1; G.lapFlashT = -9999;
 
     updateHUD();
   }
