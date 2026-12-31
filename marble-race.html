@@ -11,6 +11,8 @@
 <meta name="apple-mobile-web-app-title" content="ぷりきゃっち">
 <title>プリンセスの ころころレース</title>
 <script src="lib/three.min.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
 <style>
   *{box-sizing:border-box;}
   html,body{
@@ -48,6 +50,8 @@
   .big{ display:block; width:100%; margin-top:10px; border:none; border-radius:999px; padding:13px;
     font-size:1.1rem; font-weight:900; font-family:inherit; color:#fff;
     background:linear-gradient(180deg,#ff8fc0,#ef5fa0); box-shadow:0 4px 0 #c6407f; }
+  #board{ margin:8px 0; padding:6px 10px; background:#fdf0e3; border-radius:14px; font-size:.82rem; font-weight:700; }
+  #board div{ display:flex; justify-content:space-between; gap:8px; padding:2px 0; }
   .sub{ background:#c9b3a6; box-shadow:0 4px 0 #a08070; }
 </style>
 </head>
@@ -79,6 +83,7 @@
       <button type="button" data-m="tilt">📱 かたむける</button>
       <button type="button" data-m="finger">👆 ゆび</button>
     </div>
+    <div id="board"></div>
     <button class="big" id="btnStart" type="button">スタート</button>
   </div>
 </div>
@@ -395,6 +400,158 @@ var balls = SPECS.map(function(sp, i){
 var me = balls[0];
 var crown = textSprite("👑", 96, 96, 72, { plain:true }); crown.scale.set(1.3,1.3,1); scene.add(crown);
 
+// ---------------- ゴースト(ランキング上位の走り) ----------------
+var COURSE = 1;                 // コースの形を変えたら 数字を上げる(古い走りは使わない)
+var SAMPLE = 0.1;               // 0.1秒ごとに 位置を記録
+var GHOST_KEY = "princesscatch-marble-ghost";
+var PLAYER_KEY = "princesscatch-player-name";
+var MEDALS = ["🥇","🥈","🥉"];
+var sharedDb = null;
+try{
+  if (window.firebase){
+    firebase.initializeApp({
+      apiKey: "AIzaSyC8oJgP7Yf0z3X3_3TuxvosNOtomJGX1zk",
+      authDomain: "princess-catch-game.firebaseapp.com",
+      projectId: "princess-catch-game",
+      storageBucket: "princess-catch-game.firebasestorage.app",
+      messagingSenderId: "999869143031",
+      appId: "1:999869143031:web:23c00fa82c6320601ac0f2"
+    });
+    sharedDb = firebase.firestore();
+  }
+}catch(e){ sharedDb = null; }
+
+var shared = [];                // みんなの記録
+function playerName(){ return load(PLAYER_KEY) || ""; }
+function myKey(){ return playerName() ? GHOST_KEY + ":" + playerName() : GHOST_KEY; }
+// だれでも書きこめる場所から読むので、形をたしかめてから使う
+function parseGhost(name, totalTime, data){
+  try{
+    var d = JSON.parse(data);
+    var num = function(n){ return typeof n === "number" && isFinite(n); };
+    if (d.course !== COURSE || typeof name !== "string" || !name || name.length > 8) return null;
+    if (!num(totalTime) || totalTime <= 0 || !d.samples.length || d.samples.length > 6000) return null;
+    if (!d.samples.every(function(p){ return num(p[0]) && num(p[1]) && num(p[2]); })) return null;
+    return { name:name, totalTime:totalTime, samples:d.samples };
+  }catch(e){ return null; }
+}
+function myGhost(){
+  try{
+    var g = JSON.parse(load(myKey()));
+    return parseGhost(playerName() || "じぶん", g.totalTime, g.data);
+  }catch(e){ return null; }
+}
+// 速いじゅんに3人(ひとり1つ)
+function topGhosts(){
+  var mine = myGhost(), best = {};
+  shared.concat(mine ? [mine] : []).forEach(function(g){
+    if (!best[g.name] || g.totalTime < best[g.name].totalTime) best[g.name] = g;
+  });
+  return Object.keys(best).map(function(n){ return best[n]; })
+    .sort(function(a, b){ return a.totalTime - b.totalTime; }).slice(0, 3);
+}
+function renderBoard(){
+  var box = $("board"), list = topGhosts();
+  box.textContent = "";
+  if (!list.length){ box.textContent = "👻 ゴールすると ゴーストが でるよ"; return; }
+  list.forEach(function(g, i){
+    var row = document.createElement("div"), a = document.createElement("span"), b = document.createElement("span");
+    a.textContent = MEDALS[i] + " " + g.name;
+    b.textContent = g.totalTime.toFixed(1) + "びょう";
+    row.appendChild(a); row.appendChild(b); box.appendChild(row);
+  });
+}
+function upload(g){
+  if (!sharedDb || !playerName()) return;
+  try{
+    sharedDb.collection("marble_ghosts").doc(playerName().replace(/\//g, "_")).set({
+      name: playerName(), totalTime: g.totalTime, data: g.data,
+      updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+    }).catch(function(){ /* つながらないときは 次の読みこみで送り直す */ });
+  }catch(e){}
+}
+function syncGhosts(){
+  renderBoard();
+  if (!sharedDb) return;
+  sharedDb.collection("marble_ghosts").orderBy("totalTime").limit(10).get().then(function(snap){
+    var list = [], onServer = null;
+    snap.forEach(function(doc){
+      var d = doc.data(), g = parseGhost(d.name, d.totalTime, d.data);
+      if (!g) return;
+      list.push(g);
+      if (g.name === playerName()) onServer = g;
+    });
+    shared = list; renderBoard();
+    var mine = myGhost();
+    if (mine && (!onServer || mine.totalTime < onServer.totalTime)){
+      try{ upload(JSON.parse(load(myKey()))); }catch(e){}
+    }
+  }).catch(function(){ /* つながらないときは 自分の記録だけ */ });
+}
+
+var ghostBalls = [["#ffd166","#fff6d6"], ["#cfd8e6","#fff"], ["#e0a070","#fbe6d6"]].map(function(c){
+  var geo = new THREE.SphereGeometry(R, 24, 16); geo.rotateZ(Math.PI/2);
+  var mesh = new THREE.Mesh(geo, new THREE.MeshBasicMaterial(
+    { map:ballTex(c[0], c[1], "👻"), transparent:true, opacity:.45, depthWrite:false }));
+  mesh.visible = false; scene.add(mesh);
+  return { mesh:mesh, tag:null, ghost:null, s:0 };
+});
+function setGhosts(){
+  var list = topGhosts();
+  ghostBalls.forEach(function(gb, i){
+    if (gb.tag){ scene.remove(gb.tag); gb.tag.material.map.dispose(); gb.tag.material.dispose(); gb.tag = null; }
+    gb.ghost = list[i] || null;
+    gb.mesh.visible = false;
+    gb.mesh.quaternion.identity();
+    if (gb.ghost){
+      gb.tag = textSprite(MEDALS[i] + gb.ghost.name, 512, 96, 52);
+      gb.tag.scale.set(4, 0.75, 1); gb.tag.material.opacity = .8; gb.tag.visible = false;
+      scene.add(gb.tag);
+    }
+  });
+}
+function drawGhosts(dt){
+  ghostBalls.forEach(function(gb, i){
+    var g = gb.ghost, show = !!g && G.state !== "title";
+    gb.mesh.visible = show;
+    if (gb.tag) gb.tag.visible = show;
+    if (!show) return;
+    var t = G.time / SAMPLE, n = g.samples.length - 1;
+    var i0 = Math.min(n, Math.floor(t)), i1 = Math.min(n, i0 + 1), f = Math.min(1, t - i0);
+    var a = g.samples[i0], b = g.samples[i1];
+    if (Math.abs(b[0] - a[0]) > 4) f = 0;       // 落ちて戻るところは つながない
+    var s = a[0] + (b[0]-a[0])*f, x = a[1] + (b[1]-a[1])*f, fy = a[2] + (b[2]-a[2])*f;
+    var pos = worldPos(s, x, R + fy);
+    if (dt > 0 && s > gb.s && s - gb.s < 4){
+      var h = at(s).h; axis.set(Math.cos(h), 0, Math.sin(h));
+      gb.mesh.rotateOnWorldAxis(axis, -(s - gb.s)/R);
+    }
+    gb.s = s;
+    gb.mesh.position.copy(pos);
+    // 自分と重なるときは、名前を王冠より上にずらす
+    var near = Math.abs(s - me.s) < 3 && Math.abs(x - me.x) < 2;
+    gb.tag.position.set(pos.x, pos.y + (near ? 3.1 : 1.3) + i*0.55, pos.z);
+    // カメラのすぐそばでは じゃまになるので 名前をかくす
+    gb.tag.visible = show && s > me.s - 3;
+  });
+}
+function record(){
+  while (rec.length * SAMPLE <= G.time && rec.length < 6000){
+    var r = function(v){ return Math.round(v*100)/100; };
+    rec.push([r(me.s), r(me.x), r(me.fall ? me.fy : 0)]);
+  }
+}
+function saveRun(){
+  record();
+  var mine = myGhost(), t = Math.round(G.time*100)/100;
+  if (mine && mine.totalTime <= t) return false;
+  var g = { totalTime:t, data:JSON.stringify({ course:COURSE, samples:rec }) };
+  save(myKey(), JSON.stringify(g));
+  upload(g);
+  return true;
+}
+var rec = [];
+
 // ---------------- 進行 ----------------
 var level = Number(load(LEVEL_KEY)); if (!(level >= 0 && level <= 2)) level = 0;
 var G = { state:"title", t:0, time:0, stars:0, finished:0 };
@@ -420,7 +577,8 @@ function reset(){
     b.mesh.rotateX(-0.15);
   });
   stars.forEach(function(st){ st.got = false; st.mesh.visible = true; });
-  G.time = 0; G.stars = 0; G.finished = 0;
+  G.time = 0; G.stars = 0; G.finished = 0; rec = [];
+  setGhosts();
   $("starVal").textContent = "0"; $("msg").textContent = "";
 }
 
@@ -438,7 +596,7 @@ $("btnStart").onclick = function(){
     if (!ok) flash("ゆびで あそんでね", 2);
   });
 };
-$("btnAgain").onclick = function(){ $("endOverlay").hidden = true; reset(); $("startOverlay").hidden = false; G.state = "title"; };
+$("btnAgain").onclick = function(){ $("endOverlay").hidden = true; reset(); $("startOverlay").hidden = false; G.state = "title"; renderBoard(); };
 
 // ---------------- 傾きの操作 ----------------
 var mode = load(MODE_KEY) === "finger" ? "finger" : "tilt";
@@ -668,7 +826,7 @@ function update(dt){
     if (!b.done && b.s >= GOAL){ b.done = ++G.finished; }
   });
   ranking();
-  if (G.state === "race" && me.done) finishRace();
+  if (G.state === "race"){ record(); if (me.done){ saveRun(); finishRace(); } }
   else if (G.state === "goal"){ G.t -= dt; if (G.t <= 0) showResult(); }
 }
 
@@ -696,6 +854,8 @@ function draw(dt){
     if (!st.got) st.mesh.position.y = at(st.s).y + 1.0 + Math.sin(performance.now()/250 + i)*0.15;
   });
 
+  drawGhosts(dt);
+
   // カメラはボールのうしろ上から(落ちたときは追いかけない)
   if (!me.fall){
     var back = at(me.s), h = back.h;
@@ -721,6 +881,7 @@ function frame(ts){
   requestAnimationFrame(frame);
 }
 reset();
+syncGhosts();
 requestAnimationFrame(frame);
 
 // 自動テスト用
@@ -736,7 +897,8 @@ window.__marbleDebug = {
     }
     camReady = false; draw(1/60);
   },
-  goal: GOAL
+  goal: GOAL,
+  ghosts: function(){ return ghostBalls.filter(function(g){ return g.ghost; }).map(function(g){ return [g.ghost.name, g.ghost.totalTime, Math.round(g.s), g.mesh.visible]; }); }
 };
 })();
 </script>

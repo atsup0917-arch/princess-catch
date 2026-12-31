@@ -29,7 +29,9 @@
 
 - `marble-race.html` — プリンセスのころころレース(7本目、玉ころがしレース)。操作はスマホの傾き
   (指の操作にも切り替え可)。3Dは `lib/three.min.js`(Three.js r160・MIT)を読み込む(このゲームだけの例外)。
-  ランキングのFirestore共有はまだ無い。自動確認は `window.__marbleDebug`
+  自動確認は `window.__marbleDebug`。
+  速さ上位3人の走りがゴーストになる(Firestore `marble_ghosts/{名前}`。端末には自己ベストを保存)。
+  **コースの形や速さを変えたら `COURSE` の数字を上げる**(古い走りがずれて再生されるため)
 
 共通設計: ⭐ポイント・所持ドレス等の個人進捗は各端末の`localStorage`のみ。
 スコア・ランキングと、ポニーダービーのゴーストだけがFirestoreで家族間共有される。
