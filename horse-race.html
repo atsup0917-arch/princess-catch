@@ -242,9 +242,9 @@
           <div class="overlay-scroll">
           <p class="overlay-emoji">🐴🏇</p>
           <h2>プリンセスの<wbr>ポニーダービー</h2>
-          <p class="overlay-desc">スマホを かたむけて レーンを かえながら、おなじコースを2しゅう して、ほかの おうまさんと きょうそうしよう!</p>
+          <p class="overlay-desc">◀▶ボタンで レーンを かえながら、おなじコースを2しゅう して、ほかの おうまさんと きょうそうしよう!</p>
           <div class="howto">
-            <div>スマホを かたむけると ポニーが ひだり/みぎに うごくよ</div>
+            <div>がめんの ◀▶ボタンで ポニーが ひだり/みぎに うごくよ</div>
             <div>がめんを タップで ジャンプ!さくを とびこえよう</div>
             <div>✨きいろい ほしを とると ちょっとの あいだ ダッシュできるよ!(ほかの おうまさんも とるよ)</div>
             <div>ほかの おうまさんに ぶつかると すこし おそくなるよ</div>
@@ -380,16 +380,10 @@
   // once already drafting, the gap can grow further before it drops out -
   // a playtest showed drafting flickering on/off within well under a
   // second since the plain enter-window was too easy to drift back out of;
-  // this hysteresis (same idea as the tilt-zone lane detection) makes
-  // "tucked in behind them" an actual sustained feeling, not a blip
+  // this hysteresis makes "tucked in behind them" an actual sustained
+  // feeling, not a blip
   var DRAFT_EXIT_MAX_M = 22;
   var DRAFT_MULT = 1.1;
-
-  var NEUTRAL_CALIBRATE_MS = 1200;
-  var TILT_TIMEOUT_MS = 1500;
-  var TILT_OUT_THRESH = 12;
-  var TILT_IN_THRESH = 6;
-  var TILT_DEBOUNCE_MS = 150;
 
   var RANK_BONUS = { 1:400, 2:250, 3:120, 4:40 };
   var PAR_TIME_SEC = 180;      // double the nominal ~90s full-race time (2 laps); a slow finish is never penalized below 0
@@ -459,8 +453,8 @@
   //  state
   // ============================================================
   var G = {
-    state: "idle", // idle | calibrating | countdown | racing | finishing | gameover
-    controlMode: "buttons", // "tilt" | "buttons"
+    state: "idle", // idle | countdown | racing | finishing | gameover
+    controlMode: "buttons",
     player: {
       lane: 1, x: LANE_X[1], progress: 0, y: HORSE_ROW_Y, vy: 0,
       grounded: true, jumpsUsed: 0, bumpUntilT: -9999, dashFlashT: -9999, dashStacks: 0, runTimer: 0,
@@ -486,18 +480,7 @@
     // skill-scoring state (combo/near-miss/risky-dash), reset per race
     combo: 0, comboBest: 0, skillBonusTotal: 0, obstacleTotal: 0, obstacleCleanTotal: 0,
     hitCount: 0, nearMissFlashT: -9999, nearMissFlashText: "",
-    lastLapShown: 1, lapFlashT: -9999,
-    // tilt-input bookkeeping
-    _tiltZone: 1,
-    _tiltSmoothed: 0,
-    _tiltLastChangeT: 0,
-    _tiltGotEvent: false,
-    _tiltCalibSum: 0,
-    _tiltCalibCount: 0,
-    _lastTiltEventAt: 0,
-    tiltNeutral: 0,
-    tiltPermissionResolved: false,
-    tiltCalibrated: false
+    lastLapShown: 1, lapFlashT: -9999
   };
 
   var GEN = { cursor: OBSTACLE_START_M };
@@ -941,68 +924,6 @@
     updateHUD();
   }
 
-  function requestTiltPermission(cb){
-    // once resolved, never re-prompt on a retry - this is the single
-    // biggest cut to the "one more try" loop (the async permission promise
-    // chain itself costs real time even when the answer never changes)
-    if (G.tiltPermissionResolved){ cb(); return; }
-    if (typeof DeviceOrientationEvent === "function" && typeof DeviceOrientationEvent.requestPermission === "function"){
-      DeviceOrientationEvent.requestPermission().then(function(state){
-        G.controlMode = (state === "granted") ? "tilt" : "buttons";
-        G.tiltPermissionResolved = true;
-        cb();
-      }).catch(function(){ G.controlMode = "buttons"; G.tiltPermissionResolved = true; cb(); });
-    } else if ("ondeviceorientation" in window){
-      G.controlMode = "tilt"; G.tiltPermissionResolved = true; cb();
-    } else {
-      G.controlMode = "buttons"; G.tiltPermissionResolved = true; cb();
-    }
-  }
-
-  function runCalibration(cb, isRetry){
-    if (G.controlMode !== "tilt"){
-      document.getElementById("tiltButtons").hidden = false;
-      cb();
-      return;
-    }
-    // a retry with tilt already calibrated this session trusts the
-    // existing neutral reading instead of re-running the ~1.2-1.5s
-    // "hold it flat" ceremony every single time - that wait is useful once,
-    // not on every "shave 0.3s off the ghost" attempt
-    if (isRetry && G.tiltCalibrated){
-      document.getElementById("tiltButtons").hidden = true;
-      cb();
-      return;
-    }
-    document.getElementById("tiltButtons").hidden = true;
-    G.state = "calibrating";
-    G._tiltCalibSum = 0; G._tiltCalibCount = 0; G._tiltGotEvent = false;
-    var calibOverlay = document.getElementById("calibOverlay");
-    calibOverlay.hidden = false;
-    document.getElementById("calibText").textContent = "📱 まっすぐ もってね…";
-    var done = false;
-    var watchdog = setTimeout(function(){ finish(); }, TILT_TIMEOUT_MS);
-    var mainTimer = setTimeout(function(){ finish(); }, NEUTRAL_CALIBRATE_MS);
-    function finish(){
-      if (done) return;
-      done = true;
-      clearTimeout(watchdog); clearTimeout(mainTimer);
-      if (G._tiltGotEvent && G._tiltCalibCount > 0){
-        G.tiltNeutral = G._tiltCalibSum / G._tiltCalibCount;
-        G.tiltCalibrated = true;
-      } else {
-        G.controlMode = "buttons";
-        document.getElementById("tiltButtons").hidden = false;
-      }
-      calibOverlay.hidden = true;
-      G._tiltZone = 1;
-      G._tiltSmoothed = G.tiltNeutral || 0;
-      G._tiltLastChangeT = 0;
-      G._lastTiltEventAt = performance.now();
-      cb();
-    }
-  }
-
   function runCountdown(cb, isRetry){
     G.state = "countdown";
     var overlay = document.getElementById("calibOverlay");
@@ -1027,15 +948,11 @@
     resetRace();
     document.getElementById("startOverlay").hidden = true;
     document.getElementById("gameoverOverlay").hidden = true;
-    requestTiltPermission(function(){
-      runCalibration(function(){
-        runCountdown(function(){
-          G.state = "racing";
-          G.raceClock = 0;
-          G._lastTiltEventAt = performance.now();
-        }, isRetry);
-      }, isRetry);
-    });
+    document.getElementById("tiltButtons").hidden = false;
+    runCountdown(function(){
+      G.state = "racing";
+      G.raceClock = 0;
+    }, isRetry);
   }
 
   function doJump(){
@@ -1171,39 +1088,6 @@
     document.getElementById("startOverlay").hidden = false;
   });
 
-  // tilt zone state machine: absolute 3-zone mapping with asymmetric
-  // hysteresis (12deg to leave center, only 6deg to return to it) so the
-  // lane doesn't flicker when gamma hovers right at a boundary.
-  function nextTiltZone(zone, delta){
-    if (zone === 1){
-      if (delta <= -TILT_OUT_THRESH) return 0;
-      if (delta >= TILT_OUT_THRESH) return 2;
-      return 1;
-    }
-    if (zone === 0) return (delta > -TILT_IN_THRESH) ? 1 : 0;
-    return (delta < TILT_IN_THRESH) ? 1 : 2;
-  }
-  window.addEventListener("deviceorientation", function(e){
-    if (e.gamma === null || e.gamma === undefined) return;
-    G._tiltGotEvent = true;
-    G._lastTiltEventAt = performance.now();
-    if (G.state === "calibrating"){
-      G._tiltCalibSum += e.gamma;
-      G._tiltCalibCount += 1;
-      return;
-    }
-    if (G.controlMode !== "tilt" || (G.state !== "racing" && G.state !== "countdown")) return;
-    G._tiltSmoothed = G._tiltSmoothed * 0.8 + e.gamma * 0.2;
-    var delta = G._tiltSmoothed - G.tiltNeutral;
-    var now = performance.now();
-    var newZone = nextTiltZone(G._tiltZone, delta);
-    if (newZone !== G._tiltZone && (now - G._tiltLastChangeT) >= TILT_DEBOUNCE_MS){
-      G._tiltZone = newZone;
-      G._tiltLastChangeT = now;
-      setPlayerLane(newZone);
-    }
-  });
-
   // ============================================================
   //  speed feel: hoof-dust puffs timed to stride, and screen-edge
   //  motion-blur streaks that intensify with pace and dash (the classic
@@ -1303,7 +1187,8 @@
   //  collisions
   // ============================================================
   function applyPlayerDash(o){
-    G.player.dashStacks = Math.min(DASH_STACK_CAP, G.player.dashStacks + 1);
+    var gain = (o && o.risky) ? 2 : 1; // pink risky-dash stars are worth double the speed stages
+    G.player.dashStacks = Math.min(DASH_STACK_CAP, G.player.dashStacks + gain);
     G.player.dashFlashT = G.nowT; // brief pickup flourish only - the speed gain itself is permanent
     if (o && o.risky) G.player.riskyFollow = o.followObstacle;
     playSound("dash");
@@ -1363,7 +1248,7 @@
         if (!o.aiHandled[i] && o.lane === a.lane && overlapsObstacle(a.progress, o)){
           o.aiHandled[i] = true;
           if (o.type === "dash"){
-            a.dashStacks = Math.min(DASH_STACK_CAP, a.dashStacks + 1);
+            a.dashStacks = Math.min(DASH_STACK_CAP, a.dashStacks + (o.risky ? 2 : 1));
           } else {
             var p = o.type === "hurdle" ? AI_STUMBLE_HURDLE_P : AI_STUMBLE_HAZARD_P;
             if (Math.random() < p) a.stumbleUntilT = G.nowT + AI_STUMBLE_MS;
@@ -1449,11 +1334,6 @@
   // ============================================================
   function update(dt){
     G.raceClock += dt;
-
-    if (G.controlMode === "tilt" && (performance.now() - G._lastTiltEventAt) > TILT_TIMEOUT_MS){
-      G.controlMode = "buttons";
-      document.getElementById("tiltButtons").hidden = false;
-    }
 
     if (!G.player.grounded){
       G.player.vy += HOP_GRAVITY * dt;
