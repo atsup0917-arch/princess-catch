@@ -305,12 +305,11 @@
   var HAZARD_THICK_M = 4;
   var DASH_THICK_M = 3;
   function gapForProgress(p){
-    // 22m between waves near the start, tightening to a 14m floor by 70%
-    // of the way through the full (both-lap) race, then held flat - never
-    // escalating right up to the finish line so the ending doesn't feel
-    // like an unfair pile-up.
+    // widened from 22->14 to 32->20 - density felt too relentless, leaving
+    // little breathing room between waves. Still tightens toward the
+    // 70%-through mark, then held flat so the finish doesn't pile up.
     var f = clamp(p / TOTAL_DISTANCE, 0, 1);
-    return 22 - 8 * Math.min(1, f / 0.7);
+    return 32 - 12 * Math.min(1, f / 0.7);
   }
 
   // each star collected permanently raises the racer's pace (stacking), rather
@@ -469,12 +468,12 @@
     var cursor = GEN.cursor;
     // never put an obstacle in all 3 lanes at once - at least one lane is
     // always a valid escape, so a lane-switch alone is always enough
-    var laneCount = (Math.random() < 0.3) ? 2 : 1;
+    var laneCount = (Math.random() < 0.18) ? 2 : 1; // was 0.3 - fewer double-lane waves
     var order = shuffle3();
     var lanes = order.slice(0, laneCount);
     var clearLanes = order.slice(laneCount);
     lanes.forEach(function(lane){
-      var type = Math.random() < 0.55 ? "hurdle" : "hazard";
+      var type = Math.random() < 0.65 ? "hurdle" : "hazard"; // fewer hazards - jumping reads as more fun than forced lane-changes
       G.obstacles.push({
         id: G.nextObstacleId++,
         lane: lane, progress: cursor, type: type,
