@@ -1690,7 +1690,8 @@
     }
     ctx.restore();
   }
-  function drawPlayerHorse(){
+  function drawPlayerHorse(shakeX, shakeY){
+    shakeX = shakeX || 0; shakeY = shakeY || 0;
     // runTimer accumulates dt*speed (not dt alone), so the frame-alternation
     // rate below naturally speeds up with pace already - faster legs when
     // going faster, no separate speed-lookup needed. Also used while
@@ -1709,9 +1710,9 @@
     var dashStretch = (G.nowT - G.player.dashFlashT) < DASH_FLASH_MS ? 1.12 : 1;
     if (img.complete && img.naturalWidth){
       var ih = 56 * squash * dashStretch, iw = (img.naturalWidth / img.naturalHeight * ih) / squash / dashStretch;
-      ctx.drawImage(img, G.player.x - iw/2, G.player.y - ih + 10 + bounce, iw, ih);
+      ctx.drawImage(img, G.player.x - iw/2 + shakeX, G.player.y - ih + 10 + bounce + shakeY, iw, ih);
     } else {
-      drawHorseShape(G.player.x, G.player.y, 1, PLAYER_COLORS, true, legPhase, false);
+      drawHorseShape(G.player.x + shakeX, G.player.y + shakeY, 1, PLAYER_COLORS, true, legPhase, false);
     }
   }
   function drawAIHorses(){
@@ -1755,23 +1756,24 @@
 
   function render(){
     ctx.clearRect(0, 0, W, H);
+    // shake only ever jitters the player's OWN sprite now, not the whole
+    // camera/world - a global screen shake made it ambiguous whose impact
+    // it was (feedback: it read as "two other horses bumped" when it was
+    // actually the player's own hit, since everything shook together)
     var shakeX = 0, shakeY = 0;
     if (G.shake.t < G.shake.dur){
       var k = 1 - (G.shake.t / G.shake.dur);
       shakeX = (Math.random()*2 - 1) * G.shake.mag * k;
       shakeY = (Math.random()*2 - 1) * G.shake.mag * k;
     }
-    ctx.save();
-    ctx.translate(shakeX, shakeY);
     drawBackground();
     drawFinishLine();
     drawObstacles();
     drawSpeedStreaks();
     drawAIHorses();
     drawGhostHorse();
-    drawPlayerHorse();
+    drawPlayerHorse(shakeX, shakeY);
     drawParticles();
-    ctx.restore();
   }
 
   // ============================================================
