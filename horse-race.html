@@ -290,7 +290,7 @@
   var RACE_DISTANCE = 750;     // meters per lap
   var TOTAL_LAPS = 2;
   var TOTAL_DISTANCE = RACE_DISTANCE * TOTAL_LAPS;
-  var BASE_SPEED = 15;         // m/s at the start
+  var BASE_SPEED = 18;         // m/s at the start - raised, the original pace felt too slow out of the gate
   var SPEED_RAMP = 0.3;        // up to +30% by the finish
   function speedForProgress(p){
     var f = clamp(p / TOTAL_DISTANCE, 0, 1);
@@ -317,7 +317,12 @@
   // than a temporary speed pulse that fades back to normal - "faster every
   // time you grab one," per feedback replacing the old timed-boost design
   var DASH_STACK_BONUS = 0.06;
-  var DASH_STACK_CAP = 10;
+  // effectively uncapped - 10 was being hit (and staying pinned there) well
+  // before the race ended, which made "faster every time" stop meaning
+  // anything for the back half of every run. 50 stars in one race is not
+  // realistically reachable, so this is just a safety ceiling, not a
+  // visible wall players actually run into
+  var DASH_STACK_CAP = 50;
   var DASH_FLASH_MS = 600; // just the brief pickup flourish, not the speed effect
   var DASH_SPAWN_P_WHEN_2_CLEAR = 0.35; // chance a wave with 2 clear lanes drops a dash star in one of them
   var DASH_SPAWN_P_WHEN_1_CLEAR = 0.2;  // rarer when only 1 lane is clear
