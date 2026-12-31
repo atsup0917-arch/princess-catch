@@ -436,6 +436,9 @@ body{margin:0;background:var(--sky-bot);overscroll-behavior:none;word-break:keep
           <button class="gamerow gamerow-horse" id="rankSelectHorse" type="button">
             <span class="ic">🐴</span><span class="label">ポニーダービー</span><span class="arrow">›</span>
           </button>
+          <button class="gamerow gamerow-marble" id="rankSelectMarble" type="button">
+            <span class="ic">🔮</span><span class="label">ころころレース</span><span class="arrow">›</span>
+          </button>
         </div>
         <button class="bigbtn secondary" id="closeRank" style="margin-top:12px;">とじる</button>
       </div>
@@ -730,9 +733,12 @@ body{margin:0;background:var(--sky-bot);overscroll-behavior:none;word-break:keep
     // needed), filter to this week client-side, then re-sort by score. A
     // family-scale app will never submit anywhere near 300 scores in one
     // week, so this stays correct without needing server-side pagination.
+    // ころころレースは点数でなく「タイムが短いじゅん」(ひとり1つの記録)
+    var byTime = collectionName === "marble_ghosts";
+    var dateField = byTime ? "updatedAt" : "createdAt";
     var query = weekOnly
-      ? sharedDb.collection(collectionName).orderBy("createdAt","desc").limit(300)
-      : sharedDb.collection(collectionName).orderBy("score","desc").limit(5);
+      ? sharedDb.collection(collectionName).orderBy(dateField,"desc").limit(300)
+      : sharedDb.collection(collectionName).orderBy(byTime ? "totalTime" : "score", byTime ? "asc" : "desc").limit(5);
     query.get().then(function(snap){
       if(myToken !== rankRequestToken) return; // a newer request already superseded this one
       container.innerHTML = "";
@@ -741,9 +747,9 @@ body{margin:0;background:var(--sky-bot);overscroll-behavior:none;word-break:keep
       if(weekOnly){
         var weekStart = startOfWeek();
         rows = rows.filter(function(d){
-          return d && d.createdAt && typeof d.createdAt.toDate === "function" && d.createdAt.toDate() >= weekStart;
+          return d && d[dateField] && typeof d[dateField].toDate === "function" && d[dateField].toDate() >= weekStart;
         });
-        rows.sort(function(a,b){ return (b.score||0) - (a.score||0); });
+        rows.sort(function(a,b){ return byTime ? (a.totalTime||0) - (b.totalTime||0) : (b.score||0) - (a.score||0); });
         rows = rows.slice(0,5);
       }
       if(rows.length === 0){
@@ -763,7 +769,9 @@ body{margin:0;background:var(--sky-bot);overscroll-behavior:none;word-break:keep
         rname.textContent = (d && typeof d.name === "string") ? d.name : "？";
         var rscore = document.createElement("span");
         rscore.className = "rscore";
-        rscore.textContent = "⭐" + ((d && typeof d.score === "number") ? d.score : "?");
+        rscore.textContent = byTime
+          ? ((d && typeof d.totalTime === "number") ? d.totalTime.toFixed(1) : "?") + "びょう"
+          : "⭐" + ((d && typeof d.score === "number") ? d.score : "?");
         li.appendChild(rk);
         li.appendChild(rname);
         li.appendChild(rscore);
@@ -1166,6 +1174,9 @@ body{margin:0;background:var(--sky-bot);overscroll-behavior:none;word-break:keep
   });
   document.getElementById("rankSelectHorse").addEventListener("click", function(){
     showRankScoreFor("horse_scores", "🐴 ポニーダービー");
+  });
+  document.getElementById("rankSelectMarble").addEventListener("click", function(){
+    showRankScoreFor("marble_ghosts", "🔮 ころころレース");
   });
   document.getElementById("backToRankSelect").addEventListener("click", showRankSelect);
   document.getElementById("closeRank").addEventListener("click", function(){
