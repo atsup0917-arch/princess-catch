@@ -908,7 +908,7 @@ body{margin:0;background:var(--sky-bot);overscroll-behavior:none;word-break:keep
         rscore.className = "rscore";
         rscore.textContent = byTime
           ? ((d && typeof d.totalTime === "number") ? d.totalTime.toFixed(1) : "?") + "びょう"
-          : jewel ? d.score + "めん"
+          : jewel ? "★" + d.score
           : "⭐" + ((d && typeof d.score === "number") ? d.score : "?");
         li.appendChild(rk);
         li.appendChild(rname);
@@ -1556,7 +1556,7 @@ body{margin:0;background:var(--sky-bot);overscroll-behavior:none;word-break:keep
     showRankScoreFor("unicorn_scores", "🦄 ユニコーンフラップ");
   });
   document.getElementById("rankSelectJewel").addEventListener("click", function(){
-    showRankScoreFor("jewel_scores", "💎 ほうせきれんさ(クリアした めんの かず)");
+    showRankScoreFor("jewel_scores", "💎 ほうせきれんさ(★の ごうけい)");
   });
   document.getElementById("rankSelectNyanko").addEventListener("click", function(){
     showRankScoreFor("nyanko_scores", "🐱 にゃんこRUN");

@@ -113,7 +113,7 @@ function $(id){ return document.getElementById(id); }
 function load(k, d){ try{ return JSON.parse(localStorage.getItem(k)) || d; }catch(e){ return d; } }
 function save(k, v){ try{ localStorage.setItem(k, JSON.stringify(v)); }catch(e){} }
 
-// ---------- かぞくランキング(クリアした面の数) ----------
+// ---------- かぞくランキング(集めた★の合計) ----------
 var firebaseConfig = {
   apiKey: "AIzaSyC8oJgP7Yf0z3X3_3TuxvosNOtomJGX1zk",
   authDomain: "princess-catch-game.firebaseapp.com",
@@ -134,7 +134,7 @@ try{
 function sendRank(){
   var name = null, sent = load("princesscatch-jewel-sent", {});
   try{ name = localStorage.getItem("princesscatch-player-name"); }catch(e){}
-  var n = Object.keys(load(SAVE_KEY, {})).length;
+  var data = load(SAVE_KEY, {}), n = Object.keys(data).reduce(function(t,k){ return t + data[k]; }, 0);
   if (!sharedDb || !name || n <= (sent[name] || 0)) return;
   sharedDb.collection("jewel_scores").add({
     name: name, score: n, createdAt: firebase.firestore.FieldValue.serverTimestamp()
