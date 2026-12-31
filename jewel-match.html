@@ -14,7 +14,9 @@
   html,body{ margin:0; height:100%; overflow:hidden; overscroll-behavior:none; user-select:none; -webkit-user-select:none;
     font-family:"Zen Maru Gothic",sans-serif; font-weight:700; color:#4a3566;
     background:linear-gradient(180deg,#3b2a63,#7a4f9e 60%,#e59ac0); }
-  .app{ height:100%; max-width:480px; margin:0 auto; display:flex; flex-direction:column; padding:8px 8px calc(10px + env(safe-area-inset-bottom,0px)); gap:8px; }
+  .app{ height:100%; max-width:480px; margin:0 auto; display:flex; flex-direction:column; padding:calc(8px + env(safe-area-inset-top,0px)) 8px calc(10px + env(safe-area-inset-bottom,0px)); gap:8px; }
+  /* iPhoneのホーム画面アプリでは height:100% だと下に白いすき間が出るので 100vh にする */
+  @media (display-mode: standalone){ html,body{ height:100vh; } }
   button{ font-family:inherit; font-weight:900; border:none; border-radius:999px; cursor:pointer; color:#4a3566; background:#fff; touch-action:manipulation; }
   button:active{ transform:translateY(2px); }
   .top{ display:flex; gap:6px; align-items:center; }
