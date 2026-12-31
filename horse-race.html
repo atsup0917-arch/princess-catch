@@ -306,8 +306,12 @@
     return 22 - 8 * Math.min(1, f / 0.7);
   }
 
-  var DASH_BOOST_MULT = 1.6;
-  var DASH_BOOST_MS = 1800;
+  // each star collected permanently raises the racer's pace (stacking), rather
+  // than a temporary speed pulse that fades back to normal - "faster every
+  // time you grab one," per feedback replacing the old timed-boost design
+  var DASH_STACK_BONUS = 0.06;
+  var DASH_STACK_CAP = 10;
+  var DASH_FLASH_MS = 600; // just the brief pickup flourish, not the speed effect
   var DASH_SPAWN_P_WHEN_2_CLEAR = 0.35; // chance a wave with 2 clear lanes drops a dash star in one of them
   var DASH_SPAWN_P_WHEN_1_CLEAR = 0.2;  // rarer when only 1 lane is clear
 
@@ -403,7 +407,7 @@
     controlMode: "buttons", // "tilt" | "buttons"
     player: {
       lane: 1, x: LANE_X[1], progress: 0, y: HORSE_ROW_Y, vy: 0,
-      grounded: true, jumpsUsed: 0, bumpUntilT: -9999, dashUntilT: -9999, runTimer: 0,
+      grounded: true, jumpsUsed: 0, bumpUntilT: -9999, dashFlashT: -9999, dashStacks: 0, runTimer: 0,
       jumpStartT: -9999, riskyFollow: null
     },
     ai: [],
@@ -737,9 +741,10 @@
     document.getElementById("timeVal").textContent = Math.floor(G.raceClock) + "びょう";
     document.getElementById("rankBadge").textContent = computeRank() + "い / 4とう中";
     var speedChip = document.getElementById("speedChip");
-    var dashing = G.nowT < G.player.dashUntilT;
-    document.getElementById("speedVal").textContent = Math.round(speedForProgress(G.player.progress) * (dashing ? DASH_BOOST_MULT : 1) * 6);
-    speedChip.classList.toggle("dashing", dashing);
+    var dashFlash = (G.nowT - G.player.dashFlashT) < DASH_FLASH_MS;
+    var stackMult = 1 + G.player.dashStacks * DASH_STACK_BONUS;
+    document.getElementById("speedVal").textContent = Math.round(speedForProgress(G.player.progress) * stackMult * 6) + (G.player.dashStacks > 0 ? " ⭐" + G.player.dashStacks : "");
+    speedChip.classList.toggle("dashing", dashFlash);
 
     var comboChip = document.getElementById("comboChip");
     comboChip.classList.toggle("show", G.combo >= 2);
@@ -779,7 +784,8 @@
     G.player.grounded = true;
     G.player.jumpsUsed = 0;
     G.player.bumpUntilT = -9999;
-    G.player.dashUntilT = -9999;
+    G.player.dashFlashT = -9999;
+    G.player.dashStacks = 0;
     G.player.runTimer = 0;
     G.player.dustTimer = 0;
     G.player.jumpStartT = -9999;
@@ -791,7 +797,7 @@
         lane: lane, x: LANE_X[lane], progress: 0,
         mult: AI_BASE_SPEED_MULT[i], phase: Math.random()*Math.PI*2,
         nextLaneChangeAt: AI_LANE_CHANGE_MIN_M + Math.random()*(AI_LANE_CHANGE_MAX_M-AI_LANE_CHANGE_MIN_M),
-        stumbleUntilT: -9999, bumpUntilT: -9999, lastBumpT: -9999, dashUntilT: -9999,
+        stumbleUntilT: -9999, bumpUntilT: -9999, lastBumpT: -9999, dashStacks: 0,
         colors: AI_COLORS[i]
       };
     });
@@ -1167,7 +1173,8 @@
   //  collisions
   // ============================================================
   function applyPlayerDash(o){
-    G.player.dashUntilT = G.nowT + DASH_BOOST_MS;
+    G.player.dashStacks = Math.min(DASH_STACK_CAP, G.player.dashStacks + 1);
+    G.player.dashFlashT = G.nowT; // brief pickup flourish only - the speed gain itself is permanent
     if (o && o.risky) G.player.riskyFollow = o.followObstacle;
     playSound("dash");
     spawnBurst(G.player.x, HORSE_ROW_Y, o && o.risky ? ["#ff6fae", "#ffd166", "#fff"] : ["#ffd166", "#fff6c2", "#ff8fc0"], 14, 1);
@@ -1223,7 +1230,7 @@
         if (!o.aiHandled[i] && o.lane === a.lane && overlapsObstacle(a.progress, o)){
           o.aiHandled[i] = true;
           if (o.type === "dash"){
-            a.dashUntilT = G.nowT + DASH_BOOST_MS;
+            a.dashStacks = Math.min(DASH_STACK_CAP, a.dashStacks + 1);
           } else {
             var p = o.type === "hurdle" ? AI_STUMBLE_HURDLE_P : AI_STUMBLE_HAZARD_P;
             if (Math.random() < p) a.stumbleUntilT = G.nowT + AI_STUMBLE_MS;
@@ -1313,23 +1320,21 @@
     }
 
     G.player.x += (LANE_X[G.player.lane] - G.player.x) * LANE_EASE * dt;
-    var pDashing = G.nowT < G.player.dashUntilT;
-    var pSpeed = speedForProgress(G.player.progress);
+    var pDashFlash = (G.nowT - G.player.dashFlashT) < DASH_FLASH_MS;
+    var pSpeed = speedForProgress(G.player.progress) * (1 + G.player.dashStacks * DASH_STACK_BONUS);
     if (G.nowT < G.player.bumpUntilT) pSpeed *= BUMP_MULT;
-    else if (pDashing) pSpeed *= DASH_BOOST_MULT;
     G.player.progress += pSpeed * dt;
     G.player.runTimer += dt * pSpeed;
-    updateSpeedFeel(dt, pSpeed, pDashing);
+    updateSpeedFeel(dt, pSpeed, pDashFlash);
     tickGhostRecording(dt);
     tickGhostPlayback(dt);
 
     var maxProgress = G.player.progress;
     G.ai.forEach(function(a){
       a.x += (LANE_X[a.lane] - a.x) * LANE_EASE * dt;
-      var speed = speedForProgress(a.progress) * a.mult * (1 + AI_WANDER_AMP * Math.sin(G.raceClock * AI_WANDER_FREQ + a.phase));
+      var speed = speedForProgress(a.progress) * a.mult * (1 + AI_WANDER_AMP * Math.sin(G.raceClock * AI_WANDER_FREQ + a.phase)) * (1 + a.dashStacks * DASH_STACK_BONUS);
       if (G.nowT < a.stumbleUntilT) speed *= AI_STUMBLE_MULT;
       if (G.nowT < a.bumpUntilT) speed *= BUMP_MULT;
-      else if (G.nowT < a.dashUntilT) speed *= DASH_BOOST_MULT;
       a.progress += speed * dt;
       if (a.progress >= a.nextLaneChangeAt){
         var choices = [0,1,2].filter(function(l){ return l !== a.lane; });
@@ -1533,14 +1538,15 @@
     // baked into the image itself (the reference's own scene), which would
     // double up visually against the hurdle obstacle this engine draws
     // separately, so jumping is conveyed purely by the vertical hop offset
-    var legPhase = G.player.runTimer * 0.15;
+    var legPhase = G.player.runTimer * 0.32;
     var frameImg = (Math.floor(legPhase) % 2 === 0) ? horseRunAImg : horseRunBImg;
     var img = frameImg;
     var bounce = G.player.grounded ? Math.sin(legPhase * 2) * 2.5 : 0;
     var squash = G.player.grounded ? 1 + Math.sin(legPhase * 2) * 0.035 : 1;
     // dash stretch: a quick exaggerated elongation (taller/narrower), the
-    // classic cartoon "speed" distortion, on top of the regular gait squash
-    var dashStretch = G.nowT < G.player.dashUntilT ? 1.12 : 1;
+    // classic cartoon "speed" distortion, right at the moment of picking up
+    // a star (the speed gain itself is now permanent, not timed)
+    var dashStretch = (G.nowT - G.player.dashFlashT) < DASH_FLASH_MS ? 1.12 : 1;
     if (img.complete && img.naturalWidth){
       var ih = 56 * squash * dashStretch, iw = (img.naturalWidth / img.naturalHeight * ih) / squash / dashStretch;
       ctx.drawImage(img, G.player.x - iw/2, G.player.y - ih + 10 + bounce, iw, ih);
@@ -1576,7 +1582,7 @@
     var drawY = sy + hopOffset;
     ctx.save();
     ctx.globalAlpha = 0.38;
-    var ghostLegPhase = G.ghostState.progress * 0.08;
+    var ghostLegPhase = G.ghostState.progress * 0.17;
     var img = (Math.floor(ghostLegPhase) % 2 === 0) ? horseRunAImg : horseRunBImg;
     if (img.complete && img.naturalWidth){
       var ih = 56, iw = img.naturalWidth / img.naturalHeight * ih;
