@@ -859,7 +859,7 @@ body{margin:0;background:var(--sky-bot);overscroll-behavior:none;word-break:keep
     // ほうせきれんさは 作り直した日より後の記録だけ読み、ひとり1行にまとめる(前は別のゲームの点数)
     var jewel = collectionName === "jewel_scores";
     var query = jewel
-      ? sharedDb.collection(collectionName).where("createdAt",">=",new Date("2026-12-31T00:00:00+09:00")).orderBy("createdAt","desc").limit(1000)
+      ? sharedDb.collection(collectionName).where("createdAt",">=",new Date("2026-12-31T22:57:00+09:00")).orderBy("createdAt","desc").limit(1000)
       : weekOnly
       ? sharedDb.collection(collectionName).orderBy(dateField,"desc").limit(300)
       : sharedDb.collection(collectionName).orderBy(byTime ? "totalTime" : "score", byTime ? "asc" : "desc").limit(byTime ? 100 : 5);
@@ -870,7 +870,7 @@ body{margin:0;background:var(--sky-bot);overscroll-behavior:none;word-break:keep
       snap.forEach(function(doc){ rows.push(doc.data()); });
       if(jewel){
         var best = {};
-        rows.forEach(function(d){ if(!best[d.name] || d.score > best[d.name].score) best[d.name] = d; });
+        rows.forEach(function(d){ if(d.score <= 90 && (!best[d.name] || d.score > best[d.name].score)) best[d.name] = d; });
         rows = Object.keys(best).map(function(k){ return best[k]; }).sort(function(a,b){ return b.score - a.score; });
         if(!weekOnly) rows = rows.slice(0,5);
       }
