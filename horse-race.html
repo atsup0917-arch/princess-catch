@@ -544,6 +544,24 @@
     osc.start(t0);
     osc.stop(t0 + dur + 0.03);
   }
+  // a distinctly punchier, lower "bonk" than playHitThud, so a bump with a
+  // rival reads differently by ear from a hurdle/puddle miss
+  function playBumpThud(){
+    if (G.muted || !audioCtx) return;
+    var t0 = audioCtx.currentTime;
+    var osc = audioCtx.createOscillator();
+    var gain = audioCtx.createGain();
+    osc.type = "sawtooth";
+    osc.frequency.setValueAtTime(150, t0);
+    osc.frequency.exponentialRampToValueAtTime(40, t0 + 0.18);
+    gain.gain.setValueAtTime(0.32, t0);
+    gain.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.2);
+    osc.connect(gain);
+    gain.connect(audioCtx.destination);
+    osc.start(t0);
+    osc.stop(t0 + 0.22);
+    beep(620, 0.05, "square", 0.12, 0.02);
+  }
   function playHitThud(){
     if (G.muted || !audioCtx) return;
     var t0 = audioCtx.currentTime;
@@ -567,7 +585,7 @@
       case "jump": beep(560, 0.09, "triangle", 0.14); break;
       case "land": beep(300, 0.06, "sine", 0.08); break;
       case "hit": playHitThud(); break;
-      case "bump": beep(180, 0.1, "square", 0.14); break;
+      case "bump": playBumpThud(); break;
       case "dash":
         beep(520, 0.07, "triangle", 0.15);
         beep(780, 0.08, "triangle", 0.14, 0.05);
@@ -1341,13 +1359,18 @@
         G.combo = 0;
         G.hitCount++;
         playSound("bump");
-        triggerShake(4, 150);
-        spawnBurst(G.player.x, HORSE_ROW_Y, ["#fff", "#ffd1ec"], 8, 0.6);
+        // a noticeably bigger shake than a hurdle/puddle miss (mag 6) - a
+        // horse-to-horse collision should read as the biggest impact in
+        // the game, not get lost among the other effects
+        triggerShake(9, 240);
+        spawnBurst(G.player.x, HORSE_ROW_Y, ["#fff", "#ffd1ec", "#ffe29a"], 16, 1.1);
+        G.nearMissFlashT = G.nowT;
+        G.nearMissFlashText = "ドンッ!";
         // shove the rival into a different lane - the existing per-frame
         // lane-easing (same code that smooths tilt/button lane changes)
         // automatically animates the slide, no extra render code needed
         a.lane = otherLane(a.lane);
-        spawnBurst(a.x, HORSE_ROW_Y, ["#ffe29a", "#ffd1ec", "#fff"], 10, 0.9);
+        spawnBurst(a.x, HORSE_ROW_Y, ["#ffe29a", "#ffd1ec", "#fff"], 14, 1.1);
       }
     });
   }
