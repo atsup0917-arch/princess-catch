@@ -109,10 +109,17 @@
     position:absolute; bottom:18px; width:64px; height:64px; border-radius:50%;
     border:none; background:rgba(255,255,255,.55); color:var(--ink); font-size:1.6rem;
     font-weight:900; pointer-events:auto; box-shadow:0 4px 10px rgba(0,0,0,.18);
+    touch-action:none;
   }
   #laneLeftBtn{ left:16px; }
   #laneRightBtn{ right:16px; }
+  #jumpBtn{
+    left:50%; transform:translateX(-50%);
+    background:linear-gradient(180deg, var(--gold), #ffb347); color:#fff;
+    box-shadow:0 4px 10px rgba(0,0,0,.18), 0 2px 0 #e8a90a;
+  }
   .tilt-btn:active{ transform:translateY(2px); }
+  #jumpBtn:active{ transform:translateX(-50%) translateY(2px); }
 
   .overlay{
     position:absolute; inset:0; z-index:8; display:flex; align-items:center; justify-content:center;
@@ -227,6 +234,7 @@
 
       <div class="tilt-buttons" id="tiltButtons" hidden>
         <button id="laneLeftBtn" class="tilt-btn" type="button" aria-label="ひだりのレーン">◀</button>
+        <button id="jumpBtn" class="tilt-btn" type="button" aria-label="ジャンプ">⬆</button>
         <button id="laneRightBtn" class="tilt-btn" type="button" aria-label="みぎのレーン">▶</button>
       </div>
 
@@ -1076,6 +1084,14 @@
   });
   document.getElementById("laneRightBtn").addEventListener("click", function(){
     if (G.state === "racing") setPlayerLane(clamp(G.player.lane + 1, 0, 2));
+  });
+  // pointerdown (not click) to match the canvas-tap jump's latency - jump
+  // timing feeds directly into the near-miss margin, so the usual
+  // click-event delay would make this button feel laggier than tapping
+  // the screen
+  document.getElementById("jumpBtn").addEventListener("pointerdown", function(e){
+    e.preventDefault();
+    doJump();
   });
 
   document.getElementById("btnStart").addEventListener("click", function(){ beginRaceSequence(false); });
