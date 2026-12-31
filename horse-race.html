@@ -253,7 +253,7 @@
           <p class="overlay-desc">◀▶ボタンで レーンを かえながら、おなじコースを2しゅう して、ほかの おうまさんと きょうそうしよう!</p>
           <div class="howto">
             <div>がめんの ◀▶ボタンで ポニーが ひだり/みぎに うごくよ</div>
-            <div>がめんを タップで ジャンプ!さくを とびこえよう</div>
+            <div>⬆ボタンで ジャンプ!さくを とびこえよう</div>
             <div>✨きいろい ほしを とると ちょっとの あいだ ダッシュできるよ!(ほかの おうまさんも とるよ)</div>
             <div>ほかの おうまさんに ぶつかると すこし おそくなるよ</div>
             <div>おなじコースを2しゅう して、ゴールで 1い〜4いが きまるよ。⭐も もらえるよ!</div>
@@ -1066,11 +1066,6 @@
   // ============================================================
   //  input
   // ============================================================
-  canvas.addEventListener("pointerdown", function(e){
-    if (G.state !== "racing") return;
-    e.preventDefault();
-    doJump();
-  });
   window.addEventListener("keydown", function(e){
     if (e.key === " " || e.key === "ArrowUp"){ e.preventDefault(); doJump(); }
     else if (e.key === "ArrowLeft"){ if (G.state === "racing") setPlayerLane(clamp(G.player.lane - 1, 0, 2)); }
@@ -1085,10 +1080,9 @@
   document.getElementById("laneRightBtn").addEventListener("click", function(){
     if (G.state === "racing") setPlayerLane(clamp(G.player.lane + 1, 0, 2));
   });
-  // pointerdown (not click) to match the canvas-tap jump's latency - jump
-  // timing feeds directly into the near-miss margin, so the usual
-  // click-event delay would make this button feel laggier than tapping
-  // the screen
+  // pointerdown (not click) for minimum latency - jump timing feeds
+  // directly into the near-miss margin, so the usual click-event delay
+  // would make the jump feel laggy
   document.getElementById("jumpBtn").addEventListener("pointerdown", function(e){
     e.preventDefault();
     doJump();
