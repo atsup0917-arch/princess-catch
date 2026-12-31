@@ -147,7 +147,6 @@ body{margin:0;background:var(--sky-bot);overscroll-behavior:none;word-break:keep
 .gamerow .label{flex:1;}
 .gamerow .arrow{font-size:20px;opacity:.85;}
 .gamerow-catch{background:linear-gradient(180deg,#FFB4D6,var(--accent-pink-deep));}
-.gamerow-breaker{background:linear-gradient(180deg,#FFD38F,#FF8A5B);}
 .gamerow-unicorn{background:linear-gradient(180deg,#D9C4FF,var(--accent-lav));}
 .gamerow-jewel{background:linear-gradient(180deg,#8FEADB,#2ec4b6);}
 .gamerow-nyanko{background:linear-gradient(180deg,#FFF0D9,#E8A765);}
@@ -418,9 +417,6 @@ body{margin:0;background:var(--sky-bot);overscroll-behavior:none;word-break:keep
         <button class="gamecard gamerow-catch" id="openGame" type="button">
           <span class="gc-ic">👑</span><span class="gc-label">プリンセス<br>キャッチ</span>
         </button>
-        <button class="gamecard gamerow-breaker" id="openBreaker" type="button">
-          <span class="gc-ic">🍓</span><span class="gc-label">フルーツ<br>ブレイカー</span>
-        </button>
         <button class="gamecard gamerow-unicorn" id="openUnicorn" type="button">
           <span class="gc-ic">🦄</span><span class="gc-label">ユニコーン<br>フラップ</span>
         </button>
@@ -493,9 +489,6 @@ body{margin:0;background:var(--sky-bot);overscroll-behavior:none;word-break:keep
         <div style="display:flex;flex-direction:column;gap:10px;margin-bottom:4px;">
           <button class="gamerow gamerow-catch" id="rankSelectCatch" type="button">
             <span class="ic">👑</span><span class="label">プリンセスキャッチ</span><span class="arrow">›</span>
-          </button>
-          <button class="gamerow gamerow-breaker" id="rankSelectBreaker" type="button">
-            <span class="ic">🍓</span><span class="label">フルーツブレイカー</span><span class="arrow">›</span>
           </button>
           <button class="gamerow gamerow-unicorn" id="rankSelectUnicorn" type="button">
             <span class="ic">🦄</span><span class="label">ユニコーンフラップ</span><span class="arrow">›</span>
@@ -1548,9 +1541,6 @@ body{margin:0;background:var(--sky-bot);overscroll-behavior:none;word-break:keep
   document.getElementById("rankSelectCatch").addEventListener("click", function(){
     showRankScoreFor("scores", "👑 プリンセスキャッチ");
   });
-  document.getElementById("rankSelectBreaker").addEventListener("click", function(){
-    showRankScoreFor("breaker_scores", "🍓 フルーツブレイカー");
-  });
   document.getElementById("rankSelectUnicorn").addEventListener("click", function(){
     showRankScoreFor("unicorn_scores", "🦄 ユニコーンフラップ");
   });
@@ -2027,9 +2017,6 @@ body{margin:0;background:var(--sky-bot);overscroll-behavior:none;word-break:keep
     renderAnimationShop();
     renderHairShop();
     wardrobeSheet.classList.add("show");
-  });
-  document.getElementById("openBreaker").addEventListener("click", function(){
-    window.location.href = "breaker.html";
   });
   document.getElementById("openUnicorn").addEventListener("click", function(){
     window.location.href = "unicorn-flap.html";
