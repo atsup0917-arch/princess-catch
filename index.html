@@ -738,12 +738,19 @@ body{margin:0;background:var(--sky-bot);overscroll-behavior:none;word-break:keep
     var dateField = byTime ? "updatedAt" : "createdAt";
     var query = weekOnly
       ? sharedDb.collection(collectionName).orderBy(dateField,"desc").limit(300)
-      : sharedDb.collection(collectionName).orderBy(byTime ? "totalTime" : "score", byTime ? "asc" : "desc").limit(5);
+      : sharedDb.collection(collectionName).orderBy(byTime ? "totalTime" : "score", byTime ? "asc" : "desc").limit(byTime ? 100 : 5);
     query.get().then(function(snap){
       if(myToken !== rankRequestToken) return; // a newer request already superseded this one
       container.innerHTML = "";
       var rows = [];
       snap.forEach(function(doc){ rows.push(doc.data()); });
+      if(byTime){
+        // いまのコースの記録だけ(marble-race.html の COURSE と そろえる)
+        rows = rows.filter(function(d){
+          try{ return JSON.parse(d.data).course === 2; }catch(e){ return false; }
+        });
+        if(!weekOnly) rows = rows.slice(0,5);
+      }
       if(weekOnly){
         var weekStart = startOfWeek();
         rows = rows.filter(function(d){

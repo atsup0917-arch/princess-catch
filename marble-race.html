@@ -111,7 +111,7 @@ var LEVELS = [                      // あいての速さ
 ];
 var BASE_SPEED = 17;
 var LEVEL_KEY = "princesscatch-marble-level";
-var BEST_KEY  = "princesscatch-marble-best";
+var BEST_KEY  = "princesscatch-marble-best-c2";
 var MUTE_KEY  = "princesscatch-marble-muted";
 var MODE_KEY  = "princesscatch-marble-control";
 
@@ -172,6 +172,20 @@ var PARTS = [
   [ 45, -0.020, 5.0, true,  -0.05],
   [ 30,  0,     3.0, false, -0.03],   // さくなし 3
   [ 50,  0,     5.0, true,  -0.06],
+  [ 40,  0.022, 5.0, true,  -0.05],
+  [ 40, -0.022, 4.6, true,  -0.06],
+  [ 30,  0,     5.0, true,  -0.03],
+  [ 30,  0,     3.4, false, -0.03],   // さくなし 4
+  [ 40,  0,     5.0, true,  -0.12],
+  [ 50,  0.026, 4.6, true,  -0.05],
+  [ 50, -0.026, 4.6, true,  -0.05],
+  [ 40,  0,     5.0, true,  -0.02],
+  [ 35, -0.012, 3.4, false, -0.03],   // さくなし 5
+  [ 45,  0,     5.0, true,  -0.14],
+  [ 50,  0.030, 4.6, true,  -0.05],
+  [ 30,  0,     3.0, false, -0.02],   // さくなし 6
+  [ 40,  0,     5.0, true,  -0.05],
+  [ 30,  0,     5.0, true,  -0.05],
   [ 40,  0,     5.0, true,   0.00]    // ゴールのあと
 ];
 var track = [], checkpoints = [6];
@@ -268,10 +282,17 @@ function canvasTex(w, h, draw){
         var edge = function(p){ return d * p.w; };
         if (rail){
           // さくは、しましまの帯
-          for (var q = start; q < s; q += 2){
-            ribbon(edge, 0.35, edge, 0.95, q, Math.min(q+2, s), stripe,
-              (function(col){ return function(){ return col; }; })((q/2)%2 ? "#ff8fc0" : "#ffffff"));
+          var pos = [], col = [], c = new THREE.Color();
+          for (var q = start; q < s; q++){
+            c.set((q >> 1) % 2 ? "#ff8fc0" : "#ffffff");
+            var a = worldPos(q, edge(at(q)), 0.35), b = worldPos(q, edge(at(q)), 0.95),
+                e = worldPos(q+1, edge(at(q+1)), 0.35), f = worldPos(q+1, edge(at(q+1)), 0.95);
+            [a,b,e, b,f,e].forEach(function(v){ pos.push(v.x,v.y,v.z); col.push(c.r,c.g,c.b); });
           }
+          var geo = new THREE.BufferGeometry();
+          geo.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
+          geo.setAttribute("color", new THREE.Float32BufferAttribute(col, 3));
+          scene.add(new THREE.Mesh(geo, stripe));
         } else {
           ribbon(edge, 0.03, function(p){ return d * (p.w - 0.35); }, 0.03, start, s, warn);
         }
@@ -289,7 +310,7 @@ function canvasTex(w, h, draw){
     g.fillStyle = gr; g.fillRect(0,0,128,128);
   });
   var mat = new THREE.SpriteMaterial({ map:cloud, transparent:true, depthWrite:false });
-  for (var i = 0; i < 90; i++){
+  for (var i = 0; i < 180; i++){
     var s = Math.random()*LENGTH, side = Math.random() < .5 ? -1 : 1;
     var sp = new THREE.Sprite(mat);
     sp.position.copy(worldPos(s, side*(16 + Math.random()*40), -6 - Math.random()*16));
@@ -329,7 +350,8 @@ function textSprite(text, w, h, size, opt){
 
 // ⭐・かそく板・クッション
 var stars = [], pads = [], bumpers = [];
-[20,24,28, 62,68,74, 100,106, 135,140, 190,196,202, 250,256,262, 318,324, 380,386,392, 465,470,475, 505,510]
+[20,24,28, 62,68,74, 100,106, 135,140, 190,196,202, 250,256,262, 318,324, 380,386,392, 465,470,475, 505,510,
+ 570,576,582, 610,616, 672,678, 710,715,720, 750,756,762, 800,806,812, 885,890, 925,930,935, 970,976,982, 1012,1018, 1060,1080,1086]
 .forEach(function(s, i){
   var sp = textSprite("⭐", 96, 96, 70, { plain:true });
   var x = Math.sin(i*1.7) * Math.min(2.6, at(s).w - 1.2);
@@ -342,7 +364,7 @@ var stars = [], pads = [], bumpers = [];
     g.strokeStyle = "#fff"; g.lineWidth = 8;
     [20, 44].forEach(function(y){ g.beginPath(); g.moveTo(12, y+10); g.lineTo(32, y-8); g.lineTo(52, y+10); g.stroke(); });
   });
-  [[52,0],[150,1.8],[230,-2],[300,0],[350,2],[455,0],[500,-1.8]].forEach(function(a){
+  [[52,0],[150,1.8],[230,-2],[300,0],[350,2],[455,0],[500,-1.8],[560,0],[695,1.8],[742,0],[835,-2],[910,0],[945,2],[1033,0],[1072,-1.5]].forEach(function(a){
     var p = at(a[0]);
     var m = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 3.4), new THREE.MeshBasicMaterial({ map:tex }));
     m.position.copy(worldPos(a[0], a[1], 0.06)); m.rotation.order = "YXZ";
@@ -351,7 +373,8 @@ var stars = [], pads = [], bumpers = [];
   });
   var cushion = new THREE.MeshLambertMaterial({ color:0xb98bff });
   var top = new THREE.MeshLambertMaterial({ color:0xffffff });
-  [[88,-2],[92,2.2],[180,0],[275,-2.2],[288,2],[372,-1.5],[398,2.4],[520,0]].forEach(function(a){
+  [[88,-2],[92,2.2],[180,0],[275,-2.2],[288,2],[372,-1.5],[398,2.4],[520,0],
+   [600,1.8],[622,-2],[653,0],[725,-2.2],[775,2],[820,-1.8],[851,0],[920,-2.4],[965,1.5],[990,-2],[1051,0],[1090,2]].forEach(function(a){
     var g = new THREE.Group();
     var body = new THREE.Mesh(new THREE.CylinderGeometry(0.8, 0.9, 1.3, 18), cushion);
     body.position.y = 0.65; g.add(body);
@@ -364,7 +387,7 @@ var stars = [], pads = [], bumpers = [];
 
 // ジャンプ台と 着地の まと
 var RAMP_LEN = 3.5, RAMP_H = 0.9, RAMP_W = 1.7, JUMP_V = 10, GRAVITY = 28, TARGET_R = 1.3;
-var ramps = [[80,0,2.8], [220,1.2,-2.4], [335,-1.2,2.4], [508,0,-3.0]].map(function(a){
+var ramps = [[80,0,2.8], [220,1.2,-2.4], [335,-1.2,2.4], [508,0,-3.0], [638,0,2.8], [836,1.2,-2.6], [1036,0,3.0]].map(function(a){
   return { s:a[0], x:a[1], land:a[0] + 15, lx:a[2] };     // 台の先・台の横位置・的の位置
 });
 (function(){
@@ -440,7 +463,7 @@ var me = balls[0];
 var crown = textSprite("👑", 96, 96, 72, { plain:true }); crown.scale.set(1.3,1.3,1); scene.add(crown);
 
 // ---------------- ゴースト(ランキング上位の走り) ----------------
-var COURSE = 1;                 // コースの形を変えたら 数字を上げる(古い走りは使わない)
+var COURSE = 2;                 // コースの形を変えたら 数字を上げる(古い走りは使わない)
 var SAMPLE = 0.1;               // 0.1秒ごとに 位置を記録
 var GHOST_KEY = "princesscatch-marble-ghost";
 var PLAYER_KEY = "princesscatch-player-name";
@@ -503,7 +526,7 @@ function renderBoard(){
 function upload(g){
   if (!sharedDb || !playerName()) return;
   try{
-    sharedDb.collection("marble_ghosts").doc(playerName().replace(/\//g, "_")).set({
+    sharedDb.collection("marble_ghosts").doc(playerName().replace(/\//g, "_") + "_c" + COURSE).set({
       name: playerName(), totalTime: g.totalTime, data: g.data,
       updatedAt: firebase.firestore.FieldValue.serverTimestamp()
     }).catch(function(){ /* つながらないときは 次の読みこみで送り直す */ });
@@ -512,7 +535,7 @@ function upload(g){
 function syncGhosts(){
   renderBoard();
   if (!sharedDb) return;
-  sharedDb.collection("marble_ghosts").orderBy("totalTime").limit(10).get().then(function(snap){
+  sharedDb.collection("marble_ghosts").orderBy("totalTime").limit(100).get().then(function(snap){
     var list = [], onServer = null;
     snap.forEach(function(doc){
       var d = doc.data(), g = parseGhost(d.name, d.totalTime, d.data);
