@@ -152,6 +152,7 @@ body{margin:0;background:var(--sky-bot);overscroll-behavior:none;word-break:keep
 .gamerow-jewel{background:linear-gradient(180deg,#8FEADB,#2ec4b6);}
 .gamerow-nyanko{background:linear-gradient(180deg,#FFF0D9,#E8A765);}
 .gamerow-horse{background:linear-gradient(180deg,#C8F2B8,#5aa851);}
+.gamerow-marble{background:linear-gradient(180deg,#BDE6FF,#4fa8e8);}
 
 /* ---------- shared overlay ---------- */
 .overlay{position:fixed;inset:0;z-index:30;display:none;}
@@ -359,6 +360,9 @@ body{margin:0;background:var(--sky-bot);overscroll-behavior:none;word-break:keep
         </button>
         <button class="gamecard gamerow-horse" id="openHorse" type="button">
           <span class="gc-ic">🐴</span><span class="gc-label">ポニー<br>ダービー</span>
+        </button>
+        <button class="gamecard gamerow-marble" id="openMarble" type="button">
+          <span class="gc-ic">🔮</span><span class="gc-label">ころころ<br>レース</span>
         </button>
       </div>
       <button class="bigbtn secondary" id="closeGameSelect" style="margin-top:14px;">とじる</button>
@@ -1637,6 +1641,9 @@ body{margin:0;background:var(--sky-bot);overscroll-behavior:none;word-break:keep
   });
   document.getElementById("openHorse").addEventListener("click", function(){
     window.location.href = "horse-race.html";
+  });
+  document.getElementById("openMarble").addEventListener("click", function(){
+    window.location.href = "marble-race.html";
   });
   document.getElementById("closeWardrobe").addEventListener("click", function(){
     wardrobeSheet.classList.remove("show");

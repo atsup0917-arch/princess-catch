@@ -27,6 +27,10 @@
   `scores`/`breaker_scores`/`unicorn_scores`/`jewel_scores`(candy_scoresからリネーム)/
   `nyanko_scores`/`horse_scores`
 
+- `marble-race.html` — プリンセスのころころレース(7本目、玉ころがしレース)。操作はスマホの傾き
+  (指の操作にも切り替え可)。3Dは `lib/three.min.js`(Three.js r160・MIT)を読み込む(このゲームだけの例外)。
+  ランキングのFirestore共有はまだ無い。自動確認は `window.__marbleDebug`
+
 共通設計: ⭐ポイント・所持ドレス等の個人進捗は各端末の`localStorage`のみ。
 スコア・ランキングと、ポニーダービーのゴーストだけがFirestoreで家族間共有される。
 
