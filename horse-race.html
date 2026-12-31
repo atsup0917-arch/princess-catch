@@ -85,6 +85,8 @@
   .speed-chip.dashing{ background:linear-gradient(135deg, var(--gold), var(--pink)); animation:dashPulse .3s ease infinite alternate; }
   .speed-chip.dashing b{ color:#fff; }
   @keyframes dashPulse{ from{ transform:scale(1); } to{ transform:scale(1.08); } }
+  .speed-chip.drafting{ background:linear-gradient(135deg, #8fd9ff, #5fb8e8); }
+  .speed-chip.drafting b{ color:#fff; }
 
   .dash-chip{ display:none; background:linear-gradient(135deg, var(--gold), #ffb347); font-weight:800; }
   .dash-chip.show{ display:flex; }
@@ -340,6 +342,13 @@
   var BUMP_MS = 400;
   var BUMP_COOLDOWN_MS = 600;
 
+  // slipstream: tucking in directly behind another racer in the same lane
+  // gives a small speed boost while you stay there - starts just past the
+  // bump range so the two mechanics don't overlap/compete for the same gap
+  var DRAFT_MIN_M = BUMP_RANGE_M;
+  var DRAFT_MAX_M = 6.5;
+  var DRAFT_MULT = 1.1;
+
   var NEUTRAL_CALIBRATE_MS = 1200;
   var TILT_TIMEOUT_MS = 1500;
   var TILT_OUT_THRESH = 12;
@@ -419,7 +428,7 @@
     player: {
       lane: 1, x: LANE_X[1], progress: 0, y: HORSE_ROW_Y, vy: 0,
       grounded: true, jumpsUsed: 0, bumpUntilT: -9999, dashFlashT: -9999, dashStacks: 0, runTimer: 0,
-      jumpStartT: -9999, riskyFollow: null
+      jumpStartT: -9999, riskyFollow: null, isDrafting: false
     },
     ai: [],
     obstacles: [],
@@ -774,6 +783,7 @@
     var stackMult = 1 + G.player.dashStacks * DASH_STACK_BONUS;
     document.getElementById("speedVal").textContent = Math.round(speedForProgress(G.player.progress) * stackMult * 6);
     speedChip.classList.toggle("dashing", dashFlash);
+    speedChip.classList.toggle("drafting", !dashFlash && G.player.isDrafting);
 
     // dedicated, unambiguous "how many stars / how much faster" readout -
     // a cramped "⭐2" tucked inside the speed number wasn't clear enough
@@ -846,7 +856,7 @@
         lane: lane, x: LANE_X[lane], progress: 0,
         mult: AI_BASE_SPEED_MULT[i], phase: Math.random()*Math.PI*2,
         nextLaneChangeAt: AI_LANE_CHANGE_MIN_M + Math.random()*(AI_LANE_CHANGE_MAX_M-AI_LANE_CHANGE_MIN_M),
-        stumbleUntilT: -9999, bumpUntilT: -9999, lastBumpT: -9999, dashStacks: 0,
+        stumbleUntilT: -9999, bumpUntilT: -9999, lastBumpT: -9999, dashStacks: 0, isDrafting: false,
         colors: AI_COLORS[i]
       };
     });
@@ -1399,10 +1409,31 @@
       }
     }
 
+    // slipstream detection - based on this frame's positions, before anyone
+    // moves, so the mechanic reads as "while you're tucked in behind them"
+    G.player.isDrafting = false;
+    G.ai.forEach(function(a){
+      if (a.lane === G.player.lane){
+        var d = a.progress - G.player.progress;
+        if (d > DRAFT_MIN_M && d < DRAFT_MAX_M) G.player.isDrafting = true;
+      }
+    });
+    G.ai.forEach(function(a){
+      a.isDrafting = false;
+      var aheadCandidates = [];
+      if (a.lane === G.player.lane) aheadCandidates.push(G.player.progress);
+      G.ai.forEach(function(b){ if (b !== a && b.lane === a.lane) aheadCandidates.push(b.progress); });
+      for (var i = 0; i < aheadCandidates.length; i++){
+        var d2 = aheadCandidates[i] - a.progress;
+        if (d2 > DRAFT_MIN_M && d2 < DRAFT_MAX_M){ a.isDrafting = true; break; }
+      }
+    });
+
     G.player.x += (LANE_X[G.player.lane] - G.player.x) * LANE_EASE * dt;
     var pDashFlash = (G.nowT - G.player.dashFlashT) < DASH_FLASH_MS;
     var pSpeed = speedForProgress(G.player.progress) * (1 + G.player.dashStacks * DASH_STACK_BONUS);
     if (G.nowT < G.player.bumpUntilT) pSpeed *= BUMP_MULT;
+    else if (G.player.isDrafting) pSpeed *= DRAFT_MULT;
     G.player.progress += pSpeed * dt;
     G.player.runTimer += dt * pSpeed;
     updateSpeedFeel(dt, pSpeed, pDashFlash);
@@ -1415,6 +1446,7 @@
       var speed = speedForProgress(a.progress) * a.mult * (1 + AI_WANDER_AMP * Math.sin(G.raceClock * AI_WANDER_FREQ + a.phase)) * (1 + a.dashStacks * DASH_STACK_BONUS);
       if (G.nowT < a.stumbleUntilT) speed *= AI_STUMBLE_MULT;
       if (G.nowT < a.bumpUntilT) speed *= BUMP_MULT;
+      else if (a.isDrafting) speed *= DRAFT_MULT;
       a.progress += speed * dt;
       if (a.progress >= a.nextLaneChangeAt){
         var choices = [0,1,2].filter(function(l){ return l !== a.lane; });
