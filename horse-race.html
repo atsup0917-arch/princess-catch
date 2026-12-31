@@ -311,7 +311,7 @@
           <img class="title-horse" id="titleHorse" alt="">
           <h2>プリンセスの<wbr>ポニーダービー</h2>
           <div class="howto-icons">
-            <div><b>◀▶</b>よける</div>
+            <div><b>◀▶</b>とりを よける</div>
             <div><b>⬆</b>さくを ジャンプ</div>
             <div><b>⭐</b>はやくなる!</div>
           </div>
@@ -702,6 +702,10 @@
       case "nearmiss":
         beep(880, 0.06, "sine", 0.14);
         beep(1320, 0.1, "sine", 0.16, 0.05);
+        break;
+      case "warn":
+        beep(1000, 0.09, "square", 0.07);
+        beep(1000, 0.09, "square", 0.07, 0.16);
         break;
       case "tick": beep(700, 0.08, "sine", 0.12); break;
       case "go":
@@ -1191,6 +1195,8 @@
     });
 
     G.obstacles = [];
+    G.flyers = [];
+    G.nextFlyerAt = FLY_FIRST_S;
     G.particles = [];
     G.speedStreaks = [];
     G.nextObstacleId = 1;
@@ -1528,6 +1534,85 @@
       playSound("nearmiss");
     }
   }
+  // things that fly at the player from ahead: a "!" warns of the lane first,
+  // and only a lane change avoids them (a jump does not)
+  var FLY_SPEED = 14;              // m/s toward the player, on top of the pony's own speed
+  var FLY_SPAWN_M = 115;           // far enough off-screen for the warning to lead
+  var FLY_FIRST_S = 6;
+  var FLY_GAP_MIN_S = 8, FLY_GAP_MAX_S = 12;
+  var FLY_HIT_M = 2.5;
+
+  function spawnFlyer(lane){
+    G.flyers.push({ lane: lane, progress: G.player.progress + FLY_SPAWN_M,
+                    kind: Math.random() < 0.6 ? "bird" : "ball", done: false });
+    playSound("warn");
+  }
+  function updateFlyers(dt){
+    if (G.raceClock >= G.nextFlyerAt){
+      G.nextFlyerAt = G.raceClock + FLY_GAP_MIN_S + Math.random() * (FLY_GAP_MAX_S - FLY_GAP_MIN_S);
+      // none right before the goal
+      if (G.player.progress < TOTAL_DISTANCE - 150) spawnFlyer(G.player.lane);
+    }
+    G.flyers.forEach(function(f){ f.progress -= FLY_SPEED * dt; });
+    G.flyers = G.flyers.filter(function(f){ return f.progress > G.player.progress - 20; });
+    G.flyers.forEach(function(f){
+      if (f.done) return;
+      var gap = f.progress - G.player.progress;
+      if (gap > FLY_HIT_M) return;
+      if (f.lane === G.player.lane && gap > -FLY_HIT_M){
+        f.done = true; f.hit = true;
+        G.obstacleTotal++; G.hitCount++; G.combo = 0;
+        applyPlayerSlow();
+        G.nearMissFlashT = G.nowT; G.nearMissFlashText = "いたっ!";
+      } else if (gap <= -FLY_HIT_M){
+        f.done = true;
+        registerCleanClear();
+        G.nearMissFlashT = G.nowT; G.nearMissFlashText = "よけた!";
+      }
+    });
+  }
+  function drawFlyers(){
+    G.flyers.forEach(function(f){
+      var x = LANE_X[f.lane], y = screenYFor(f.progress);
+      if (f.hit) return;
+      if (y < 170){
+        // still far off: blink a warning at the top of that lane
+        if (!f.done && Math.floor(G.nowT / 160) % 2 === 0){
+          circle(x, 180, 20, "#fff"); circle(x, 180, 16, "#ff4d6d");
+          ctx.fillStyle = "#fff"; ctx.font = "bold 24px sans-serif";
+          ctx.textAlign = "center"; ctx.textBaseline = "middle";
+          ctx.fillText("!", x, 181);
+          ctx.textBaseline = "alphabetic";
+        }
+      }
+      if (y < -40 || y > H + 40) return;
+      ctx.fillStyle = "rgba(90,55,30,.22)";
+      ctx.beginPath(); ctx.ellipse(x, y + 24, 18, 6, 0, 0, Math.PI*2); ctx.fill();
+      ctx.save(); ctx.translate(x, y);
+      if (f.kind === "bird"){
+        var flap = Math.sin(G.nowT * 0.025) * 12;
+        ctx.fillStyle = "#3f97d6";
+        [-1, 1].forEach(function(d){
+          ctx.beginPath(); ctx.moveTo(d*10, -4); ctx.quadraticCurveTo(d*34, -14 - flap, d*36, 2 - flap);
+          ctx.quadraticCurveTo(d*24, 4, d*10, 8); ctx.closePath(); ctx.fill();
+        });
+        circle(0, 0, 16, "#6cc4f5"); circle(0, 6, 9, "#e8f7ff");
+        circle(-6, -4, 4.5, "#fff"); circle(6, -4, 4.5, "#fff");
+        circle(-6, -3, 2.3, "#24364a"); circle(6, -3, 2.3, "#24364a");
+        ctx.fillStyle = "#ffa62b";
+        ctx.beginPath(); ctx.moveTo(-5, 3); ctx.lineTo(5, 3); ctx.lineTo(0, 11); ctx.closePath(); ctx.fill();
+      } else {
+        ctx.rotate(G.nowT * 0.008);
+        ["#ff5c7a", "#fff", "#ffd166", "#fff", "#5fb8e8", "#fff"].forEach(function(c, i){
+          ctx.fillStyle = c; ctx.beginPath(); ctx.moveTo(0, 0);
+          ctx.arc(0, 0, 20, i*Math.PI/3, (i+1)*Math.PI/3); ctx.closePath(); ctx.fill();
+        });
+        circle(0, 0, 4, "#fff");
+      }
+      ctx.restore();
+    });
+  }
+
   function checkObstacleCollisions(){
     G.obstacles.forEach(function(o){
       if (o.type !== "dash" && o.lane === G.player.lane) o.playerWasInLane = true;
@@ -1719,6 +1804,7 @@
     G.ai.forEach(function(a){ if (a.progress < minProgress) minProgress = a.progress; });
     G.obstacles = G.obstacles.filter(function(o){ return o.progress + o.thicknessM/2 > minProgress - RECYCLE_BEHIND_M; });
 
+    updateFlyers(dt);
     checkObstacleCollisions();
     checkBumpCollisions();
     checkNearMisses();
@@ -2062,6 +2148,7 @@
     drawObstacles();
     drawSpeedStreaks();
     drawAIHorses();
+    drawFlyers();
     drawGhostHorse();
     drawPlayerHorse(shakeX, shakeY);
     drawSunset();
@@ -2153,6 +2240,7 @@
       }
       return o;
     },
+    spawnFlyer: spawnFlyer,
     forceCombo: function(n){
       for (var i = 0; i < n; i++) registerCleanClear();
     },
