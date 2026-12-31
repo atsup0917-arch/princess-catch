@@ -502,6 +502,12 @@ body{margin:0;background:var(--sky-bot);overscroll-behavior:none;word-break:keep
       <div style="font-size:12px;font-weight:700;">あそんだ日に スタンプ 1こ。7こで シール 1まい!</div>
       <div class="stampcard" id="stampCard"></div>
       <div style="font-size:12px;font-weight:700;">今日のミッションでも シール 1まい!</div>
+      <div id="nyPage" hidden>
+        <h2 style="margin-top:6px;">🎍 お正月</h2>
+        <div style="font-size:12px;font-weight:700;" id="nyNote"></div>
+        <div class="stickers" id="nyGrid"></div>
+        <h2>🎀 いつものシール</h2>
+      </div>
       <div class="stickers" id="stickerGrid"></div>
       <button class="bigbtn secondary" id="closeBook">とじる</button>
     </div>
@@ -897,16 +903,19 @@ body{margin:0;background:var(--sky-bot);overscroll-behavior:none;word-break:keep
   function loadBook(){
     var b = {};
     try{ b = JSON.parse(localStorage.getItem(STICKER_KEY) || "{}") || {}; }catch(e){}
-    return { got: b.got || [], stamps: b.stamps || 0, stampDay: b.stampDay || "", missionDay: b.missionDay || "" };
+    return { got: b.got || [], stamps: b.stamps || 0, stampDay: b.stampDay || "", missionDay: b.missionDay || "", ny: b.ny || [], nyDay: b.nyDay || "" };
   }
-  function giveSticker(b){
+  function giveSticker(list){
     var rest = [];
-    for (var i = 1; i <= STICKER_COUNT; i++) if (b.got.indexOf(i) === -1) rest.push(i);
+    for (var i = 1; i <= STICKER_COUNT; i++) if (list.indexOf(i) === -1) rest.push(i);
     if (!rest.length) return 0;
     var n = rest[Math.floor(Math.random() * rest.length)];
-    b.got.push(n);
+    list.push(n);
     return n;
   }
+  // お正月(毎年 1月1日〜7日)は お年玉シールが 1日2まい
+  function isNewYear(d){ return d.getMonth() === 0 && d.getDate() <= 7; }
+  function stickerImg(set, n){ return "stickers/" + set + n + ".webp"; }
   // あそんだ記録(T)から スタンプとシールを わたす。1日1回ずつ
   function syncStickers(T){
     // キャッチで あそんでいる最中は じゃましない(とじたときに わたす)
@@ -916,15 +925,21 @@ body{margin:0;background:var(--sky-bot);overscroll-behavior:none;word-break:keep
     if (b.stampDay !== T.d){
       b.stampDay = T.d;
       b.stamps += 1;                              // 休んでも スタンプは きえない
-      if (b.stamps >= STAMPS_PER_STICKER){ b.stamps = 0; var a = giveSticker(b); if (a) fresh.push(a); }
+      if (b.stamps >= STAMPS_PER_STICKER){ b.stamps = 0; var a = giveSticker(b.got); if (a) fresh.push(stickerImg("st", a)); }
     }
     if (T.done && b.missionDay !== T.d){
       b.missionDay = T.d;
-      var m = giveSticker(b); if (m) fresh.push(m);
+      var m = giveSticker(b.got); if (m) fresh.push(stickerImg("st", m));
+    }
+    var otoshidama = false;
+    if (isNewYear(new Date(T.d)) && b.nyDay !== T.d){
+      b.nyDay = T.d;
+      for (var k = 0; k < 2; k++){ var y = giveSticker(b.ny); if (y){ fresh.push(stickerImg("ny", y)); otoshidama = true; } }
     }
     try{ localStorage.setItem(STICKER_KEY, JSON.stringify(b)); }catch(e){}
     if (fresh.length){
-      document.getElementById("newStickers").innerHTML = fresh.map(function(n){ return '<img src="stickers/st'+n+'.webp" alt="シール">'; }).join("");
+      document.querySelector("#newStickerOverlay h2").textContent = otoshidama ? "🎍 お年玉シールだよ!" : "🎉 シールを もらったよ!";
+      document.getElementById("newStickers").innerHTML = fresh.map(function(src){ return '<img src="'+src+'" alt="シール">'; }).join("");
       document.getElementById("newStickerOverlay").classList.add("show");
       spawnConfettiBurst(18);
     }
@@ -933,10 +948,18 @@ body{margin:0;background:var(--sky-bot);overscroll-behavior:none;word-break:keep
     var b = loadBook(), h = "", i;
     for (i = 0; i < STAMPS_PER_STICKER; i++) h += i < b.stamps ? '<i class="on">💮</i>' : '<i></i>';
     document.getElementById("stampCard").innerHTML = h;
-    h = "";
-    for (i = 1; i <= STICKER_COUNT; i++)
-      h += '<div><img src="stickers/st'+i+'.webp" alt="シール" class="'+(b.got.indexOf(i)===-1 ? "none" : "")+'"></div>';
-    document.getElementById("stickerGrid").innerHTML = h;
+    function page(set, list){
+      var out = "";
+      for (var n = 1; n <= STICKER_COUNT; n++)
+        out += '<div><img src="'+stickerImg(set, n)+'" alt="シール" class="'+(list.indexOf(n)===-1 ? "none" : "")+'"></div>';
+      return out;
+    }
+    document.getElementById("stickerGrid").innerHTML = page("st", b.got);
+    // お正月のページは 期間中か、1まいでも 持っていたら 出す
+    var now = isNewYear(new Date());
+    document.getElementById("nyPage").hidden = !now && !b.ny.length;
+    document.getElementById("nyNote").textContent = now ? "1月7日まで! あそぶと 1日2まい もらえるよ" : "また来年 あつめようね";
+    document.getElementById("nyGrid").innerHTML = page("ny", b.ny);
   }
   document.getElementById("openBook").addEventListener("click", function(){
     renderBook(); document.getElementById("bookOverlay").classList.add("show");
