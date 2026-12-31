@@ -1307,6 +1307,12 @@
     });
     G.player.lane = newLane;
   }
+  // picks a lane other than the one given - used to shove a rival sideways
+  // on a bump, never leaving it in the same lane it got hit in
+  function otherLane(currentLane){
+    var options = [0, 1, 2].filter(function(l){ return l !== currentLane; });
+    return options[Math.floor(Math.random() * options.length)];
+  }
   function checkBumpCollisions(){
     G.ai.forEach(function(a){
       if (a.lane === G.player.lane && Math.abs(a.progress - G.player.progress) < BUMP_RANGE_M &&
@@ -1319,6 +1325,11 @@
         playSound("bump");
         triggerShake(4, 150);
         spawnBurst(G.player.x, HORSE_ROW_Y, ["#fff", "#ffd1ec"], 8, 0.6);
+        // shove the rival into a different lane - the existing per-frame
+        // lane-easing (same code that smooths tilt/button lane changes)
+        // automatically animates the slide, no extra render code needed
+        a.lane = otherLane(a.lane);
+        spawnBurst(a.x, HORSE_ROW_Y, ["#ffe29a", "#ffd1ec", "#fff"], 10, 0.9);
       }
     });
   }
