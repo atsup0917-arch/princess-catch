@@ -812,8 +812,14 @@
     G.player.jumpStartT = -9999;
     G.player.riskyFollow = null;
 
+    // never start an AI horse in the player's own starting lane - a scripted
+    // playtest surfaced repeated bump collisions every ~600ms for the first
+    // 15-25m whenever a random AI start happened to match the player's lane
+    // (AI don't re-roll lanes until their first scheduled change), which
+    // felt like unearned punishment before the player could do anything
+    var aiStartLanes = [0, 1, 2].filter(function(l){ return l !== G.player.lane; });
     G.ai = [0,1,2].map(function(i){
-      var lane = Math.floor(Math.random()*3);
+      var lane = aiStartLanes[Math.floor(Math.random() * aiStartLanes.length)];
       return {
         lane: lane, x: LANE_X[lane], progress: 0,
         mult: AI_BASE_SPEED_MULT[i], phase: Math.random()*Math.PI*2,
