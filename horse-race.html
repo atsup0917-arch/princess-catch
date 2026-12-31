@@ -246,7 +246,6 @@
           <div class="howto">
             <div>スマホを かたむけると ポニーが ひだり/みぎに うごくよ</div>
             <div>がめんを タップで ジャンプ!さくを とびこえよう</div>
-            <div>みずたまりは ジャンプしても よけられないよ、レーンを かえてね</div>
             <div>✨きいろい ほしを とると ちょっとの あいだ ダッシュできるよ!(ほかの おうまさんも とるよ)</div>
             <div>ほかの おうまさんに ぶつかると すこし おそくなるよ</div>
             <div>おなじコースを2しゅう して、ゴールで 1い〜4いが きまるよ。⭐も もらえるよ!</div>
@@ -520,11 +519,11 @@
     var lanes = order.slice(0, laneCount);
     var clearLanes = order.slice(laneCount);
     lanes.forEach(function(lane){
-      var type = Math.random() < 0.65 ? "hurdle" : "hazard"; // fewer hazards - jumping reads as more fun than forced lane-changes
+      var type = "hurdle"; // puddles removed entirely per feedback - jumping over hurdles is the only obstacle now
       G.obstacles.push({
         id: G.nextObstacleId++,
         lane: lane, progress: cursor, type: type,
-        thicknessM: type === "hurdle" ? HURDLE_THICK_M : HAZARD_THICK_M,
+        thicknessM: HURDLE_THICK_M,
         playerHandled: false, aiHandled: [false, false, false],
         playerWasInLane: false, playerLeftLaneAt: null
       });
