@@ -32,8 +32,19 @@
   .bar{ position:fixed; z-index:5; left:16px; right:16px; top:calc(52px + env(safe-area-inset-top,0px));
     height:10px; border-radius:99px; background:rgba(255,255,255,.7); pointer-events:none; }
   .bar i{ display:block; height:100%; width:0; border-radius:99px; background:linear-gradient(90deg,#ff8fc0,#ffd166); }
-  .msg{ position:fixed; z-index:6; left:0; right:0; top:22%; text-align:center; font-weight:900; font-size:2.6rem;
-    color:#fff; text-shadow:0 3px 0 #ef5fa0,0 0 14px rgba(0,0,0,.25); pointer-events:none; }
+  .msg{ position:fixed; z-index:6; left:0; right:0; top:19%; text-align:center; font-weight:900; font-size:3.2rem;
+    line-height:1.2; color:#fff; -webkit-text-stroke:10px #6b4a3b; paint-order:stroke fill; pointer-events:none; }
+  .msg.nice, .msg.boost{ font-size:clamp(3rem, 19vw, 5.5rem); animation:pop .35s ease-out; }
+  .msg.nice{ color:#ffe45c; -webkit-text-stroke:14px #d6246e; }
+  .msg.boost{ color:#fff; -webkit-text-stroke:14px #087f63; }
+  @keyframes pop{ 0%{ transform:scale(.3); } 70%{ transform:scale(1.2); } 100%{ transform:scale(1); } }
+  /* 加速中の 風の線 */
+  #speed{ position:fixed; inset:-10%; z-index:4; pointer-events:none; opacity:0;
+    background:repeating-conic-gradient(from 0deg at 50% 50%, rgba(255,255,255,0) 0deg 5deg, rgba(255,255,255,.95) 5.6deg, rgba(255,255,255,0) 6.4deg 11deg);
+    -webkit-mask-image:radial-gradient(ellipse at 50% 55%, transparent 28%, #000 68%);
+    mask-image:radial-gradient(ellipse at 50% 55%, transparent 28%, #000 68%); }
+  #speed.on{ animation:wind .16s steps(2) infinite; }
+  @keyframes wind{ to{ transform:rotate(5.5deg) scale(1.08); } }
   .hint{ position:fixed; z-index:6; left:0; right:0; bottom:calc(30px + env(safe-area-inset-bottom,0px));
     text-align:center; font-weight:900; color:#fff; text-shadow:0 2px 4px rgba(107,74,59,.9); pointer-events:none; }
   .overlay{ position:fixed; inset:0; z-index:8; display:flex; align-items:center; justify-content:center;
@@ -67,6 +78,7 @@
   <button class="chip" id="btnHome" type="button">とじる</button>
 </div>
 <div class="bar"><i id="progress"></i></div>
+<div id="speed"></div>
 <div class="msg" id="msg"></div>
 <div class="hint" id="hint" hidden></div>
 
@@ -148,6 +160,14 @@ function beep(freq, dur, type, vol, delay){
   g.gain.exponentialRampToValueAtTime(0.001, t + dur);
   o.connect(g); g.connect(audio.destination);
   o.start(t); o.stop(t + dur);
+}
+function whoosh(){
+  if (muted || !audio) return;
+  var t = audio.currentTime, o = audio.createOscillator(), g = audio.createGain();
+  o.type = "sawtooth";
+  o.frequency.setValueAtTime(180, t); o.frequency.exponentialRampToValueAtTime(900, t + 0.7);
+  g.gain.setValueAtTime(0.07, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.8);
+  o.connect(g); g.connect(audio.destination); o.start(t); o.stop(t + 0.8);
 }
 function updateMute(){ $("btnMute").textContent = muted ? "🔇" : "🔊"; }
 $("btnMute").onclick = function(){ muted = !muted; save(MUTE_KEY, muted ? "1" : "0"); updateMute(); ensureAudio(); };
@@ -651,7 +671,7 @@ function startRace(){
   ensureAudio(); reset();
   tilt.zero = null;
   $("startOverlay").hidden = true; $("endOverlay").hidden = true;
-  G.state = "count"; G.t = 3; setHint(); $("hint").hidden = false;
+  G.state = "count"; G.t = 3; $("msg").className = "msg"; setHint(); $("hint").hidden = false;
   $("msg").textContent = "3"; beep(523, .2, "triangle");
 }
 $("btnStart").onclick = function(){
@@ -723,7 +743,12 @@ window.addEventListener("keydown", function(e){ keys[e.key] = true; });
 window.addEventListener("keyup", function(e){ keys[e.key] = false; });
 
 var msgTimer = 0;
-function flash(text, sec){ $("msg").textContent = text; msgTimer = sec || 1; }
+function flash(text, sec, kind){
+  var m = $("msg");
+  m.className = "msg"; void m.offsetWidth;          // 出るたびに ポンと大きくする
+  if (kind) m.className = "msg " + kind;
+  m.textContent = text; msgTimer = sec || 1;
+}
 
 function jumpStep(b, prevS, dt){
   if (b.air){
@@ -734,7 +759,7 @@ function jumpStep(b, prevS, dt){
       b.jy = 0; b.air = false; b.landed = b.s - r.land;
       if (b.me && r){
         if (Math.abs(b.x - r.lx) < TARGET_R){       // 横の位置が まとに 合っていれば 成功
-          b.boost = 1.6; G.nice++; flash("ピタッ!", .9);
+          b.boost = 1.8; G.nice++; whoosh(); flash("ピタッ!", 1.2, "nice");
           beep(784,.1,"triangle"); beep(1175,.1,"triangle",.12,.08); beep(1568,.25,"triangle",.12,.16);
         } else beep(200,.1,"sine",.14);
       }
@@ -772,9 +797,9 @@ function stepBall(b, dt){
   }
   if (b.done) target = b.s > GOAL + 22 + (b.done % 3)*3 ? 0 : 9;
   b.boost = Math.max(0, b.boost - dt);
-  if (b.boost > 0) target *= 1.4;
+  if (b.boost > 0) target *= 1.6;
   target += Math.max(0, at(b.s).y - at(b.s+4).y) * 6;   // 下り坂は少し速い
-  b.v += (target - b.v) * Math.min(1, dt * (target > b.v ? 1.6 : 2.5));
+  b.v += (target - b.v) * Math.min(1, dt * (target > b.v ? (b.boost > 0 ? 7 : 1.6) : 2.5));
 
   // カーブでは外がわへ引っぱられる
   var pull = b.air ? 0 : -p.k * b.v * b.v * 0.34;
@@ -816,7 +841,7 @@ function stepBall(b, dt){
   });
   pads.forEach(function(o){
     if (Math.abs(b.s - o.s) < 1.8 && Math.abs(b.x - o.x) < 1.6){
-      if (b.boost < 0.5 && b.me){ flash("ビューン!", .7); beep(660,.1,"triangle"); beep(990,.18,"triangle",.12,.08); }
+      if (b.boost < 0.5 && b.me){ flash("ビューン!", 1, "boost"); beep(660,.1,"triangle"); beep(990,.18,"triangle",.12,.08); whoosh(); }
       b.boost = 0.9;
     }
   });
@@ -926,6 +951,35 @@ function update(dt){
   else if (G.state === "goal"){ G.t -= dt; if (G.t <= 0) showResult(); }
 }
 
+var trail = [], trailNext = 0, trailWait = 0, fx = 0;
+["✨","⭐","✨"].forEach(function(ch){
+  var base = textSprite(ch, 96, 96, 72, { plain:true }).material.map;
+  for (var i = 0; i < 12; i++){
+    var sp = new THREE.Sprite(new THREE.SpriteMaterial({ map:base, transparent:true, depthWrite:false }));
+    sp.visible = false; scene.add(sp); trail.push({ sp:sp, life:0 });
+  }
+});
+function drawBoost(dt){
+  var on = me.boost > 0 && !me.fall && (G.state === "race" || G.state === "goal");
+  fx += ((on ? 1 : 0) - fx) * Math.min(1, dt*9);
+  var el = $("speed"); el.style.opacity = (fx*0.85).toFixed(2); el.className = fx > 0.05 ? "on" : "";
+  trailWait -= dt;
+  if (on && trailWait <= 0){
+    trailWait = 0.025;
+    var t = trail[(trailNext += 7) % trail.length];
+    t.life = 0.45; t.sp.visible = true;
+    t.sp.position.copy(worldPos(me.s - 0.9, me.x + (Math.random()-.5)*1.4, R + me.jy + (Math.random()-.4)*1.1));
+  }
+  trail.forEach(function(t){
+    if (!t.sp.visible) return;
+    t.life -= dt;
+    if (t.life <= 0){ t.sp.visible = false; return; }
+    var k = 0.4 + t.life*2; t.sp.scale.set(k, k, 1); t.sp.material.opacity = Math.min(1, t.life*3);
+  });
+  var fov = 62 + fx*18;
+  if (Math.abs(camera.fov - fov) > 0.05){ camera.fov = fov; camera.updateProjectionMatrix(); }
+}
+
 var camPos = new THREE.Vector3(), camLook = new THREE.Vector3(), camReady = false;
 var axis = new THREE.Vector3();
 function draw(dt){
@@ -962,6 +1016,7 @@ function draw(dt){
     camPos.lerp(want, a); camLook.lerp(look, a); camReady = true;
   }
   camera.position.copy(camPos); camera.lookAt(camLook);
+  drawBoost(dt);
   renderer.render(scene, camera);
 
   $("rankChip").textContent = "👑 " + (G.state === "title" ? "-" : me.rank) + "い";
@@ -997,7 +1052,7 @@ window.__marbleDebug = {
       }
       update(1/60);
     }
-    camReady = false; draw(1/60);
+    camReady = false; fx = me.boost > 0 ? 1 : 0; draw(1/60);
   },
   goal: GOAL,
   ghosts: function(){ return ghostBalls.filter(function(g){ return g.ghost; }).map(function(g){ return [g.ghost.name, g.ghost.totalTime, Math.round(g.s), g.mesh.visible]; }); }
