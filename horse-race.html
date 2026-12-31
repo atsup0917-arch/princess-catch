@@ -239,7 +239,7 @@
   @keyframes cardIn{ from{ transform:scale(.6); opacity:0; } }
   #calibText{ font-family:"Mochiy Pop One",cursive,sans-serif; font-size:2.2rem; color:var(--pink-deep); }
   #calibText.tick{ animation:cardIn .35s cubic-bezier(.2,1.8,.4,1); }
-  .title-horse{ height:90px; margin:12px auto 4px; display:block; animation:trot .5s ease-in-out infinite alternate; }
+  .title-horse{ height:64px; margin:10px auto 2px; display:block; animation:trot .5s ease-in-out infinite alternate; }
   @keyframes trot{ to{ transform:translateY(-9px) rotate(-3deg); } }
   #startOverlay h2{ font-size:1.25rem; color:var(--pink-deep); }
   .howto-icons{ display:grid; grid-template-columns:repeat(3,1fr); gap:6px; margin-bottom:10px; }
@@ -258,6 +258,11 @@
   .confetti{ position:absolute; top:-14px; width:9px; height:14px; z-index:9; pointer-events:none; animation:fall linear forwards; }
   @keyframes fall{ to{ transform:translateY(105vh) rotate(720deg); } }
   #goEmoji{ font-size:1.5rem; font-family:"Mochiy Pop One",cursive,sans-serif; color:var(--pink-deep); }
+  .rival-row{ display:grid; grid-template-columns:repeat(3,1fr); gap:5px; }
+  .rival-option{ font-family:inherit; font-size:.72rem; font-weight:900; color:var(--ink); background:#fff;
+    border:3px solid transparent; border-radius:12px; padding:5px 0; cursor:pointer; }
+  .rival-option img{ display:block; height:44px; max-width:100%; margin:0 auto 2px; object-fit:contain; }
+  .rival-option.selected{ border-color:var(--pink-deep); background:#fff0f7; }
 </style>
 </head>
 <body>
@@ -283,7 +288,7 @@
     <div class="canvas-wrap" id="canvasWrap">
       <canvas id="game" width="320" height="650"></canvas>
       <div class="course-bar" id="courseBar"></div>
-      <div class="rank-badge" id="rankBadge">1い / 4とう中</div>
+      <div class="rank-badge" id="rankBadge">1い / 2とう中</div>
       <div class="near-miss-flash" id="nearMissFlash"></div>
       <div class="lap-flash" id="lapFlash"></div>
 
@@ -310,6 +315,10 @@
             <div><b>⬆</b>さくを ジャンプ</div>
             <div><b>⭐</b>はやくなる!</div>
           </div>
+          <div class="score-board">
+            <p class="score-board-title">🐴 ライバルを 1とう えらんでね</p>
+            <div class="rival-row" id="rivalPicker"></div>
+          </div>
           <div class="score-board" id="ghostPicker" hidden>
             <p class="score-board-title">👻 だれの ゴーストと はしる?</p>
             <div id="ghostPickerList"></div>
@@ -328,7 +337,7 @@
           <div class="overlay-scroll">
           <p class="overlay-emoji" id="goEmoji">🏆</p>
           <div class="podium" id="podium"></div>
-          <h2 id="goRankText">1い / 4とう中</h2>
+          <h2 id="goRankText">1い / 2とう中</h2>
           <p class="overlay-score">スコア <span id="goScore">0</span> てん</p>
           <p class="overlay-score">タイム <span id="goTime">0びょう</span></p>
           <p class="overlay-score" id="goStars" style="display:none;">⭐+<span>0</span> ゲット!</p>
@@ -418,8 +427,13 @@
   var DASH_SPAWN_P_WHEN_2_CLEAR = 0.35; // chance a wave with 2 clear lanes drops a dash star in one of them
   var DASH_SPAWN_P_WHEN_1_CLEAR = 0.2;  // rarer when only 1 lane is clear
 
-  var AI_COUNT = 3;
-  var AI_BASE_SPEED_MULT = [0.94, 1.00, 1.06];
+  var RIVALS = [
+    { label: "ゆっくり", mult: 0.86, winBonus: 150, winStars: 4 },
+    { label: "ふつう",   mult: 1.02, winBonus: 280, winStars: 7 },
+    { label: "はやい",   mult: 1.15, winBonus: 400, winStars: 10 }
+  ];
+  var LOSE_BONUS = 40, LOSE_STARS = 2;
+  var RIVAL_KEY = "princessHorseRace_rival";
   var AI_WANDER_AMP = 0.06;
   var AI_WANDER_FREQ = 0.5;
   var AI_LANE_CHANGE_MIN_M = 15, AI_LANE_CHANGE_MAX_M = 25;
@@ -450,10 +464,8 @@
   var DRAFT_EXIT_MAX_M = 22;
   var DRAFT_MULT = 1.1;
 
-  var RANK_BONUS = { 1:400, 2:250, 3:120, 4:40 };
   var PAR_TIME_SEC = 180;      // double the nominal ~90s full-race time (2 laps); a slow finish is never penalized below 0
   var TIME_SCORE_MULT = 20;
-  var RANK_STARS = { 1:10, 2:7, 3:4, 4:2 };
   var SCORE_CAP = 12000;       // raised from the original 5000 to leave room for skill bonuses below
 
   // named so near-miss/ghost math can reference it directly instead of
@@ -980,6 +992,29 @@
   // ============================================================
   //  HUD
   // ============================================================
+  function selectedRival(){
+    var i = 1;
+    try{ var raw = localStorage.getItem(RIVAL_KEY); if (raw !== null) i = Number(raw); }catch(e){}
+    return RIVALS[i] ? i : 1;
+  }
+  function renderRivalPicker(){
+    var box = document.getElementById("rivalPicker");
+    box.textContent = "";
+    RIVALS.forEach(function(r, i){
+      var btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "rival-option" + (i === selectedRival() ? " selected" : "");
+      var img = document.createElement("img"); img.src = rivalImgs[i].src; img.alt = "";
+      btn.appendChild(img);
+      btn.appendChild(document.createTextNode(r.label));
+      btn.addEventListener("click", function(){
+        try{ localStorage.setItem(RIVAL_KEY, i); }catch(e){}
+        resetRace();
+        renderRivalPicker();
+      });
+      box.appendChild(btn);
+    });
+  }
   function computeRank(){
     var all = [{ who:"p", progress: G.player.progress }];
     G.ai.forEach(function(a){ all.push({ who:"a", progress: a.progress }); });
@@ -1005,7 +1040,7 @@
     document.getElementById("timeVal").textContent = Math.floor(G.raceClock) + "びょう";
     var rankNow = computeRank();
     var badge = document.getElementById("rankBadge");
-    var rankText = rankNow + "い / 4とう中";
+    var rankText = rankNow + "い / 2とう中";
     if (badge.textContent !== rankText){
       badge.textContent = rankText;
       badge.className = "rank-badge r" + rankNow;
@@ -1074,7 +1109,7 @@
   function updateCourseBar(){
     var bar = document.getElementById("courseBar");
     if (!bar.children.length){
-      ["ai", "ai", "ai", "ghost", "me"].forEach(function(kind){
+      ["ai", "ghost", "me"].forEach(function(kind){
         var d = document.createElement("div"); d.className = "course-dot " + kind; bar.appendChild(d);
       });
     }
@@ -1103,12 +1138,12 @@
     }
   }
   function renderPodium(){
-    var all = G.ai.map(function(a, i){ return { p: a.progress, img: rivalImgs[i], me: false }; });
+    var all = G.ai.map(function(a){ return { p: a.progress, img: rivalImgs[a.kind], me: false }; });
     all.push({ p: G.player.progress, img: horseRunAImg, me: true });
     all.sort(function(x, y){ return y.p - x.p; });
     var box = document.getElementById("podium");
     box.textContent = "";
-    [1, 0, 2].forEach(function(i){
+    [1, 0].forEach(function(i){
       var cell = document.createElement("div");
       cell.className = "p" + (i+1) + (all[i].me ? " me" : "");
       var img = document.createElement("img"); img.src = all[i].img.src; img.alt = "";
@@ -1143,11 +1178,12 @@
     // (AI don't re-roll lanes until their first scheduled change), which
     // felt like unearned punishment before the player could do anything
     var aiStartLanes = [0, 1, 2].filter(function(l){ return l !== G.player.lane; });
-    G.ai = [0,1,2].map(function(i){
+    var i = selectedRival();
+    G.ai = [i].map(function(i){
       var lane = aiStartLanes[Math.floor(Math.random() * aiStartLanes.length)];
       return {
-        lane: lane, x: LANE_X[lane], progress: 0,
-        mult: AI_BASE_SPEED_MULT[i], phase: Math.random()*Math.PI*2,
+        kind: i, lane: lane, x: LANE_X[lane], progress: 0,
+        mult: RIVALS[i].mult, phase: Math.random()*Math.PI*2,
         nextLaneChangeAt: AI_LANE_CHANGE_MIN_M + Math.random()*(AI_LANE_CHANGE_MAX_M-AI_LANE_CHANGE_MIN_M),
         stumbleUntilT: -9999, bumpUntilT: -9999, lastBumpT: -9999, dashStacks: 0, isDrafting: false,
         colors: AI_COLORS[i]
@@ -1258,8 +1294,9 @@
     var timeComponent = Math.max(0, (PAR_TIME_SEC - finishTimeSec)) * TIME_SCORE_MULT;
     var perfectBonus = (G.hitCount === 0 && G.obstacleTotal > 0) ? PERFECT_RACE_BONUS : 0;
     var skillBonus = G.skillBonusTotal + perfectBonus;
-    var finalScore = Math.min(SCORE_CAP, RANK_BONUS[rank] + timeComponent + skillBonus);
-    var starAward = RANK_STARS[rank] + Math.floor(TOTAL_DISTANCE / 150);
+    var opp = RIVALS[G.ai[0].kind];
+    var finalScore = Math.min(SCORE_CAP, (rank === 1 ? opp.winBonus : LOSE_BONUS) + timeComponent + skillBonus);
+    var starAward = (rank === 1 ? opp.winStars : LOSE_STARS) + Math.floor(TOTAL_DISTANCE / 150);
 
     // ghost replay: only ever keep the single fastest run, compared by raw
     // time (not score, which can swing with AI luck) - this is the
@@ -1305,8 +1342,8 @@
       goStars.style.display = "none";
     }
 
-    document.getElementById("goEmoji").textContent = rank === 1 ? "🏆 ゆうしょう!" : (rank <= 3 ? "👏 やったね!" : "💫 ナイスラン!");
-    document.getElementById("goRankText").textContent = rank + "い / 4とう中";
+    document.getElementById("goEmoji").textContent = rank === 1 ? "🏆 ゆうしょう!" : "💫 おしい!";
+    document.getElementById("goRankText").textContent = rank + "い / 2とう中";
     document.getElementById("goScore").textContent = entry.score;
     document.getElementById("goTime").textContent = Math.floor(finishTimeSec) + "びょう";
     var rankNote = "";
@@ -1964,7 +2001,7 @@
       var sy = screenYFor(a.progress);
       if (sy < -60 || sy > H + 60) return;
       var scale = depthScale(sy);
-      var img = rivalImgs[i];
+      var img = rivalImgs[a.kind];
       var stumbling = G.nowT < a.stumbleUntilT;
       if (img.complete && img.naturalWidth){
         var ih = 50 * scale, iw = img.naturalWidth / img.naturalHeight * ih;
@@ -2049,6 +2086,7 @@
   migrateLegacyGhost();
   resetRace();
   document.getElementById("titleHorse").src = horseRunAImg.src;
+  renderRivalPicker();
   renderScoreBoard(document.getElementById("startScoreBoard"), loadScores());
   syncFamilyGhosts();
   requestAnimationFrame(loop);
