@@ -722,8 +722,7 @@ body{margin:0;background:var(--sky-bot);overscroll-behavior:none;word-break:keep
     {id:"h1", name:"はじまりの ピンクヘア",     cost:0},
     {id:"h2", name:"そらいろの ボブ",           cost:80},
     {id:"h3", name:"きんいろの ツインテール",   cost:130},
-    {id:"h4", name:"むらさきの ウェーブ",       cost:180},
-    {id:"h5", name:"ぎんいろの シニヨン",       cost:230, soon:true}   // 絵が できるまで 売らない
+    {id:"h4", name:"むらさきの ウェーブ",       cost:180}
   ];
 
   function loadState(){
@@ -731,6 +730,13 @@ body{margin:0;background:var(--sky-bot);overscroll-behavior:none;word-break:keep
       var raw = localStorage.getItem(STORAGE_KEY);
       if(raw){
         var s = JSON.parse(raw);
+        var oh = s.ownedHairstyles || [];
+        if(oh.indexOf("h5") !== -1){           // 無くなった「ぎんいろの シニヨン」の ⭐を 返す
+          oh.splice(oh.indexOf("h5"), 1);
+          s.points = (s.points || 0) + 230;
+          if(s.equippedHair === "h5") s.equippedHair = "h1";
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(s));
+        }
         return {
           points: s.points||0,
           ownedDresses: s.ownedDresses && s.ownedDresses.length ? s.ownedDresses : ["d1"],
@@ -1176,7 +1182,7 @@ body{margin:0;background:var(--sky-bot);overscroll-behavior:none;word-break:keep
     DRESSES.forEach(function(x){ if(state.ownedDresses.indexOf(x.id)===-1) all.push(x); });
     ACCESSORIES.forEach(function(x){ if(state.ownedAccessories.indexOf(x.id)===-1) all.push(x); });
     ANIMATIONS.forEach(function(x){ if(state.ownedAnimations.indexOf(x.id)===-1) all.push(x); });
-    HAIRSTYLES.forEach(function(x){ if(!x.soon && state.ownedHairstyles.indexOf(x.id)===-1) all.push(x); });
+    HAIRSTYLES.forEach(function(x){ if(state.ownedHairstyles.indexOf(x.id)===-1) all.push(x); });
     all.sort(function(a,b){ return a.cost - b.cost; });
     var next = all[0], el = document.getElementById("goalNext");
     el.textContent = !next ? "👑 ぜんぶ あつめたよ!"
@@ -1981,15 +1987,12 @@ body{margin:0;background:var(--sky-bot);overscroll-behavior:none;word-break:keep
       var thumb = d[prefix+"img"] || (HAIR_FILES[h.id] ? "hair/"+h.id+"_"+d.id+"_img.webp" : d.img);
       var card = document.createElement("button");
       card.className = "dcard" + (owned?" owned":"") + (equipped?" equipped":"");
-      if(h.soon){
-        card.innerHTML = '<span style="font-size:42px;line-height:2;">❓</span><span class="dname">'+h.name+'</span><span>じゅんびちゅう</span>';
-      } else if(!owned){
+      if(!owned){
         card.innerHTML = '<img src="'+thumb+'" alt="'+h.name+'"><span class="dname">'+h.name+'</span><span class="cost">⭐'+h.cost+'</span>';
       } else {
         card.innerHTML = '<img src="'+thumb+'" alt="'+h.name+'"><span class="dname">'+h.name+'</span><span>'+(equipped?"きてるよ":"タップで きがえる")+'</span>';
       }
       card.addEventListener("click", function(){
-        if(h.soon) return;
         if(owned){
           state.equippedHair = h.id;
           renderPrincess();
