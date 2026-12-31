@@ -337,6 +337,13 @@
   // than a temporary speed pulse that fades back to normal - "faster every
   // time you grab one," per feedback replacing the old timed-boost design
   var DASH_STACK_BONUS = 0.06;
+  // AI benefits much less per star than the player does - a full playtest
+  // showed rank barely ever changing because every racer scaled up at the
+  // same rate as they all collected stars, so skillfully grabbing stars
+  // never translated into actually climbing the pack. Keeping AI pickups
+  // weaker makes the player's own star-collecting skill the thing that
+  // actually moves your position, not just your end-of-race score.
+  var AI_DASH_STACK_BONUS = DASH_STACK_BONUS * 0.35;
   // effectively uncapped - 10 was being hit (and staying pinned there) well
   // before the race ended, which made "faster every time" stop meaning
   // anything for the back half of every run. 50 stars in one race is not
@@ -371,6 +378,12 @@
   // bump range so the two mechanics don't overlap/compete for the same gap
   var DRAFT_MIN_M = BUMP_RANGE_M;
   var DRAFT_MAX_M = 13;
+  // once already drafting, the gap can grow further before it drops out -
+  // a playtest showed drafting flickering on/off within well under a
+  // second since the plain enter-window was too easy to drift back out of;
+  // this hysteresis (same idea as the tilt-zone lane detection) makes
+  // "tucked in behind them" an actual sustained feeling, not a blip
+  var DRAFT_EXIT_MAX_M = 22;
   var DRAFT_MULT = 1.1;
 
   var NEUTRAL_CALIBRATE_MS = 1200;
@@ -1458,22 +1471,29 @@
     }
 
     // slipstream detection - based on this frame's positions, before anyone
-    // moves, so the mechanic reads as "while you're tucked in behind them"
+    // moves, so the mechanic reads as "while you're tucked in behind them".
+    // Hysteresis: the window to START drafting is narrower (DRAFT_MAX_M)
+    // than the window that keeps it going once already active
+    // (DRAFT_EXIT_MAX_M), so a small gap wobble doesn't flicker it off.
+    var playerWasDrafting = G.player.isDrafting;
     G.player.isDrafting = false;
     G.ai.forEach(function(a){
       if (a.lane === G.player.lane){
         var d = a.progress - G.player.progress;
-        if (d > DRAFT_MIN_M && d < DRAFT_MAX_M) G.player.isDrafting = true;
+        var upperBound = playerWasDrafting ? DRAFT_EXIT_MAX_M : DRAFT_MAX_M;
+        if (d > DRAFT_MIN_M && d < upperBound) G.player.isDrafting = true;
       }
     });
     G.ai.forEach(function(a){
+      var aiWasDrafting = a.isDrafting;
       a.isDrafting = false;
       var aheadCandidates = [];
       if (a.lane === G.player.lane) aheadCandidates.push(G.player.progress);
       G.ai.forEach(function(b){ if (b !== a && b.lane === a.lane) aheadCandidates.push(b.progress); });
+      var upperBound2 = aiWasDrafting ? DRAFT_EXIT_MAX_M : DRAFT_MAX_M;
       for (var i = 0; i < aheadCandidates.length; i++){
         var d2 = aheadCandidates[i] - a.progress;
-        if (d2 > DRAFT_MIN_M && d2 < DRAFT_MAX_M){ a.isDrafting = true; break; }
+        if (d2 > DRAFT_MIN_M && d2 < upperBound2){ a.isDrafting = true; break; }
       }
     });
 
@@ -1491,7 +1511,7 @@
     var maxProgress = G.player.progress;
     G.ai.forEach(function(a){
       a.x += (LANE_X[a.lane] - a.x) * LANE_EASE * dt;
-      var speed = speedForProgress(a.progress) * a.mult * (1 + AI_WANDER_AMP * Math.sin(G.raceClock * AI_WANDER_FREQ + a.phase)) * (1 + a.dashStacks * DASH_STACK_BONUS);
+      var speed = speedForProgress(a.progress) * a.mult * (1 + AI_WANDER_AMP * Math.sin(G.raceClock * AI_WANDER_FREQ + a.phase)) * (1 + a.dashStacks * AI_DASH_STACK_BONUS);
       if (G.nowT < a.stumbleUntilT) speed *= AI_STUMBLE_MULT;
       if (G.nowT < a.bumpUntilT) speed *= BUMP_MULT;
       else if (a.isDrafting) speed *= DRAFT_MULT;
