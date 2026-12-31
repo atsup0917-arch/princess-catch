@@ -320,6 +320,23 @@ body{margin:0;background:var(--sky-bot);overscroll-behavior:none;word-break:keep
   }
   .goalbar{ position:relative; z-index:5; margin:8px 12px 0; padding:6px 12px; border-radius:16px;
     background:rgba(255,255,255,.85); font-weight:700; font-size:12.5px; line-height:1.6; }
+  .goalbar{ display:flex; align-items:center; gap:8px; }
+  .goaltext{ flex:1; min-width:0; }
+  #openBook{ flex-shrink:0; border:none; border-radius:14px; padding:5px 9px; font-family:inherit; font-size:22px; line-height:1.1;
+    background:linear-gradient(180deg,#ffd6ea,#ffb0d4); box-shadow:0 3px 0 rgba(0,0,0,.12); cursor:pointer; color:#7a3b5c; }
+  #openBook span{ display:block; font-size:10px; font-weight:800; }
+  #bookOverlay .rank-card, #newStickerOverlay .rank-card{ max-height:94%; overflow-y:auto; }
+  #newStickerOverlay{ z-index:40; }
+  .stampcard{ display:grid; grid-template-columns:repeat(7,1fr); gap:4px; margin:4px 0 6px; }
+  .stampcard i{ aspect-ratio:1; border-radius:50%; border:2px dashed #f0a8c8; display:flex; align-items:center; justify-content:center; font-style:normal; font-size:19px; }
+  .stampcard i.on{ border-style:solid; background:#fff0f7; }
+  .stickers{ display:grid; grid-template-columns:repeat(3,1fr); gap:6px; margin:8px 0; }
+  .stickers img{ width:100%; display:block; }
+  .stickers img.none{ filter:brightness(0); opacity:.1; }
+  .newstickers{ display:flex; flex-wrap:wrap; justify-content:center; gap:6px; margin:8px 0; }
+  .newstickers img{ width:46%; animation:stickerPop .6s ease-out; }
+  .newstickers img:only-child{ width:80%; }
+  @keyframes stickerPop{ 0%{ transform:scale(.2) rotate(-25deg); } 70%{ transform:scale(1.15) rotate(6deg); } 100%{ transform:none; } }
 </style>
 </head>
 <body>
@@ -337,7 +354,7 @@ body{margin:0;background:var(--sky-bot);overscroll-behavior:none;word-break:keep
     </div>
   </div>
 
-  <div class="goalbar"><div id="goalNext"></div><div id="goalMission"></div></div>
+  <div class="goalbar"><div class="goaltext"><div id="goalNext"></div><div id="goalMission"></div></div><button type="button" id="openBook">📖<span>シール帳</span></button></div>
 
   <div class="scene">
     <span class="petal" style="left:6%;font-size:15px;animation-duration:11s;animation-delay:0s;">🌸</span>
@@ -474,6 +491,28 @@ body{margin:0;background:var(--sky-bot);overscroll-behavior:none;word-break:keep
       <div style="margin-top:10px;">
         <button id="resetDataBtn" style="border:none;background:none;color:var(--ink-soft);font-family:var(--font-body);font-size:11px;text-decoration:underline;cursor:pointer;">さいしょからやり直す</button>
       </div>
+    </div>
+  </div>
+
+  <!-- シール帳 -->
+  <div class="overlay" id="bookOverlay">
+    <div class="backdrop-wash"></div>
+    <div class="rank-card">
+      <h2>📖 シール帳</h2>
+      <div style="font-size:12px;font-weight:700;">あそんだ日に スタンプ 1こ。7こで シール 1まい!</div>
+      <div class="stampcard" id="stampCard"></div>
+      <div style="font-size:12px;font-weight:700;">今日のミッションでも シール 1まい!</div>
+      <div class="stickers" id="stickerGrid"></div>
+      <button class="bigbtn secondary" id="closeBook">とじる</button>
+    </div>
+  </div>
+
+  <div class="overlay" id="newStickerOverlay">
+    <div class="backdrop-wash"></div>
+    <div class="rank-card">
+      <h2>🎉 シールを もらったよ!</h2>
+      <div class="newstickers" id="newStickers"></div>
+      <button class="bigbtn" id="closeNewSticker">やったー!</button>
     </div>
   </div>
 
@@ -853,6 +892,65 @@ body{margin:0;background:var(--sky-bot);overscroll-behavior:none;word-break:keep
   function renderPoints(){
     setTimeout(updateGoalBar, 0); pointsCount.textContent = state.points; }
 
+  // ---- スタンプカードと シール ----
+  var STICKER_KEY = "princesscatch-stickers", STICKER_COUNT = 9, STAMPS_PER_STICKER = 7;
+  function loadBook(){
+    var b = {};
+    try{ b = JSON.parse(localStorage.getItem(STICKER_KEY) || "{}") || {}; }catch(e){}
+    return { got: b.got || [], stamps: b.stamps || 0, stampDay: b.stampDay || "", missionDay: b.missionDay || "" };
+  }
+  function giveSticker(b){
+    var rest = [];
+    for (var i = 1; i <= STICKER_COUNT; i++) if (b.got.indexOf(i) === -1) rest.push(i);
+    if (!rest.length) return 0;
+    var n = rest[Math.floor(Math.random() * rest.length)];
+    b.got.push(n);
+    return n;
+  }
+  // あそんだ記録(T)から スタンプとシールを わたす。1日1回ずつ
+  function syncStickers(T){
+    // キャッチで あそんでいる最中は じゃましない(とじたときに わたす)
+    if (document.getElementById("gameOverlay").classList.contains("show")) return;
+    if (!T || !T.d || !Object.keys(T.g||{}).length) return;
+    var b = loadBook(), fresh = [];
+    if (b.stampDay !== T.d){
+      b.stampDay = T.d;
+      b.stamps += 1;                              // 休んでも スタンプは きえない
+      if (b.stamps >= STAMPS_PER_STICKER){ b.stamps = 0; var a = giveSticker(b); if (a) fresh.push(a); }
+    }
+    if (T.done && b.missionDay !== T.d){
+      b.missionDay = T.d;
+      var m = giveSticker(b); if (m) fresh.push(m);
+    }
+    try{ localStorage.setItem(STICKER_KEY, JSON.stringify(b)); }catch(e){}
+    if (fresh.length){
+      document.getElementById("newStickers").innerHTML = fresh.map(function(n){ return '<img src="stickers/st'+n+'.webp" alt="シール">'; }).join("");
+      document.getElementById("newStickerOverlay").classList.add("show");
+      spawnConfettiBurst(18);
+    }
+  }
+  function renderBook(){
+    var b = loadBook(), h = "", i;
+    for (i = 0; i < STAMPS_PER_STICKER; i++) h += i < b.stamps ? '<i class="on">💮</i>' : '<i></i>';
+    document.getElementById("stampCard").innerHTML = h;
+    h = "";
+    for (i = 1; i <= STICKER_COUNT; i++)
+      h += '<div><img src="stickers/st'+i+'.webp" alt="シール" class="'+(b.got.indexOf(i)===-1 ? "none" : "")+'"></div>';
+    document.getElementById("stickerGrid").innerHTML = h;
+  }
+  document.getElementById("openBook").addEventListener("click", function(){
+    renderBook(); document.getElementById("bookOverlay").classList.add("show");
+  });
+  document.getElementById("closeBook").addEventListener("click", function(){
+    document.getElementById("bookOverlay").classList.remove("show");
+  });
+  document.getElementById("closeNewSticker").addEventListener("click", function(){
+    document.getElementById("newStickerOverlay").classList.remove("show");
+  });
+  document.getElementById("resetConfirmYes").addEventListener("click", function(){
+    try{ localStorage.removeItem(STICKER_KEY); localStorage.removeItem("princesscatch-today"); }catch(e){}
+  }, true);
+
   // つぎの ごほうび と 今日のミッション
   function updateGoalBar(){
     var all = [];
@@ -866,7 +964,7 @@ body{margin:0;background:var(--sky-bot);overscroll-behavior:none;word-break:keep
       : state.points >= next.cost ? "🎁 「" + next.name + "」が もらえるよ! 👗を おしてね"
       : "🎁 あと ⭐" + (next.cost - state.points) + " で「" + next.name + "」";
     var T = {}; try{ T = JSON.parse(localStorage.getItem("princesscatch-today")||"{}"); }catch(e){}
-    if (T.d !== new Date().toDateString()) T = {d:new Date().toDateString(), g:{}, done:false};
+    if (T.d !== new Date().toDateString()){ syncStickers(T); T = {d:new Date().toDateString(), g:{}, done:false}; }
     var n = Object.keys(T.g||{}).length;
     if (n >= 2 && !T.done){
       T.done = true;
@@ -875,8 +973,9 @@ body{margin:0;background:var(--sky-bot);overscroll-behavior:none;word-break:keep
       return;                                   // addPoints から もういちど 呼ばれる
     }
     document.getElementById("goalMission").textContent = T.done
-      ? "✅ 今日のミッション クリア! ⭐30 もらったよ"
+      ? "✅ 今日のミッション クリア!"
       : "📋 今日のミッション: ちがうゲームを 2つ あそぶ(" + n + "/2)";
+    syncStickers(T);
   }
   window.addEventListener("pageshow", function(){ state.points = loadState().points; renderPoints(); });
 
@@ -1507,6 +1606,7 @@ body{margin:0;background:var(--sky-bot);overscroll-behavior:none;word-break:keep
     setTimeout(function(){ summaryCard.style.display = "block"; }, reason==="bomb" ? 450 : 50);
   }
   function closeGameOverlay(){
+    setTimeout(updateGoalBar, 0);
     gameActive = false;
     clearTimeout(spawnTimer);
     clearTimeout(slowMoTimer);

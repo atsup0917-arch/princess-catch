@@ -43,6 +43,9 @@
 - ゲームを始めたら `princesscatch-today` に印を付ける(ホームの「今日のミッション」が数える)
 - 画面を切り替えたら音を止める(`visibilitychange`)。遊び方は文章でなく `.howto-pics` の絵で出す
 
+シール帳(2026-12-31): ホームの📖。`stickers/st1〜9.webp`(Canva生成画像を切り抜き)。あそんだ日にスタンプ1個
+(7個でシール1枚)・今日のミッション達成で1枚。記録は `localStorage` の `princesscatch-stickers`(端末ごと)。
+
 共通設計: ⭐ポイント・所持ドレス等の個人進捗は各端末の`localStorage`のみ。
 スコア・ランキングと、ポニーダービーのゴーストだけがFirestoreで家族間共有される。
 
