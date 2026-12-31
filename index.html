@@ -1078,7 +1078,7 @@ body{margin:0;background:var(--sky-bot);overscroll-behavior:none;word-break:keep
   function drawHanko(pop){
     var list = loadHanko().placed;
     hankoLayer.innerHTML = list.map(function(p, i){
-      return '<div class="hanko'+(pop && i === list.length-1 ? " pon" : "")+'" style="left:'+(+p.x)+'%;top:'+(+p.y)+'%;rotate:'+(+p.r)+'deg">'+hankoFace(p.id)+'</div>';
+      return '<div class="hanko'+(pop && i === list.length-1 ? " pon" : "")+'" style="left:'+(+p.x)+'%;top:calc(92% - '+(+p.b || 0)+'px);rotate:'+(+p.r)+'deg">'+hankoFace(p.id)+'</div>';
     }).join("");
   }
   function drawTray(){
@@ -1142,14 +1142,14 @@ body{margin:0;background:var(--sky-bot);overscroll-behavior:none;word-break:keep
     if (hankoSel === "erase"){
       var best = -1, bd = 36;                                  // 近くの 1こを けす
       h.placed.forEach(function(p, i){
-        var d = Math.hypot(p.x*r.width/100 - px, p.y*r.height/100 - py);
+        var d = Math.hypot(p.x*r.width/100 - px, r.height*0.92 - p.b - py);
         if (d <= bd){ bd = d; best = i; }
       });
       if (best < 0) return;
       h.placed.splice(best, 1); saveHanko(h); drawHanko();
       return;
     }
-    h.placed.push({ id:hankoSel, x:Math.round(px/r.width*1000)/10, y:Math.round(py/r.height*1000)/10, r:Math.round(Math.random()*30-15) });
+    h.placed.push({ id:hankoSel, x:Math.round(px/r.width*1000)/10, b:Math.round(r.height*0.92 - py), r:Math.round(Math.random()*30-15) });
     if (h.placed.length > HANKO_MAX) h.placed.shift();        // 多すぎたら 古いものから きえる
     saveHanko(h); drawHanko(true); pon();
   });
