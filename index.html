@@ -332,6 +332,8 @@ body{margin:0;background:var(--sky-bot);overscroll-behavior:none;word-break:keep
   .stampcard i.on{ border-style:solid; background:#fff0f7; }
   .stickers{ display:grid; grid-template-columns:repeat(3,1fr); gap:6px; margin:8px 0; }
   .stickers img{ width:100%; display:block; }
+  .stickers img.have{ cursor:pointer; }
+  .stickers img.have:active{ transform:scale(.9); }
   .stickers img.none{ filter:brightness(0); opacity:.1; }
   .newstickers{ display:flex; flex-wrap:wrap; justify-content:center; gap:6px; margin:8px 0; }
   .newstickers img{ width:46%; animation:stickerPop .6s ease-out; }
@@ -554,6 +556,7 @@ body{margin:0;background:var(--sky-bot);overscroll-behavior:none;word-break:keep
     <div class="backdrop-wash"></div>
     <div class="rank-card">
       <h2>📖 シール帳</h2>
+      <div style="font-size:13px;font-weight:800;color:#d6246e;margin-bottom:4px;">👆 シールを おすと ホームに はれるよ</div>
       <div style="font-size:12px;font-weight:700;">あそんだ日に スタンプ 1こ。7こで シール 1まい!</div>
       <div class="stampcard" id="stampCard"></div>
       <div style="font-size:12px;font-weight:700;">今日のミッションでも シール 1まい!</div>
@@ -1020,7 +1023,7 @@ body{margin:0;background:var(--sky-bot);overscroll-behavior:none;word-break:keep
     function page(set, list){
       var out = "";
       for (var n = 1; n <= STICKER_COUNT; n++)
-        out += '<div><img src="'+stickerImg(set, n)+'" alt="シール" class="'+(list.indexOf(n)===-1 ? "none" : "")+'"></div>';
+        out += '<div><img src="'+stickerImg(set, n)+'" alt="シール" '+(list.indexOf(n)===-1 ? 'class="none"' : 'class="have" data-id="'+set+n+'"')+'></div>';
       return out;
     }
     document.getElementById("stickerGrid").innerHTML = page("st", b.got);
@@ -1152,6 +1155,16 @@ body{margin:0;background:var(--sky-bot);overscroll-behavior:none;word-break:keep
     h.placed.push({ id:hankoSel, x:Math.round(px/r.width*1000)/10, b:Math.round(r.height*0.92 - py), r:Math.round(Math.random()*30-15) });
     if (h.placed.length > HANKO_MAX) h.placed.shift();        // 多すぎたら 古いものから きえる
     saveHanko(h); drawHanko(true); pon();
+  });
+  // シール帳で シールを おすと、そのまま はれる
+  document.getElementById("bookOverlay").addEventListener("click", function(e){
+    var img = e.target.closest("img.have"); if (!img) return;
+    document.getElementById("bookOverlay").classList.remove("show");
+    hankoSel = img.getAttribute("data-id");
+    setHankoMode(true);
+    var sel = document.querySelector("#hankoList .sel");
+    if (sel) sel.scrollIntoView({block:"nearest"});
+    document.getElementById("hankoMsg").textContent = "はりたい ところを タッチ!";
   });
   setTimeout(drawHanko, 0);
 
