@@ -161,7 +161,7 @@
   .score-board ol{ margin:0; padding:0 0 0 1.1em; font-size:.78rem; }
   .score-board li{ display:flex; justify-content:space-between; gap:8px; padding:1px 0; }
   .score-board li b{ font-variant-numeric:tabular-nums; color:var(--honey-deep); }
-  .score-board .empty{ font-size:.76rem; color:var(--ink-soft); list-style:none; margin-left:-1.1em; }
+  .score-board .empty{ font-size:.76rem; color:var(--ink-soft); list-style:none; margin-left:0; }
 
   .primary-btn,.secondary-btn{
     font-family:"Zen Maru Gothic",sans-serif; font-weight:900; font-size:.92rem;
@@ -187,6 +187,9 @@
   .toast[hidden]{ display:none; }
 
   @media (prefers-reduced-motion:reduce){ .primary-btn,.secondary-btn{ transition:none; } }
+  .howto-pics{ display:grid; grid-template-columns:repeat(3,1fr); gap:6px; margin:0 0 10px; }
+  .howto-pics div{ background:rgba(255,255,255,.75); border-radius:12px; padding:7px 2px; font-size:11px; font-weight:700; line-height:1.35; }
+  .howto-pics b{ display:block; font-size:26px; line-height:1.2; white-space:nowrap; }
 </style>
 </head>
 <body>
@@ -198,6 +201,7 @@
         <div class="hud-chip">スコア <b id="scoreVal">0</b></div>
         <div class="hud-chip dist-chip">📏 <b id="distVal">0m</b></div>
         <div class="hud-chip">⭐ <b id="starVal">0</b></div>
+        <div class="hud-chip">🏁 つぎ <b id="goalVal">100m</b></div>
         <div class="hud-chip" id="stageChip">🌼 おひさまの こうえん</div>
       </div>
       <div class="hud-actions">
@@ -216,13 +220,13 @@
         <div class="overlay-card">
           <p class="overlay-emoji">🐱🎪</p>
           <h2>プリンセスの<wbr>にゃんこRUN</h2>
-          <p class="overlay-desc">タップすると にゃんこが ジャンプするよ!<br>がけや とげとげに ぶつからないように すすもう</p>
-          <div class="howto">
-            <div>がめんを タップで ジャンプ</div>
-            <div>くうちゅうで もう1かいタップすると 2だんジャンプ!(たかく/とおくジャンプできる)</div>
-            <div>がけに おちたり とげとげに あたると おしまい</div>
-            <div>🎪だいほうに あたると じどうで だいジャンプ!くうちゅうで もう1かいタップすると くるっと まわって ボーナス</div>
-            <div>⭐を あつめると ほかの ゲームとも きょうつうの ポイントに なるよ</div>
+          <div class="howto-pics">
+            <div><b>👆</b>タップで<br>ジャンプ</div>
+            <div><b>👆👆</b>2かいで<br>2だん</div>
+            <div><b>🌵</b>とげと がけに<br>ちゅうい</div>
+            <div><b>🎪</b>たいほうで<br>びゅーん</div>
+            <div><b>⭐</b>あつめる</div>
+            <div><b>🏁</b>100mずつ<br>めざそう</div>
           </div>
           <div class="score-board">
             <p class="score-board-title">これまでの きろく TOP5</p>
@@ -281,7 +285,7 @@
   // ============================================================
   var W = 320, H = 650;
   var HS_KEY = "princessNyankoRun_highscores";
-  var MUTE_KEY = "princessNyankoRun_muted";
+  var MUTE_KEY = "princesscatch-muted";   // 全ゲーム共通
 
   var CAT_X = 92;
   var CAT_R = 15;
@@ -319,7 +323,7 @@
   var JUMP_BUFFER_MS = 120;
   var COYOTE_MS = 90;
 
-  function speedForDistance(d){ return clamp(200 + d * 0.035, 200, 430); }
+  function speedForDistance(d){ return clamp(180 + d * 0.033, 180, 430); }
   function maxGapFor(speed){ return clamp(speed * JUMP_AIRTIME * 0.62, 44, 200); }
 
   var PX_PER_METER = 14; // display-only scale for the "distance traveled" HUD, not used in scoring
@@ -434,9 +438,9 @@
   };
 
   function tierForDistance(d){
-    if (d < 500) return 0;
-    if (d < 2000) return 1;
-    if (d < 4200) return 2;
+    if (d < 900) return 0;
+    if (d < 3000) return 1;
+    if (d < 5500) return 2;
     return 3;
   }
 
@@ -696,6 +700,13 @@
     bgmAudio.play().catch(function(){});
   }
   function stopMusic(){ if (bgmAudio) bgmAudio.pause(); }
+
+  // べつの画面に行ったら 音楽を止めて、もどったら つづける
+  var bgmWasOn = false;
+  document.addEventListener("visibilitychange", function(){
+    if (document.hidden){ bgmWasOn = !!(bgmAudio && !bgmAudio.paused); if (bgmWasOn) bgmAudio.pause(); }
+    else if (bgmWasOn){ bgmWasOn = false; bgmAudio.play().catch(function(){}); }
+  });
   function updateMuteBtn(){ document.getElementById("btnMute").textContent = G.muted ? "🔇" : "🔊"; }
   document.getElementById("btnMute").addEventListener("click", function(){
     G.muted = !G.muted;
@@ -786,7 +797,29 @@
   // ============================================================
   //  HUD
   // ============================================================
+    // 画面いっぱいの おいわい
+  function bigCheer(text){
+    var box = document.createElement("div");
+    box.style.cssText = "position:fixed;inset:0;z-index:20;pointer-events:none;overflow:hidden;";
+    var t = document.createElement("div");
+    t.textContent = text;
+    t.style.cssText = "position:absolute;left:0;right:0;top:32%;text-align:center;font-weight:900;font-size:clamp(34px,11vw,56px);color:#ffe45c;-webkit-text-stroke:9px #d6246e;paint-order:stroke fill;";
+    box.appendChild(t);
+    if (t.animate) t.animate([{transform:"scale(.3)"},{transform:"scale(1.2)"},{transform:"scale(1)"}], {duration:420});
+    for (var i = 0; i < 28; i++){
+      var p = document.createElement("span");
+      p.textContent = ["🎉","✨","⭐","🌸"][i % 4];
+      p.style.cssText = "position:absolute;top:-40px;font-size:" + (18 + Math.random()*18) + "px;left:" + Math.random()*94 + "%;";
+      box.appendChild(p);
+      if (p.animate) p.animate([{transform:"translateY(0)"},{transform:"translateY(" + (window.innerHeight+80) + "px) rotate(360deg)"}], {duration:1100 + Math.random()*900, fill:"forwards"});
+    }
+    document.body.appendChild(box);
+    setTimeout(function(){ box.remove(); }, 1600);
+  }
+
   function updateHUD(){
+    var goalEl = document.getElementById("goalVal");
+    if (goalEl) goalEl.textContent = ((G.distMilestone || 0) + 1) * 100 + "m";
     var scoreEl = document.getElementById("scoreVal");
     scoreEl.textContent = G.score;
     var starEl = document.getElementById("starVal");
@@ -899,6 +932,7 @@
   function startGame(){
     ensureAudio();
     resetGame();
+    try{ var T = JSON.parse(localStorage.getItem("princesscatch-today")||"{}"), D = new Date().toDateString(); if (T.d !== D) T = {d:D, g:{}, done:false}; T.g["nyanko"] = 1; localStorage.setItem("princesscatch-today", JSON.stringify(T)); }catch(e){}
     G.state = "playing";
     document.getElementById("startOverlay").hidden = true;
     document.getElementById("gameoverOverlay").hidden = true;
@@ -1139,6 +1173,9 @@
         distBadgeEl.classList.remove("pop-big");
         void distBadgeEl.offsetWidth;
         distBadgeEl.classList.add("pop-big");
+        bigCheer(milestone * 100 + "m すごい!");
+        playSound("star");
+        updateHUD();
       }
     }
 

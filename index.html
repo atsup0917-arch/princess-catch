@@ -305,6 +305,21 @@ body{margin:0;background:var(--sky-bot);overscroll-behavior:none;word-break:keep
 @media (prefers-reduced-motion:reduce){
   *:not(.falling):not(.falling *){animation-duration:.01ms!important;animation-iteration-count:1!important;}
 }
+  .howto-pics{ display:grid; grid-template-columns:repeat(3,1fr); gap:6px; margin:0 0 10px; }
+  .howto-pics div{ background:rgba(255,255,255,.75); border-radius:12px; padding:7px 2px; font-size:11px; font-weight:700; line-height:1.35; }
+  .howto-pics b{ display:block; font-size:26px; line-height:1.2; white-space:nowrap; }
+  /* ゲームが増えても「とじる」が はみ出さないように */
+  #gameSelectOverlay .rank-card, #rankOverlay .rank-card{ max-height:94%; overflow-y:auto; }
+  #rankSelectView .gamerow{ padding:9px 16px; }
+  #rankSelectView > div:first-child{ gap:8px !important; }
+  @media (max-height:700px){
+    .gamecard{ padding-top:8px !important; padding-bottom:8px !important; }
+    #rankSelectView .gamerow{ padding:6px 14px; }
+    .rank-card h2{ margin-bottom:4px; }
+    #gameSelectOverlay .rank-card, #rankOverlay .rank-card{ padding-top:16px; padding-bottom:16px; }
+  }
+  .goalbar{ position:relative; z-index:5; margin:8px 12px 0; padding:6px 12px; border-radius:16px;
+    background:rgba(255,255,255,.85); font-weight:700; font-size:12.5px; line-height:1.6; }
 </style>
 </head>
 <body>
@@ -321,6 +336,8 @@ body{margin:0;background:var(--sky-bot);overscroll-behavior:none;word-break:keep
       <button class="pill" id="rankPill" type="button">🏆 ランキング</button>
     </div>
   </div>
+
+  <div class="goalbar"><div id="goalNext"></div><div id="goalMission"></div></div>
 
   <div class="scene">
     <span class="petal" style="left:6%;font-size:15px;animation-duration:11s;animation-delay:0s;">🌸</span>
@@ -388,13 +405,14 @@ body{margin:0;background:var(--sky-bot);overscroll-behavior:none;word-break:keep
     <div class="summary-card" id="catchStartCard">
       <h2>👑 プリンセスキャッチ</h2>
       <p style="font-size:13px;color:var(--ink-soft);margin:0 0 10px;">おちてくる ものを タップで キャッチしよう!</p>
-      <div class="howto">
-        <div>⭐・💖は 5てん、ちいさい アイテムは 1てん</div>
-        <div>🪄を とると スローモーションに なるよ</div>
-        <div>🛡️を とると シールドが つく(ばくだんを 1かい まもってくれる)</div>
-        <div>💣は よけよう!あたると たいへん!</div>
-        <div>れんぞくで キャッチすると コンボで とくてんアップ!</div>
-      </div>
+      <div class="howto-pics">
+            <div><b>👆</b>タッチして<br>キャッチ</div>
+            <div><b>⭐💖</b>5てん</div>
+            <div><b>🍬</b>1てん</div>
+            <div><b>🪄</b>ゆっくりに<br>なる</div>
+            <div><b>🛡️</b>まもって<br>くれる</div>
+            <div><b>💣</b>さわらないで!</div>
+          </div>
       <div class="rank-note" style="font-size:12px;margin:0 0 4px;">これまでの きろく TOP5</div>
       <ul class="ranklist" id="startRankList"></ul>
       <button class="bigbtn" id="btnCatchStart">あそぶ</button>
@@ -832,7 +850,35 @@ body{margin:0;background:var(--sky-bot);overscroll-behavior:none;word-break:keep
       spawnParticle("✨", x, y);
     }, 2600);
   }
-  function renderPoints(){ pointsCount.textContent = state.points; }
+  function renderPoints(){
+    setTimeout(updateGoalBar, 0); pointsCount.textContent = state.points; }
+
+  // つぎの ごほうび と 今日のミッション
+  function updateGoalBar(){
+    var all = [];
+    DRESSES.forEach(function(x){ if(state.ownedDresses.indexOf(x.id)===-1) all.push(x); });
+    ACCESSORIES.forEach(function(x){ if(state.ownedAccessories.indexOf(x.id)===-1) all.push(x); });
+    ANIMATIONS.forEach(function(x){ if(state.ownedAnimations.indexOf(x.id)===-1) all.push(x); });
+    HAIRSTYLES.forEach(function(x){ if(state.ownedHairstyles.indexOf(x.id)===-1) all.push(x); });
+    all.sort(function(a,b){ return a.cost - b.cost; });
+    var next = all[0], el = document.getElementById("goalNext");
+    el.textContent = !next ? "👑 ぜんぶ あつめたよ!"
+      : state.points >= next.cost ? "🎁 「" + next.name + "」が もらえるよ! 👗を おしてね"
+      : "🎁 あと ⭐" + (next.cost - state.points) + " で「" + next.name + "」";
+    var T = {}; try{ T = JSON.parse(localStorage.getItem("princesscatch-today")||"{}"); }catch(e){}
+    if (T.d !== new Date().toDateString()) T = {d:new Date().toDateString(), g:{}, done:false};
+    var n = Object.keys(T.g||{}).length;
+    if (n >= 2 && !T.done){
+      T.done = true;
+      try{ localStorage.setItem("princesscatch-today", JSON.stringify(T)); }catch(e){}
+      addPoints(30);
+      return;                                   // addPoints から もういちど 呼ばれる
+    }
+    document.getElementById("goalMission").textContent = T.done
+      ? "✅ 今日のミッション クリア! ⭐30 もらったよ"
+      : "📋 今日のミッション: ちがうゲームを 2つ あそぶ(" + n + "/2)";
+  }
+  window.addEventListener("pageshow", function(){ state.points = loadState().points; renderPoints(); });
 
   function addPoints(n){
     state.points += n;
@@ -885,7 +931,11 @@ body{margin:0;background:var(--sky-bot);overscroll-behavior:none;word-break:keep
      repeats (all OpenGameArt.org, CC0): Children's March Theme (Cleyton
      Kauffman), Happy Adventure (Loop), Jump (ThePixel) ---- */
   var musicOn = true;
-  try{ musicOn = localStorage.getItem("princesscatch-music") !== "off"; }catch(e){}
+  try{
+    var mv = localStorage.getItem("princesscatch-muted");      // 全ゲーム共通の 消音
+    musicOn = mv === null ? localStorage.getItem("princesscatch-music") !== "off" : mv !== "1";
+    localStorage.setItem("princesscatch-muted", musicOn ? "0" : "1");
+  }catch(e){}
   var muteBtn = document.getElementById("muteBtn");
   var BGM_TRACKS = [
     "bgm/childrens-march-theme.mp3",
@@ -909,10 +959,17 @@ body{margin:0;background:var(--sky-bot);overscroll-behavior:none;word-break:keep
     bgmAudio.play().catch(function(){});
   }
   function stopMusic(){ if (bgmAudio) bgmAudio.pause(); }
+
+  // べつの画面に行ったら 音楽を止めて、もどったら つづける
+  var bgmWasOn = false;
+  document.addEventListener("visibilitychange", function(){
+    if (document.hidden){ bgmWasOn = !!(bgmAudio && !bgmAudio.paused); if (bgmWasOn) bgmAudio.pause(); }
+    else if (bgmWasOn){ bgmWasOn = false; bgmAudio.play().catch(function(){}); }
+  });
   function updateMuteBtn(){ muteBtn.textContent = musicOn ? "🔊" : "🔇"; }
   muteBtn.addEventListener("click", function(){
     musicOn = !musicOn;
-    try{ localStorage.setItem("princesscatch-music", musicOn ? "on" : "off"); }catch(e){}
+    try{ localStorage.setItem("princesscatch-muted", musicOn ? "0" : "1"); localStorage.setItem("princesscatch-music", musicOn ? "on" : "off"); }catch(e){}
     updateMuteBtn();
     if(musicOn){ startMusic(); } else { stopMusic(); }
   });
@@ -1404,6 +1461,7 @@ body{margin:0;background:var(--sky-bot);overscroll-behavior:none;word-break:keep
     gameOverlay.classList.add("show");
   }
   function beginCatchPlay(){
+    try{ var T = JSON.parse(localStorage.getItem("princesscatch-today")||"{}"), D = new Date().toDateString(); if (T.d !== D) T = {d:D, g:{}, done:false}; T.g["catch"] = 1; localStorage.setItem("princesscatch-today", JSON.stringify(T)); }catch(e){}
     score=0; misses=0; combo=0; curStageIdx=0; gameActive=true;
     shieldCount=0; slowMoActive=false; clearTimeout(slowMoTimer); lastMultTier=1;
     gameOverlay.classList.remove("combo-x3","combo-x5");

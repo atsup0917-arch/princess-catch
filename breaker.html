@@ -245,7 +245,7 @@
     padding:1px 0;
   }
   .score-board li b{ font-variant-numeric:tabular-nums; color:var(--pink-deep); }
-  .score-board .empty{ font-size:.76rem; color:var(--ink-soft); list-style:none; margin-left:-1.1em; }
+  .score-board .empty{ font-size:.76rem; color:var(--ink-soft); list-style:none; margin-left:0; }
 
   .primary-btn,.secondary-btn{
     font-family:"Zen Maru Gothic",sans-serif;
@@ -291,6 +291,13 @@
   @media (prefers-reduced-motion:reduce){
     .primary-btn,.secondary-btn{ transition:none; }
   }
+  .howto-pics{ display:grid; grid-template-columns:repeat(3,1fr); gap:6px; margin:0 0 10px; }
+  .howto-pics div{ background:rgba(255,255,255,.75); border-radius:12px; padding:7px 2px; font-size:11px; font-weight:700; line-height:1.35; }
+  .howto-pics b{ display:block; font-size:26px; line-height:1.2; white-space:nowrap; }
+  .hud-stats{ flex-wrap:nowrap !important; gap:4px !important; }
+  .hud .hud-chip{ font-size:.66rem; padding:4px 6px; }
+  .hud .hud-chip b{ font-size:.82rem; }
+  .hud #livesRow{ font-size:.72rem; letter-spacing:0; }
 </style>
 </head>
 <body>
@@ -319,15 +326,13 @@
         <div class="overlay-card">
           <p class="overlay-emoji">👸🍓</p>
           <h2>プリンセスの<wbr>フルーツブレイカー</h2>
-          <p class="overlay-desc">まほうの じゅうたんで たまを はじき<br>かわいい フルーツを こわしちゃおう!</p>
-          <div class="howto">
-            <div>ゆびで ドラッグして じゅうたんを うごかそう</div>
-            <div>れんぞくで フルーツを こわすと コンボで とくてんアップ!</div>
-            <div>🍓に あたると たまに いのちが かいふくするよ</div>
-            <div>🍈に あたると じゅうたんが おおきく なるよ</div>
-            <div>🍎は ひびが はいってから もう1かい あてないと こわれないよ</div>
-            <div>☁️の ブロックは こわれないよ、たまを はじき返そう</div>
-            <div>たまを おとすと いのちが へるよ(のこり3かい)</div>
+          <div class="howto-pics">
+            <div><b>👆↔️</b>ゆびで<br>うごかす</div>
+            <div><b>🍓</b>いのちが<br>ふえるかも</div>
+            <div><b>🍈</b>じゅうたんが<br>おおきく</div>
+            <div><b>🍎</b>2かい<br>あてる</div>
+            <div><b>☁️</b>こわれない</div>
+            <div><b>💗</b>おとすと<br>へる</div>
           </div>
           <div class="score-board">
             <p class="score-board-title">これまでの きろく TOP5</p>
@@ -525,7 +530,7 @@
   // ---------- constants ----------
   var W = 320, H = 650;
   var HS_KEY = "princessFruitBreaker_highscores";
-  var MUTE_KEY = "princessFruitBreaker_muted";
+  var MUTE_KEY = "princesscatch-muted";   // 全ゲーム共通
 
   var R = 9;                 // ball radius
   var PADDLE_H = 20;
@@ -779,6 +784,13 @@
   }
   function stopMusic() { if (bgmAudio) bgmAudio.pause(); }
 
+  // べつの画面に行ったら 音楽を止めて、もどったら つづける
+  var bgmWasOn = false;
+  document.addEventListener("visibilitychange", function(){
+    if (document.hidden){ bgmWasOn = !!(bgmAudio && !bgmAudio.paused); if (bgmWasOn) bgmAudio.pause(); }
+    else if (bgmWasOn){ bgmWasOn = false; bgmAudio.play().catch(function(){}); }
+  });
+
   function updateMuteBtn() {
     document.getElementById("btnMute").textContent = G.muted ? "🔇" : "🔊";
   }
@@ -876,6 +888,7 @@
 
   function startGame() {
     ensureAudio();
+    try{ var T = JSON.parse(localStorage.getItem("princesscatch-today")||"{}"), D = new Date().toDateString(); if (T.d !== D) T = {d:D, g:{}, done:false}; T.g["breaker"] = 1; localStorage.setItem("princesscatch-today", JSON.stringify(T)); }catch(e){}
     G.state = "playing";
     G.score = 0;
     G.lives = 3;
@@ -900,13 +913,33 @@
     startMusic();
   }
 
+    // 画面いっぱいの おいわい
+  function bigCheer(text){
+    var box = document.createElement("div");
+    box.style.cssText = "position:fixed;inset:0;z-index:20;pointer-events:none;overflow:hidden;";
+    var t = document.createElement("div");
+    t.textContent = text;
+    t.style.cssText = "position:absolute;left:0;right:0;top:32%;text-align:center;font-weight:900;font-size:clamp(34px,11vw,56px);color:#ffe45c;-webkit-text-stroke:9px #d6246e;paint-order:stroke fill;";
+    box.appendChild(t);
+    if (t.animate) t.animate([{transform:"scale(.3)"},{transform:"scale(1.2)"},{transform:"scale(1)"}], {duration:420});
+    for (var i = 0; i < 28; i++){
+      var p = document.createElement("span");
+      p.textContent = ["🎉","✨","⭐","🌸"][i % 4];
+      p.style.cssText = "position:absolute;top:-40px;font-size:" + (18 + Math.random()*18) + "px;left:" + Math.random()*94 + "%;";
+      box.appendChild(p);
+      if (p.animate) p.animate([{transform:"translateY(0)"},{transform:"translateY(" + (window.innerHeight+80) + "px) rotate(360deg)"}], {duration:1100 + Math.random()*900, fill:"forwards"});
+    }
+    document.body.appendChild(box);
+    setTimeout(function(){ box.remove(); }, 1600);
+  }
+
   function nextWave() {
     G.wave += 1;
     G.score += 15 * G.wave;
     spawnWave(G.wave);
     resetBallServe();
     updateHUD();
-    showToast("ウェーブ " + G.wave + "!");
+    bigCheer("クリア!");
     playSound("wave");
     G.state = "playing";
   }

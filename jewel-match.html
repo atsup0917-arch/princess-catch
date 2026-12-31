@@ -244,7 +244,7 @@
     padding:1px 0;
   }
   .score-board li b{ font-variant-numeric:tabular-nums; color:var(--mint-deep); }
-  .score-board .empty{ font-size:.76rem; color:var(--ink-soft); list-style:none; margin-left:-1.1em; }
+  .score-board .empty{ font-size:.76rem; color:var(--ink-soft); list-style:none; margin-left:0; }
 
   .primary-btn,.secondary-btn{
     font-family:"Zen Maru Gothic",sans-serif;
@@ -290,6 +290,10 @@
   @media (prefers-reduced-motion:reduce){
     .primary-btn,.secondary-btn{ transition:none; }
   }
+  .howto-pics{ display:grid; grid-template-columns:repeat(3,1fr); gap:6px; margin:0 0 10px; }
+  .howto-pics div{ background:rgba(255,255,255,.75); border-radius:12px; padding:7px 2px; font-size:11px; font-weight:700; line-height:1.35; }
+  .howto-pics b{ display:block; font-size:26px; line-height:1.2; white-space:nowrap; }
+  #missionDot{ display:inline-block; width:14px; height:14px; border-radius:4px; transform:rotate(45deg); margin:0 3px; }
 </style>
 </head>
 <body>
@@ -301,6 +305,7 @@
       <div class="hud-stats">
         <div class="hud-chip">スコア <b id="scoreVal">0</b></div>
         <div class="hud-chip">のこりて <b id="movesVal">25</b></div>
+        <div class="hud-chip">🎯<span id="missionDot"></span><b id="missionVal">0/10</b></div>
         <div class="hud-chip combo-chip" id="comboChip" hidden>✨×<b id="comboVal">2</b></div>
       </div>
       <div class="hud-actions">
@@ -317,14 +322,10 @@
         <div class="overlay-card">
           <p class="overlay-emoji">💎✨</p>
           <h2>プリンセスの ジュエルマッチ</h2>
-          <p class="overlay-desc">となりあう ジュエルを いれかえて<br>おなじ いろを 3つ いじょう そろえよう!</p>
-          <div class="howto">
-            <div>ジュエルを タップしてから、となりの ジュエルを タップすると いれかわるよ</div>
-            <div>タテかヨコに 3つ そろうと きえて、てんすうが はいるよ</div>
-            <div>4つ・5つ そろえたり L字で そろえたりすると とくべつな ジュエルが できるよ!</div>
-            <div>きえた あとに つづけて そろうと「れんぞく」で とくてんアップ!</div>
-            <div>そろわない いれかえは てすうを つかわないよ、あんしんして ためしてね</div>
-            <div>のこり 25て つかいきったら おしまい。たかいスコアを ねらおう!</div>
+          <div class="howto-pics">
+            <div><b>👉💎</b>ゆびで<br>すべらせる</div>
+            <div><b style="font-size:21px">💎💎💎</b>3つ<br>そろえる</div>
+            <div><b>🎯</b>ミッションで<br>て+3</div>
           </div>
           <div class="score-board">
             <p class="score-board-title">これまでの きろく TOP5</p>
@@ -364,7 +365,7 @@
   // ---------- constants ----------
   var W = 320, H = 650;
   var HS_KEY = "princessJewelMatch_highscores";
-  var MUTE_KEY = "princessJewelMatch_muted";
+  var MUTE_KEY = "princesscatch-muted";   // 全ゲーム共通
 
   // 8*40=320 fills the canvas width edge-to-edge; 13 rows (520px) fills nearly
   // the full H=650 canvas height below the HUD, so the board uses the whole
@@ -569,6 +570,21 @@
     playSound("shuffle");
   }
 
+  // ---------- ミッション と ヒント ----------
+  function newMission(n){
+    var prev = G.mission ? G.mission.type : -1, t;
+    do { t = randomType(); } while (t === prev);
+    G.mission = { type:t, need:10 + n*2, got:0, count:n };
+  }
+  function findHint(){
+    for (var r = 0; r < ROWS; r++) for (var c = 0; c < COLS; c++){
+      var i = idx(r, c);
+      if (c+1 < COLS && wouldMatchAfterSwap(G.grid, i, idx(r, c+1))) return [{r:r,c:c},{r:r,c:c+1}];
+      if (r+1 < ROWS && wouldMatchAfterSwap(G.grid, i, idx(r+1, c))) return [{r:r,c:c},{r:r+1,c:c}];
+    }
+    return null;
+  }
+
   // ---------- scoring ----------
   // 10pts/gem is the base unit; a 4-match adds a flat +20, a 5+-match
   // adds +40 - rewards harder-to-set-up matches without making 3-matches
@@ -720,6 +736,15 @@
     gained += extraCount * 10;
     gained = Math.round(gained * comboMultiplier(G.combo));
     G.score += gained;
+    // ミッション:えらばれた色を あつめる
+    var got = 0;
+    toClear.forEach(function(ix){ if (G.grid[ix] && G.grid[ix].type === G.mission.type) got++; });
+    G.mission.got += got;
+    if (G.mission.got >= G.mission.need){
+      G.moves += 3; G.score += 100;
+      showToast("🎯 ミッション クリア! て +3", 1800);
+      newMission(G.mission.count + 1);
+    }
     updateHUD();
     updateComboUI();
     if (G.combo >= 2) spawnComboCelebration(G.combo);
@@ -771,6 +796,11 @@
 
   function update(dt) {
     var dtMs = dt * 1000;
+    // 6びょう 手が止まったら ヒントを光らせる
+    if (G.state === "playing" && G.phase === "idle"){
+      G.idleMs = (G.idleMs || 0) + dtMs;
+      if (G.idleMs > 6000 && !G.hint) G.hint = findHint();
+    } else { G.idleMs = 0; G.hint = null; }
 
     for (var pi = G.particles.length - 1; pi >= 0; pi--) {
       var p = G.particles[pi];
@@ -938,6 +968,8 @@
     if (G.state !== "playing" || G.phase !== "idle") return;
     var cell = toBoardCell(e.clientX, e.clientY);
     if (!cell) return;
+    G.idleMs = 0; G.hint = null;
+    G.drag = { cell:cell, x:e.clientX, y:e.clientY };
     if (!G.selected) {
       G.selected = cell;
       return;
@@ -954,6 +986,20 @@
       G.selected = cell; // move selection instead of erroring - forgiving for small fingers
     }
   });
+
+  // 指で さっと すべらせても 入れかわる
+  canvas.addEventListener("pointermove", function(e){
+    if (!G.drag || G.state !== "playing" || G.phase !== "idle") return;
+    var dx = e.clientX - G.drag.x, dy = e.clientY - G.drag.y;
+    var need = TILE * canvas.getBoundingClientRect().height / H * 0.45;
+    if (Math.max(Math.abs(dx), Math.abs(dy)) < need) return;
+    var a = G.drag.cell, horiz = Math.abs(dx) > Math.abs(dy);
+    var b = { r: a.r + (horiz ? 0 : (dy > 0 ? 1 : -1)), c: a.c + (horiz ? (dx > 0 ? 1 : -1) : 0) };
+    G.drag = null;
+    if (inBounds(b.r, b.c)) attemptSwap(a, b);
+  });
+  window.addEventListener("pointerup", function(){ G.drag = null; });
+  window.addEventListener("pointercancel", function(){ G.drag = null; });
 
   document.addEventListener("touchmove", function(e){ e.preventDefault(); }, { passive: false });
   document.addEventListener("gesturestart", function(e){ e.preventDefault(); });
@@ -975,6 +1021,8 @@
     G.swapOffsets = {};
     G.swapAnim = null;
     G.grid = dealValidBoard();
+    try{ var T = JSON.parse(localStorage.getItem("princesscatch-today")||"{}"), D = new Date().toDateString(); if (T.d !== D) T = {d:D, g:{}, done:false}; T.g["jewel"] = 1; localStorage.setItem("princesscatch-today", JSON.stringify(T)); }catch(e){}
+    G.mission = null; newMission(0); G.hint = null; G.idleMs = 0; G.drag = null;
     updateHUD();
     updateComboUI();
     document.getElementById("startOverlay").hidden = true;
@@ -1101,6 +1149,10 @@
   function updateHUD() {
     document.getElementById("scoreVal").textContent = G.score;
     document.getElementById("movesVal").textContent = G.moves;
+    if (G.mission){
+      document.getElementById("missionDot").style.background = GEM_TYPES[G.mission.type].base;
+      document.getElementById("missionVal").textContent = G.mission.got + "/" + G.mission.need;
+    }
   }
   function updateComboUI() {
     var chip = document.getElementById("comboChip");
@@ -1195,6 +1247,13 @@
   }
   function stopMusic() { if (bgmAudio) bgmAudio.pause(); }
 
+  // べつの画面に行ったら 音楽を止めて、もどったら つづける
+  var bgmWasOn = false;
+  document.addEventListener("visibilitychange", function(){
+    if (document.hidden){ bgmWasOn = !!(bgmAudio && !bgmAudio.paused); if (bgmWasOn) bgmAudio.pause(); }
+    else if (bgmWasOn){ bgmWasOn = false; bgmAudio.play().catch(function(){}); }
+  });
+
   function updateMuteBtn() {
     document.getElementById("btnMute").textContent = G.muted ? "🔇" : "🔊";
   }
@@ -1252,6 +1311,13 @@
           drawTile(r, c, cell, 1);
         }
       }
+    }
+    if (G.hint && G.phase === "idle") {
+      ctx.save();
+      ctx.strokeStyle = "#fff"; ctx.lineWidth = 4; ctx.shadowColor = "#ffb300"; ctx.shadowBlur = 14;
+      ctx.globalAlpha = 0.55 + 0.45*Math.sin(performance.now()/180);
+      G.hint.forEach(function(h){ var q = cellScreenPos(h.r, h.c); ctx.strokeRect(q.x+2, q.y+2, TILE-4, TILE-4); });
+      ctx.restore();
     }
     if (G.selected && G.phase === "idle") {
       var pos = cellScreenPos(G.selected.r, G.selected.c);

@@ -124,7 +124,7 @@ var LEVELS = [                      // あいての速さ
 var BASE_SPEED = 17;
 var LEVEL_KEY = "princesscatch-marble-level";
 var BEST_KEY  = "princesscatch-marble-best-c2";
-var MUTE_KEY  = "princesscatch-marble-muted";
+var MUTE_KEY  = "princesscatch-muted";   // 全ゲーム共通
 var MODE_KEY  = "princesscatch-marble-control";
 
 function load(k){ try{ return localStorage.getItem(k); }catch(e){ return null; } }
@@ -161,6 +161,19 @@ function beep(freq, dur, type, vol, delay){
   o.connect(g); g.connect(audio.destination);
   o.start(t); o.stop(t + dur);
 }
+// BGM(音のファイルは使わず、その場で鳴らす)
+var MELODY = [659,0,784,880, 784,659,587,0, 523,587,659,784, 659,587,523,0];
+var BASS = [131,175,196,131], note = 0;
+setInterval(function(){
+  if (document.hidden || !G || (G.state !== "race" && G.state !== "count")) return;
+  var n = MELODY[note % 16], fast = G.state === "race" && me.s > GOAL*0.8 ? 1.122 : 1;   // 終わりが近いと 音が高くなる
+  if (n) beep(n*fast, 0.17, "triangle", 0.04);
+  if (note % 4 === 0) beep(BASS[(note/4) % 4]*fast, 0.32, "sine", 0.08);
+  note++;
+}, 185);
+document.addEventListener("visibilitychange", function(){
+  if (audio){ if (document.hidden) audio.suspend(); else audio.resume(); }
+});
 function whoosh(){
   if (muted || !audio) return;
   var t = audio.currentTime, o = audio.createOscillator(), g = audio.createGain();
@@ -684,6 +697,8 @@ function reset(){
 
 function startRace(){
   ensureAudio(); reset();
+  try{ var T = JSON.parse(localStorage.getItem("princesscatch-today")||"{}"), D = new Date().toDateString(); if (T.d !== D) T = {d:D, g:{}, done:false}; T.g["marble"] = 1; localStorage.setItem("princesscatch-today", JSON.stringify(T)); }catch(e){}
+  note = 0;
   tilt.zero = null;
   $("startOverlay").hidden = true; $("endOverlay").hidden = true;
   G.state = "count"; G.t = 3; $("msg").className = "msg"; setHint(); $("hint").hidden = false;

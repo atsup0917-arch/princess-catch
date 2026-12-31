@@ -368,7 +368,7 @@
   // ============================================================
   var W = 320, H = 650;
   var HS_KEY = "princessHorseRace_highscores";
-  var MUTE_KEY = "princessHorseRace_muted";
+  var MUTE_KEY = "princesscatch-muted";   // 全ゲーム共通
 
   var LANE_COUNT = 3;
   var LANE_X = [66, 160, 254];
@@ -1393,7 +1393,7 @@
     doJump();
   });
 
-  document.getElementById("btnStart").addEventListener("click", function(){ beginRaceSequence(false); });
+  document.getElementById("btnStart").addEventListener("click", function(){ try{ var T = JSON.parse(localStorage.getItem("princesscatch-today")||"{}"), D = new Date().toDateString(); if (T.d !== D) T = {d:D, g:{}, done:false}; T.g["horse"] = 1; localStorage.setItem("princesscatch-today", JSON.stringify(T)); }catch(e){} beginRaceSequence(false); });
   document.getElementById("btnRetry").addEventListener("click", function(){ beginRaceSequence(true); });
   document.getElementById("btnClose").addEventListener("click", function(){
     G.state = "idle";
