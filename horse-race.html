@@ -86,6 +86,12 @@
   .speed-chip.dashing b{ color:#fff; }
   @keyframes dashPulse{ from{ transform:scale(1); } to{ transform:scale(1.08); } }
 
+  .dash-chip{ display:none; background:linear-gradient(135deg, var(--gold), #ffb347); font-weight:800; }
+  .dash-chip.show{ display:flex; }
+  .dash-chip b{ color:#fff !important; font-size:1.05rem; }
+  .dash-chip.bump{ animation:dashChipBump .4s ease; }
+  @keyframes dashChipBump{ 0%{ transform:scale(1); } 40%{ transform:scale(1.35); } 100%{ transform:scale(1); } }
+
   .canvas-wrap{ position:absolute; inset:0; overflow:hidden; display:flex; align-items:center; justify-content:center; }
   canvas{ width:100%; height:100%; display:block; touch-action:none; background:var(--sky-bottom); }
 
@@ -184,6 +190,7 @@
         <div class="hud-chip">📏 <b id="progVal">0m / 750m</b></div>
         <div class="hud-chip">⏱ <b id="timeVal">0びょう</b></div>
         <div class="hud-chip speed-chip" id="speedChip">💨 <b id="speedVal">0</b></div>
+        <div class="hud-chip dash-chip" id="dashChip">⭐×<b id="dashStackVal">0</b> +<span id="dashPct">0</span>%</div>
         <div class="hud-chip combo-chip" id="comboChip">✨ <b id="comboVal">0</b> コンボ</div>
       </div>
       <div class="hud-actions">
@@ -743,8 +750,22 @@
     var speedChip = document.getElementById("speedChip");
     var dashFlash = (G.nowT - G.player.dashFlashT) < DASH_FLASH_MS;
     var stackMult = 1 + G.player.dashStacks * DASH_STACK_BONUS;
-    document.getElementById("speedVal").textContent = Math.round(speedForProgress(G.player.progress) * stackMult * 6) + (G.player.dashStacks > 0 ? " ⭐" + G.player.dashStacks : "");
+    document.getElementById("speedVal").textContent = Math.round(speedForProgress(G.player.progress) * stackMult * 6);
     speedChip.classList.toggle("dashing", dashFlash);
+
+    // dedicated, unambiguous "how many stars / how much faster" readout -
+    // a cramped "⭐2" tucked inside the speed number wasn't clear enough
+    var dashChip = document.getElementById("dashChip");
+    dashChip.classList.toggle("show", G.player.dashStacks > 0);
+    if (G.player.dashStacks > 0){
+      document.getElementById("dashStackVal").textContent = G.player.dashStacks;
+      document.getElementById("dashPct").textContent = Math.round(G.player.dashStacks * DASH_STACK_BONUS * 100);
+      if (dashFlash){
+        dashChip.classList.remove("bump");
+        void dashChip.offsetWidth;
+        dashChip.classList.add("bump");
+      }
+    }
 
     var comboChip = document.getElementById("comboChip");
     comboChip.classList.toggle("show", G.combo >= 2);
@@ -1178,6 +1199,8 @@
     if (o && o.risky) G.player.riskyFollow = o.followObstacle;
     playSound("dash");
     spawnBurst(G.player.x, HORSE_ROW_Y, o && o.risky ? ["#ff6fae", "#ffd166", "#fff"] : ["#ffd166", "#fff6c2", "#ff8fc0"], 14, 1);
+    G.nearMissFlashT = G.nowT;
+    G.nearMissFlashText = "⭐×" + G.player.dashStacks + " はやさ +" + Math.round(G.player.dashStacks * DASH_STACK_BONUS * 100) + "%!";
   }
   // combo/skill-bonus bookkeeping - shared by the three ways an obstacle can
   // resolve for the player (hit, jump-avoided, lane-dodged)
