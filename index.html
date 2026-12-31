@@ -723,7 +723,7 @@ body{margin:0;background:var(--sky-bot);overscroll-behavior:none;word-break:keep
     {id:"h2", name:"そらいろの ボブ",           cost:80},
     {id:"h3", name:"きんいろの ツインテール",   cost:130},
     {id:"h4", name:"むらさきの ウェーブ",       cost:180},
-    {id:"h5", name:"ぎんいろの シニヨン",       cost:230}
+    {id:"h5", name:"ぎんいろの シニヨン",       cost:230, soon:true}   // 絵が できるまで 売らない
   ];
 
   function loadState(){
@@ -927,18 +927,20 @@ body{margin:0;background:var(--sky-bot);overscroll-behavior:none;word-break:keep
     var h = state.equippedHair || "h1";
     return h==="h1" ? "" : h+"_";
   }
+  // 髪型ごとの絵。index.html の中に 無い組み合わせは hair/ フォルダの画像を使う
+  var HAIR_FILES = {h2:true, h3:true, h4:true};
+  function hairSrc(d, key){
+    var h = state.equippedHair || "h1", own = d[hairPrefix()+key];
+    if (own) return own;
+    if (HAIR_FILES[h]) return "hair/" + h + "_" + d.id + "_" + (/^(img|wink|acc_)/.test(key) ? key : "img") + ".webp";
+    return d[key] || d.img;
+  }
   function renderPrincess(){
     var d = dressById(state.equippedDress);
     var isFront = viewState==="front";
-    var prefix = hairPrefix();
-    var src;
-    if(isFront){
-      var key = state.equippedAccessory ? "acc_"+state.equippedAccessory : "img";
-      src = d[prefix+key] || d[key];
-    } else if(viewState==="wave"){ src = d[prefix+"greet"] || d.greet; }
-    else if(viewState==="wink"){ src = d[prefix+"wink"] || d.wink; }
-    else if(viewState==="bow"){ src = d[prefix+"bow"] || d.bow; }
-    else { src = d.back; }
+    var key = isFront ? (state.equippedAccessory ? "acc_"+state.equippedAccessory : "img")
+      : viewState==="wave" ? "greet" : (viewState==="wink" || viewState==="bow") ? viewState : "back";
+    var src = hairSrc(d, key);
     princessImg.src = src;
     princessImg.classList.toggle("front-idle", isFront);
     princessImg.classList.toggle("back-idle", !isFront);
@@ -1174,7 +1176,7 @@ body{margin:0;background:var(--sky-bot);overscroll-behavior:none;word-break:keep
     DRESSES.forEach(function(x){ if(state.ownedDresses.indexOf(x.id)===-1) all.push(x); });
     ACCESSORIES.forEach(function(x){ if(state.ownedAccessories.indexOf(x.id)===-1) all.push(x); });
     ANIMATIONS.forEach(function(x){ if(state.ownedAnimations.indexOf(x.id)===-1) all.push(x); });
-    HAIRSTYLES.forEach(function(x){ if(state.ownedHairstyles.indexOf(x.id)===-1) all.push(x); });
+    HAIRSTYLES.forEach(function(x){ if(!x.soon && state.ownedHairstyles.indexOf(x.id)===-1) all.push(x); });
     all.sort(function(a,b){ return a.cost - b.cost; });
     var next = all[0], el = document.getElementById("goalNext");
     el.textContent = !next ? "👑 ぜんぶ あつめたよ!"
@@ -1976,15 +1978,18 @@ body{margin:0;background:var(--sky-bot);overscroll-behavior:none;word-break:keep
       var owned = state.ownedHairstyles.indexOf(h.id) !== -1;
       var equipped = state.equippedHair === h.id;
       var prefix = h.id==="h1" ? "" : h.id+"_";
-      var thumb = d[prefix+"img"] || d.img;
+      var thumb = d[prefix+"img"] || (HAIR_FILES[h.id] ? "hair/"+h.id+"_"+d.id+"_img.webp" : d.img);
       var card = document.createElement("button");
       card.className = "dcard" + (owned?" owned":"") + (equipped?" equipped":"");
-      if(!owned){
+      if(h.soon){
+        card.innerHTML = '<span style="font-size:42px;line-height:2;">❓</span><span class="dname">'+h.name+'</span><span>じゅんびちゅう</span>';
+      } else if(!owned){
         card.innerHTML = '<img src="'+thumb+'" alt="'+h.name+'"><span class="dname">'+h.name+'</span><span class="cost">⭐'+h.cost+'</span>';
       } else {
         card.innerHTML = '<img src="'+thumb+'" alt="'+h.name+'"><span class="dname">'+h.name+'</span><span>'+(equipped?"きてるよ":"タップで きがえる")+'</span>';
       }
       card.addEventListener("click", function(){
+        if(h.soon) return;
         if(owned){
           state.equippedHair = h.id;
           renderPrincess();
