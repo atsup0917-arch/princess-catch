@@ -188,6 +188,15 @@
   .score-board li{ display:flex; justify-content:space-between; gap:8px; padding:1px 0; }
   .score-board li b{ font-variant-numeric:tabular-nums; color:var(--honey-deep); }
   .score-board .empty{ font-size:.76rem; color:var(--ink-soft); list-style:none; margin-left:-1.1em; }
+  .score-board[hidden]{ display:none; }
+  .ghost-option{
+    display:flex; justify-content:space-between; gap:8px; width:100%; margin-top:5px;
+    font-family:inherit; font-size:.82rem; font-weight:700; color:var(--ink); background:#fff;
+    border:3px solid transparent; border-radius:10px; padding:7px 10px; cursor:pointer;
+  }
+  .ghost-option.selected{ border-color:var(--pink-deep); background:#fff0f7; }
+  .ghost-option b{ font-variant-numeric:tabular-nums; color:var(--honey-deep); }
+  .overlay-ghost{ white-space:pre-line; }
 
   .primary-btn,.secondary-btn{
     font-family:"Zen Maru Gothic",sans-serif; font-weight:900; font-size:.92rem;
@@ -217,7 +226,7 @@
         <div class="hud-chip">⏱ <b id="timeVal">0びょう</b></div>
         <div class="hud-chip speed-chip" id="speedChip">💨 <b id="speedVal">0</b></div>
         <div class="hud-chip dash-chip" id="dashChip">⭐×<b id="dashStackVal">0</b> +<span id="dashPct">0</span>%</div>
-        <div class="hud-chip ghost-chip" id="ghostChip" hidden>👻 <span id="ghostDeltaVal">±0</span>m</div>
+        <div class="hud-chip ghost-chip" id="ghostChip" hidden>👻 <span id="ghostNameVal"></span><span id="ghostDeltaVal">±0</span>m</div>
         <div class="hud-chip combo-chip" id="comboChip">✨ <b id="comboVal">0</b> コンボ</div>
       </div>
       <div class="hud-actions">
@@ -257,6 +266,10 @@
             <div>✨きいろい ほしを とると ちょっとの あいだ ダッシュできるよ!(ほかの おうまさんも とるよ)</div>
             <div>ほかの おうまさんに ぶつかると すこし おそくなるよ</div>
             <div>おなじコースを2しゅう して、ゴールで 1い〜4いが きまるよ。⭐も もらえるよ!</div>
+          </div>
+          <div class="score-board" id="ghostPicker" hidden>
+            <p class="score-board-title">👻 だれの ゴーストと はしる?</p>
+            <div id="ghostPickerList"></div>
           </div>
           <div class="score-board">
             <p class="score-board-title">これまでの きろく TOP5</p>
@@ -722,9 +735,24 @@
   //  self-improvement loop: only ever one ghost, your personal best by
   //  raw finish time, never by score which can swing with AI luck)
   // ============================================================
+  // one personal best per name, so family members taking turns on the same
+  // device don't overwrite each other's ghost
+  function ghostKey(){
+    var name = getPlayerName();
+    return name ? GHOST_KEY + ":" + name : GHOST_KEY;
+  }
+  // a ghost recorded before the per-name split goes to whoever opens the game first
+  function migrateLegacyGhost(){
+    try{
+      var key = ghostKey(), old = localStorage.getItem(GHOST_KEY);
+      if (key === GHOST_KEY || !old || localStorage.getItem(key)) return;
+      localStorage.setItem(key, old);
+      localStorage.removeItem(GHOST_KEY);
+    }catch(e){}
+  }
   function loadGhost(){
     try{
-      var raw = localStorage.getItem(GHOST_KEY);
+      var raw = localStorage.getItem(ghostKey());
       if (!raw) return null;
       var g = JSON.parse(raw);
       if (!g || g.v !== 1 || !Array.isArray(g.samples)) return null;
@@ -732,7 +760,92 @@
     }catch(e){ return null; }
   }
   function saveGhost(ghost){
-    try{ localStorage.setItem(GHOST_KEY, JSON.stringify(ghost)); }catch(e){}
+    try{ localStorage.setItem(ghostKey(), JSON.stringify(ghost)); }catch(e){}
+  }
+
+  // ------------------------------------------------------------
+  // family ghosts: horse_ghosts/{name} holds each person's best run.
+  // samples/jumps travel as one JSON string (Firestore rejects nested arrays)
+  // ------------------------------------------------------------
+  var familyGhosts = [];
+  var pickedGhost = null; // null = auto, "" = own ghost, otherwise a family name
+
+  function parseFamilyGhost(d){
+    try{
+      var body = JSON.parse(d.data);
+      var num = function(n){ return typeof n === "number" && isFinite(n); };
+      // the collection is publicly writable, so check everything we will use
+      if (typeof d.name !== "string" || !d.name || !num(d.totalTime) || !body.samples.length) return null;
+      if (!body.samples.every(function(p){ return num(p[0]) && (p[1] === 0 || p[1] === 1 || p[1] === 2); })) return null;
+      if (!body.jumps.every(num)) return null;
+      return { v: 1, name: d.name, totalTime: d.totalTime, totalProgress: TOTAL_DISTANCE,
+               samples: body.samples, jumps: body.jumps };
+    }catch(e){ return null; }
+  }
+  function uploadGhost(name, ghost){
+    try{
+      sharedDb.collection("horse_ghosts").doc(name.replace(/\//g, "_")).set({
+        name: name,
+        totalTime: ghost.totalTime,
+        data: JSON.stringify({ samples: ghost.samples, jumps: ghost.jumps }),
+        updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+      }).catch(function(e){ /* offline or blocked: retried on the next sync */ });
+    }catch(e){}
+  }
+  // downloads everyone's ghost, and uploads our own if the shared copy is
+  // missing or slower (so a failed upload heals itself later)
+  function syncFamilyGhosts(){
+    renderGhostPicker();
+    if (!sharedDb) return;
+    sharedDb.collection("horse_ghosts").limit(20).get().then(function(snap){
+      var me = getPlayerName(), mine = loadGhost(), myShared = null, list = [];
+      snap.forEach(function(doc){
+        var g = parseFamilyGhost(doc.data());
+        if (!g) return;
+        if (g.name === me) myShared = g; else list.push(g);
+      });
+      list.sort(function(a, b){ return a.totalTime - b.totalTime; });
+      familyGhosts = list;
+      if (me && mine && (!myShared || mine.totalTime < myShared.totalTime)) uploadGhost(me, mine);
+      renderGhostPicker();
+    }).catch(function(e){ /* offline or blocked: own ghost only */ });
+  }
+  function findFamilyGhost(name){
+    return familyGhosts.filter(function(g){ return g.name === name; })[0] || null;
+  }
+  // default rival: the nearest family member who is faster than us (a
+  // reachable target); our own ghost if nobody is
+  function selectedGhostName(){
+    if (pickedGhost === "" || (pickedGhost && findFamilyGhost(pickedGhost))) return pickedGhost;
+    var mine = loadGhost();
+    var faster = familyGhosts.filter(function(g){ return !mine || g.totalTime < mine.totalTime; });
+    return faster.length ? faster[faster.length - 1].name : "";
+  }
+  function opponentGhost(){
+    var name = selectedGhostName();
+    return name ? findFamilyGhost(name) : loadGhost();
+  }
+  function renderGhostPicker(){
+    var box = document.getElementById("ghostPicker");
+    var list = document.getElementById("ghostPickerList");
+    box.hidden = !familyGhosts.length;
+    list.textContent = "";
+    var mine = loadGhost(), selected = selectedGhostName();
+    var options = [{ name: "", label: "じぶん", time: mine ? mine.totalTime : null }];
+    familyGhosts.forEach(function(g){ options.push({ name: g.name, label: g.name, time: g.totalTime }); });
+    options.forEach(function(o){
+      var btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "ghost-option" + (o.name === selected ? " selected" : "");
+      var label = document.createElement("span");
+      label.textContent = "🐴 " + o.label;
+      var time = document.createElement("b");
+      time.textContent = o.time === null ? "きろくなし" : o.time.toFixed(1) + "びょう";
+      btn.appendChild(label);
+      btn.appendChild(time);
+      btn.addEventListener("click", function(){ pickedGhost = o.name; renderGhostPicker(); });
+      list.appendChild(btn);
+    });
   }
   // progress/lane only - jumps are reconstructed from HOP_VY/HOP_GRAVITY at
   // playback time, not stored, since the physics are fixed and deterministic
@@ -920,7 +1033,8 @@
     G.jumpBufferT = -9999;
     G.shake.t = 0; G.shake.dur = 0;
 
-    G.ghost = loadGhost();
+    G.ghost = opponentGhost();
+    document.getElementById("ghostNameVal").textContent = G.ghost && G.ghost.name ? G.ghost.name + " " : "";
     G.ghostX = LANE_X[1];
     G.ghostRec = { samples: [], jumps: [], accT: 0 };
 
@@ -1016,7 +1130,7 @@
     // time (not score, which can swing with AI luck) - this is the
     // Trackmania-style "race your own best" loop
     var ghostNote = "";
-    var priorGhost = G.ghost;
+    var priorGhost = loadGhost();
     if (!priorGhost || finishTimeSec < priorGhost.totalTime){
       saveGhost({
         v: 1, totalTime: finishTimeSec, totalProgress: TOTAL_DISTANCE,
@@ -1025,8 +1139,16 @@
       ghostNote = priorGhost
         ? "ゴーストこうしん! -" + (priorGhost.totalTime - finishTimeSec).toFixed(2) + "びょう"
         : "はじめてのきろく! つぎはゴーストと きょうそうだよ";
+      syncFamilyGhosts();
     } else {
       ghostNote = "じぶんのベスト: " + priorGhost.totalTime.toFixed(2) + "びょう(こんかい +" + (finishTimeSec - priorGhost.totalTime).toFixed(2) + "びょう)";
+    }
+    var rival = G.ghost;
+    if (rival && rival.name){
+      var gap = finishTimeSec - rival.totalTime;
+      ghostNote = (gap < 0
+        ? rival.name + "の ゴーストに かった! 🎉"
+        : rival.name + "の ゴーストまで あと " + gap.toFixed(2) + "びょう") + "\n" + ghostNote;
     }
     var goGhostEl = document.getElementById("goGhost");
     if (goGhostEl) goGhostEl.textContent = ghostNote;
@@ -1094,6 +1216,7 @@
     G.state = "idle";
     document.getElementById("tiltButtons").hidden = true;
     renderScoreBoard(document.getElementById("startScoreBoard"), loadScores());
+    syncFamilyGhosts();
     document.getElementById("gameoverOverlay").hidden = true;
     document.getElementById("startOverlay").hidden = false;
   });
@@ -1660,6 +1783,16 @@
     } else {
       drawHorseShape(G.ghostX, drawY, 1, PLAYER_COLORS, true, G.raceClock * 9, false);
     }
+    if (G.ghost.name){
+      ctx.globalAlpha = 0.85;
+      ctx.font = "bold 14px sans-serif";
+      ctx.textAlign = "center";
+      ctx.lineWidth = 3;
+      ctx.strokeStyle = "#fff";
+      ctx.fillStyle = "#6b4a3b";
+      ctx.strokeText(G.ghost.name, G.ghostX, drawY - 52);
+      ctx.fillText(G.ghost.name, G.ghostX, drawY - 52);
+    }
     ctx.restore();
   }
 
@@ -1700,8 +1833,10 @@
     requestAnimationFrame(loop);
   }
 
+  migrateLegacyGhost();
   resetRace();
   renderScoreBoard(document.getElementById("startScoreBoard"), loadScores());
+  syncFamilyGhosts();
   requestAnimationFrame(loop);
 
   // ------------------------------------------------------------

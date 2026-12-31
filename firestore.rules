@@ -92,6 +92,28 @@ service cloud.firestore {
       allow update, delete: if false;
     }
 
+    // each person's best run for the pony derby; only a faster run may replace it
+    function validHorseGhost() {
+      return request.resource.data.keys().hasOnly(['name', 'totalTime', 'data', 'updatedAt'])
+        && request.resource.data.name is string
+        && request.resource.data.name.size() > 0
+        && request.resource.data.name.size() <= 8
+        && request.resource.data.totalTime is number
+        && request.resource.data.totalTime > 0
+        && request.resource.data.totalTime <= 600
+        && request.resource.data.data is string
+        && request.resource.data.data.size() <= 200000
+        && request.resource.data.updatedAt is timestamp;
+    }
+
+    match /horse_ghosts/{ghostId} {
+      allow read: if true;
+      allow create: if validHorseGhost();
+      allow update: if validHorseGhost()
+        && request.resource.data.totalTime < resource.data.totalTime;
+      allow delete: if false;
+    }
+
     match /giftTransfers/{giftId} {
       allow read: if true;
 
