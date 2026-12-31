@@ -234,6 +234,7 @@
   .rank-badge.pop{ animation:rankPop .45s ease; }
   @keyframes rankPop{ 40%{ transform:translateX(-50%) scale(1.4); } }
   .tilt-btn{ width:76px; height:76px; font-size:2rem; border:4px solid #fff; background:rgba(255,255,255,.8); }
+  .tilt-btn::after{ content:""; position:absolute; inset:-16px; border-radius:50%; } /* wider touch area */
   .tilt-btn:active{ filter:brightness(.9); box-shadow:0 1px 3px rgba(0,0,0,.2); }
   .overlay-card{ border:5px solid #fff; box-shadow:0 0 0 4px var(--pink), 0 14px 30px rgba(107,74,59,.4); animation:cardIn .35s cubic-bezier(.2,1.5,.4,1); }
   @keyframes cardIn{ from{ transform:scale(.6); opacity:0; } }
@@ -1376,11 +1377,13 @@
   document.addEventListener("touchmove", function(e){ e.preventDefault(); }, { passive:false });
   document.addEventListener("gesturestart", function(e){ e.preventDefault(); });
 
-  document.getElementById("laneLeftBtn").addEventListener("click", function(){
-    if (G.state === "racing") setPlayerLane(clamp(G.player.lane - 1, 0, 2));
-  });
-  document.getElementById("laneRightBtn").addEventListener("click", function(){
-    if (G.state === "racing") setPlayerLane(clamp(G.player.lane + 1, 0, 2));
+  // pointerdown, not click: click waits for the finger to lift and is dropped
+  // if it slides or another finger is already down
+  [["laneLeftBtn", -1], ["laneRightBtn", 1]].forEach(function(pair){
+    document.getElementById(pair[0]).addEventListener("pointerdown", function(e){
+      e.preventDefault();
+      if (G.state === "racing") setPlayerLane(clamp(G.player.lane + pair[1], 0, 2));
+    });
   });
   // pointerdown (not click) for minimum latency - jump timing feeds
   // directly into the near-miss margin, so the usual click-event delay
