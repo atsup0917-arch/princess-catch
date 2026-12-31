@@ -337,7 +337,12 @@
   var AI_STUMBLE_MS = 500;
   var AI_STUMBLE_MULT = 0.5;
 
-  var BUMP_RANGE_M = 2.2; // widened - 1.5 often didn't trigger until the sprites looked fully overlapped
+  // BUMP_RANGE_M is a progress-space (meters) distance, converted to screen
+  // pixels via PX_PER_METER=6 - the horse sprites are ~50-56px tall, so the
+  // old 2.2m (~13px) threshold required the two sprites to be almost
+  // exactly stacked before it fired, which read as "overlapping on screen
+  // but no hit." ~8m (~48px) actually matches the sprites' own footprint.
+  var BUMP_RANGE_M = 8;
   var BUMP_MULT = 0.6;
   var BUMP_MS = 400;
   var BUMP_COOLDOWN_MS = 600;
@@ -346,7 +351,7 @@
   // gives a small speed boost while you stay there - starts just past the
   // bump range so the two mechanics don't overlap/compete for the same gap
   var DRAFT_MIN_M = BUMP_RANGE_M;
-  var DRAFT_MAX_M = 6.5;
+  var DRAFT_MAX_M = 13;
   var DRAFT_MULT = 1.1;
 
   var NEUTRAL_CALIBRATE_MS = 1200;
