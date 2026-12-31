@@ -57,6 +57,8 @@
   .stars{ font-size:40px; letter-spacing:4px; }
   .fx{ position:fixed; top:-40px; z-index:25; pointer-events:none; }
 </style>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
 </head>
 <body>
 <div class="app">
@@ -110,6 +112,35 @@ var MUTE_KEY = "princesscatch-muted";   // 全ゲーム共通
 function $(id){ return document.getElementById(id); }
 function load(k, d){ try{ return JSON.parse(localStorage.getItem(k)) || d; }catch(e){ return d; } }
 function save(k, v){ try{ localStorage.setItem(k, JSON.stringify(v)); }catch(e){} }
+
+// ---------- かぞくランキング(クリアした面の数) ----------
+var firebaseConfig = {
+  apiKey: "AIzaSyC8oJgP7Yf0z3X3_3TuxvosNOtomJGX1zk",
+  authDomain: "princess-catch-game.firebaseapp.com",
+  projectId: "princess-catch-game",
+  storageBucket: "princess-catch-game.firebasestorage.app",
+  messagingSenderId: "999869143031",
+  appId: "1:999869143031:web:23c00fa82c6320601ac0f2"
+};
+var sharedDb = null;
+try{
+  if(window.firebase){
+    firebase.initializeApp(firebaseConfig);
+    sharedDb = firebase.firestore();
+  }
+}catch(e){ sharedDb = null; }
+
+// 前に送った数より ふえていたら送る(送れなかったら 次に開いたとき また送る)
+function sendRank(){
+  var name = null, sent = load("princesscatch-jewel-sent", {});
+  try{ name = localStorage.getItem("princesscatch-player-name"); }catch(e){}
+  var n = Object.keys(load(SAVE_KEY, {})).length;
+  if (!sharedDb || !name || n <= (sent[name] || 0)) return;
+  sharedDb.collection("jewel_scores").add({
+    name: name, score: n, createdAt: firebase.firestore.FieldValue.serverTimestamp()
+  }).then(function(){ var s = load("princesscatch-jewel-sent", {}); s[name] = n; save("princesscatch-jewel-sent", s); })
+    .catch(function(){});
+}
 
 // ---------- ルール(面を作ったときと 同じにすること) ----------
 function matches(b){
@@ -349,6 +380,7 @@ function win(chain){
   var score = usedHint ? 1 : retried ? 2 : 3;
   var data = load(SAVE_KEY, {}), key = tier + idx, first = !data[key], reward = first ? TIERS[tier].star : 0;
   data[key] = Math.max(data[key] || 0, score); save(SAVE_KEY, data);
+  sendRank();
   if (reward){ var s = load("princesscatch-save-v1", {}); s.points = (s.points || 0) + reward; save("princesscatch-save-v1", s); }
   banner("ぜんぶ けせた!", 30); confetti(36);
   [523,659,784,1047].forEach(function(f,i){ tone(f, .3, i*.12, "triangle"); });
@@ -429,7 +461,7 @@ $("btnMute").addEventListener("click", function(){
   if (muted){ if (bgm) bgm.pause(); } else startMusic();
 });
 window.addEventListener("resize", layout);
-build(LEVELS.e[0].b.split("|")); left = 1; hud(); openList();
+build(LEVELS.e[0].b.split("|")); left = 1; hud(); openList(); sendRank();
 window.__jp = { LEVELS:LEVELS, start:start, solve:solve, strings:strings, move:move, state:function(){ return {left:left, busy:busy, tier:tier, idx:idx}; } };
 })();
 </script>

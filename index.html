@@ -493,6 +493,9 @@ body{margin:0;background:var(--sky-bot);overscroll-behavior:none;word-break:keep
           <button class="gamerow gamerow-unicorn" id="rankSelectUnicorn" type="button">
             <span class="ic">🦄</span><span class="label">ユニコーンフラップ</span><span class="arrow">›</span>
           </button>
+          <button class="gamerow gamerow-jewel" id="rankSelectJewel" type="button">
+            <span class="ic">💎</span><span class="label">ほうせきれんさ</span><span class="arrow">›</span>
+          </button>
           <button class="gamerow gamerow-nyanko" id="rankSelectNyanko" type="button">
             <span class="ic">🐱</span><span class="label">にゃんこRUN</span><span class="arrow">›</span>
           </button>
@@ -853,7 +856,11 @@ body{margin:0;background:var(--sky-bot);overscroll-behavior:none;word-break:keep
     // ころころレースは点数でなく「タイムが短いじゅん」(ひとり1つの記録)
     var byTime = collectionName === "marble_ghosts";
     var dateField = byTime ? "updatedAt" : "createdAt";
-    var query = weekOnly
+    // ほうせきれんさは 作り直した日より後の記録だけ読み、ひとり1行にまとめる(前は別のゲームの点数)
+    var jewel = collectionName === "jewel_scores";
+    var query = jewel
+      ? sharedDb.collection(collectionName).where("createdAt",">=",new Date("2026-12-31T00:00:00+09:00")).orderBy("createdAt","desc").limit(1000)
+      : weekOnly
       ? sharedDb.collection(collectionName).orderBy(dateField,"desc").limit(300)
       : sharedDb.collection(collectionName).orderBy(byTime ? "totalTime" : "score", byTime ? "asc" : "desc").limit(byTime ? 100 : 5);
     query.get().then(function(snap){
@@ -861,6 +868,12 @@ body{margin:0;background:var(--sky-bot);overscroll-behavior:none;word-break:keep
       container.innerHTML = "";
       var rows = [];
       snap.forEach(function(doc){ rows.push(doc.data()); });
+      if(jewel){
+        var best = {};
+        rows.forEach(function(d){ if(!best[d.name] || d.score > best[d.name].score) best[d.name] = d; });
+        rows = Object.keys(best).map(function(k){ return best[k]; }).sort(function(a,b){ return b.score - a.score; });
+        if(!weekOnly) rows = rows.slice(0,5);
+      }
       if(byTime){
         // いまのコースの記録だけ(marble-race.html の COURSE と そろえる)
         rows = rows.filter(function(d){
@@ -895,6 +908,7 @@ body{margin:0;background:var(--sky-bot);overscroll-behavior:none;word-break:keep
         rscore.className = "rscore";
         rscore.textContent = byTime
           ? ((d && typeof d.totalTime === "number") ? d.totalTime.toFixed(1) : "?") + "びょう"
+          : jewel ? d.score + "めん"
           : "⭐" + ((d && typeof d.score === "number") ? d.score : "?");
         li.appendChild(rk);
         li.appendChild(rname);
@@ -1540,6 +1554,9 @@ body{margin:0;background:var(--sky-bot);overscroll-behavior:none;word-break:keep
   });
   document.getElementById("rankSelectUnicorn").addEventListener("click", function(){
     showRankScoreFor("unicorn_scores", "🦄 ユニコーンフラップ");
+  });
+  document.getElementById("rankSelectJewel").addEventListener("click", function(){
+    showRankScoreFor("jewel_scores", "💎 ほうせきれんさ(クリアした めんの かず)");
   });
   document.getElementById("rankSelectNyanko").addEventListener("click", function(){
     showRankScoreFor("nyanko_scores", "🐱 にゃんこRUN");
