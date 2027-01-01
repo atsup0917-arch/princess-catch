@@ -46,7 +46,8 @@
 
 - `pegasus.html` — プリンセスのペガサス 空のたび(8本目、2027-01-01)。指でなぞって飛び、虹の輪・ほうせき(+10)・かんむり(+200)を集めて
   約40秒後にお城へ着地、花火。`lib/three.min.js` を使う。絵は `pegasus/`(Canva生成)。ごほうびは点数÷100の⭐。
-  自己ベストは端末のみ(`princesscatch-pegasus-best`)。家族ランキングは未対応。自動確認は `window.__sky`
+  自己ベストは `princesscatch-pegasus-best`。家族ランキングは `breaker_scores` を再利用(ルール変更なしで書けるため。
+  `index.html` 側で2027-01-01 12:00より前=フルーツブレイカーの記録を除き、ひとり1行)。自動確認は `window.__sky`
 
 全ゲーム共通の決まり(2026-12-31):
 - 消音は `localStorage` の `princesscatch-muted`(1=消音)を全ゲームで共有する

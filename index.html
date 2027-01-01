@@ -506,6 +506,9 @@ body{margin:0;background:var(--sky-bot);overscroll-behavior:none;word-break:keep
           <button class="gamerow gamerow-horse" id="rankSelectHorse" type="button">
             <span class="ic">🐴</span><span class="label">ポニーダービー</span><span class="arrow">›</span>
           </button>
+          <button class="gamerow gamerow-pegasus" id="rankSelectPegasus" type="button">
+            <span class="ic">🪽</span><span class="label">ペガサス 空のたび</span><span class="arrow">›</span>
+          </button>
           <button class="gamerow gamerow-marble" id="rankSelectMarble" type="button">
             <span class="ic">🔮</span><span class="label">ころころレース</span><span class="arrow">›</span>
           </button>
@@ -862,8 +865,11 @@ body{margin:0;background:var(--sky-bot);overscroll-behavior:none;word-break:keep
     var dateField = byTime ? "updatedAt" : "createdAt";
     // ほうせきれんさは 作り直した日より後の記録だけ読み、ひとり1行にまとめる(前は別のゲームの点数)
     var jewel = collectionName === "jewel_scores";
-    var query = jewel
-      ? sharedDb.collection(collectionName).where("createdAt",">=",new Date("2026-12-31T22:57:00+09:00")).orderBy("createdAt","desc").limit(1000)
+    // ペガサスは breaker_scores を使う(前の記録はフルーツブレイカーの点数)。これも ひとり1行
+    var pegasus = collectionName === "breaker_scores";
+    var since = jewel ? "2026-12-31T22:57:00+09:00" : "2027-01-01T12:00:00+09:00";
+    var query = (jewel || pegasus)
+      ? sharedDb.collection(collectionName).where("createdAt",">=",new Date(since)).orderBy("createdAt","desc").limit(1000)
       : weekOnly
       ? sharedDb.collection(collectionName).orderBy(dateField,"desc").limit(300)
       : sharedDb.collection(collectionName).orderBy(byTime ? "totalTime" : "score", byTime ? "asc" : "desc").limit(byTime ? 100 : 5);
@@ -872,9 +878,9 @@ body{margin:0;background:var(--sky-bot);overscroll-behavior:none;word-break:keep
       container.innerHTML = "";
       var rows = [];
       snap.forEach(function(doc){ rows.push(doc.data()); });
-      if(jewel){
+      if(jewel || pegasus){
         var best = {};
-        rows.forEach(function(d){ if(d.score <= 90 && (!best[d.name] || d.score > best[d.name].score)) best[d.name] = d; });
+        rows.forEach(function(d){ if((pegasus || d.score <= 90) && (!best[d.name] || d.score > best[d.name].score)) best[d.name] = d; });
         rows = Object.keys(best).map(function(k){ return best[k]; }).sort(function(a,b){ return b.score - a.score; });
         if(!weekOnly) rows = rows.slice(0,5);
       }
@@ -913,6 +919,7 @@ body{margin:0;background:var(--sky-bot);overscroll-behavior:none;word-break:keep
         rscore.textContent = byTime
           ? ((d && typeof d.totalTime === "number") ? d.totalTime.toFixed(1) : "?") + "びょう"
           : jewel ? "★" + d.score
+          : pegasus ? "🌈" + d.score
           : "⭐" + ((d && typeof d.score === "number") ? d.score : "?");
         li.appendChild(rk);
         li.appendChild(rname);
@@ -1567,6 +1574,9 @@ body{margin:0;background:var(--sky-bot);overscroll-behavior:none;word-break:keep
   });
   document.getElementById("rankSelectHorse").addEventListener("click", function(){
     showRankScoreFor("horse_scores", "🐴 ポニーダービー");
+  });
+  document.getElementById("rankSelectPegasus").addEventListener("click", function(){
+    showRankScoreFor("breaker_scores", "🪽 ペガサス 空のたび");
   });
   document.getElementById("rankSelectMarble").addEventListener("click", function(){
     showRankScoreFor("marble_ghosts", "🔮 ころころレース");

@@ -20,6 +20,8 @@ button{font:inherit;font-size:20px;border:0;border-radius:99px;background:#ff6fa
 <div class="hud"><div class="chip">🌈 <span id="sc">0</span></div><div class="chip">⏱ <span id="tm">40</span></div></div>
 <div id="flash"></div><div id="pop"></div>
 <div id="tools"><button type="button" id="btnMute" aria-label="おとの きりかえ">🔊</button><button type="button" id="btnHome">とじる</button></div><div id="plus"></div><div id="ov"><div class="card"><img id="art" alt="" src="pegasus/title.jpg"><h1 id="h">🪽 ペガサス 空のたび</h1><p id="p"><span class="pics"><span>👆<b>↔ ↕</b></span><span>🌈<b>くぐる</b></span><span>💎<b>+10</b></span><span>👑<b>+200</b></span></span></p><button id="go">スタート</button></div></div>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
 <script src="lib/three.min.js"></script>
 <script>
 "use strict";
@@ -201,6 +203,28 @@ function showMute(){$("btnMute").textContent=muted?"🔇":"🔊"}showMute();
 $("btnMute").onclick=function(){muted=!muted;try{localStorage.setItem("princesscatch-muted",muted?"1":"0")}catch(e){}showMute();if(ac){if(muted)ac.suspend();else ac.resume()}};
 $("btnHome").onclick=function(){location.href="index.html"};
 document.addEventListener("visibilitychange",function(){if(ac){if(document.hidden)ac.suspend();else if(!muted)ac.resume()}px=null});
+var firebaseConfig = {
+  apiKey: "AIzaSyC8oJgP7Yf0z3X3_3TuxvosNOtomJGX1zk",
+  authDomain: "princess-catch-game.firebaseapp.com",
+  projectId: "princess-catch-game",
+  storageBucket: "princess-catch-game.firebasestorage.app",
+  messagingSenderId: "999869143031",
+  appId: "1:999869143031:web:23c00fa82c6320601ac0f2"
+};
+var sharedDb = null;
+try{
+  if(window.firebase){
+    firebase.initializeApp(firebaseConfig);
+    sharedDb = firebase.firestore();
+  }
+}catch(e){ sharedDb = null; }
+
+// 家族ランキング。保存先は breaker_scores(消したフルーツブレイカーの場所を使う。index.html で2027-01-01 12:00より前の記録は除く)
+// 自己ベストが 前に送った点より 上なら送る(送れなかったら 次に開いたとき また送る)
+function sendRank(){try{var name=localStorage.getItem("princesscatch-player-name"),sent=JSON.parse(localStorage.getItem("princesscatch-pegasus-sent")||"{}"),n=+localStorage.getItem("princesscatch-pegasus-best")||0;
+ if(!sharedDb||!name||n<=(sent[name]||0))return;
+ sharedDb.collection("breaker_scores").add({name:name,score:n,createdAt:firebase.firestore.FieldValue.serverTimestamp()}).then(function(){var s=JSON.parse(localStorage.getItem("princesscatch-pegasus-sent")||"{}");s[name]=n;localStorage.setItem("princesscatch-pegasus-sent",JSON.stringify(s))}).catch(function(){})}catch(e){}}
+sendRank();
 function awardStars(n){var K="princesscatch-save-v1",st={};try{st=JSON.parse(localStorage.getItem(K)||"{}")}catch(e){}st.points=(st.points||0)+n;try{localStorage.setItem(K,JSON.stringify(st))}catch(e){}return n}
 function markToday(){try{var t=JSON.parse(localStorage.getItem("princesscatch-today")||"{}"),d=new Date().toDateString();if(t.d!==d)t={d:d,g:{},done:false};t.g.pegasus=1;localStorage.setItem("princesscatch-today",JSON.stringify(t))}catch(e){}}
 function start(){markToday();try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();if(muted)ac.suspend();else ac.resume()}catch(e){}reset();$("ov").hidden=true;on=true}
@@ -257,7 +281,7 @@ function step(dt){
  if(landing){rings.forEach(function(r){r.g.visible=false});stars.forEach(function(s){s.m.visible=s.h.visible=false})}
  if(fin>0){fin-=dt;
   if(fin<=0){fin=0;$("h").textContent=msg;var best=0;{try{best=+localStorage.getItem("princesscatch-pegasus-best")||0;localStorage.setItem("princesscatch-pegasus-best",Math.max(best,score))}catch(e){}}
-   var got=awardStars(Math.max(1,Math.round(score/100)));$("p").innerHTML="⭐ +"+got+"<br>🌈 "+score+" てん<br>ど真ん中 "+perfect+"かい<br>💎 "+gems+"こ　👑 "+crowns+"こ<br>"+(score>best?"じこベスト こうしん！":"じこベスト "+best+"てん");$("go").textContent="もういっかい";$("ov").className="end";$("ov").hidden=false}}
+   setTimeout(sendRank,0);var got=awardStars(Math.max(1,Math.round(score/100)));$("p").innerHTML="⭐ +"+got+"<br>🌈 "+score+" てん<br>ど真ん中 "+perfect+"かい<br>💎 "+gems+"こ　👑 "+crowns+"こ<br>"+(score>best?"じこベスト こうしん！":"じこベスト "+best+"てん");$("go").textContent="もういっかい";$("ov").className="end";$("ov").hidden=false}}
  if(Math.random()<dt*30){var o=glow(.3,RB[Math.random()*6|0]);o.position.set(U.position.x+(Math.random()-.5)*.6,U.position.y+(Math.random()-.5)*.5,1.8);bits.push({o:o,vx:0,vy:0,vz:v*.4,l:.7})}
  for(var i=bits.length-1;i>=0;i--){var b=bits[i];b.l-=dt;if(b.g){b.vy-=b.g*dt;var dr=1-1.4*dt;b.vx*=dr;b.vz*=dr}b.o.position.x+=b.vx*dt;b.o.position.y+=b.vy*dt;b.o.position.z+=b.vz*dt;b.o.material.opacity=Math.max(0,b.l/.7);if(b.l<=0){S.remove(b.o);b.o.material.dispose();bits.splice(i,1)}}
  var z2=world!==0||!on?0:U.position.y<-11?-1:U.position.y>8?1:0;
