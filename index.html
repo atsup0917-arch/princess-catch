@@ -848,9 +848,8 @@ body{margin:0;background:var(--sky-bot);overscroll-behavior:none;word-break:keep
   // and overwriting the list with stale data from the tab the user already
   // switched away from.
   var rankRequestToken = 0;
-  // ゲーム そうごう: ゲームごとの じゅんい(ひとりの いちばん いい記録)を ポイントにして たす
-  var TOTAL_POINTS = [10,8,6,5,4,3,2]; // 8い いかは 1てん
-  var TOTAL_GAMES = ["unicorn_scores","jewel_scores","nyanko_scores","breaker_scores","marble_ghosts"];
+  // ゲーム そうごう: ゲームごとの ひとりの いちばん いい点を そのまま たす(ころころレースは タイムなので 入れない)
+  var TOTAL_GAMES = ["unicorn_scores","jewel_scores","nyanko_scores","breaker_scores"];
   function gameRanking(name, weekOnly){
     var byTime = name === "marble_ghosts";
     var dateField = byTime ? "updatedAt" : "createdAt";
@@ -902,12 +901,10 @@ body{margin:0;background:var(--sky-bot);overscroll-behavior:none;word-break:keep
       container.innerHTML = "";
       var total = {};
       games.forEach(function(rows){
-        var place = 0;
-        rows.forEach(function(r, i){
-          if(i === 0 || r.v !== rows[i-1].v) place = i; // 同じ点は 同じ順位
+        rows.forEach(function(r){
           var k = "_" + r.name;
           if(!total[k]) total[k] = { name: r.name, pt: 0 };
-          total[k].pt += TOTAL_POINTS[place] || 1;
+          total[k].pt += r.v;
         });
       });
       var list = Object.keys(total).map(function(k){ return total[k]; }).sort(function(a,b){ return b.pt - a.pt; }).slice(0,10);
@@ -917,7 +914,7 @@ body{margin:0;background:var(--sky-bot);overscroll-behavior:none;word-break:keep
         if(i === 0 || r.pt !== list[i-1].pt) rank = i + 1;
         addRankRow(container, String(rank), r.name, "🎖️" + r.pt + "てん");
       });
-      addRankNote(container, "ゲームごとの じゅんいで 1い10てん・2い8てん・3い6てん…を たしたよ");
+      addRankNote(container, "ゲームごとの いちばん いい点を たしたよ(ころころレースは のぞく)");
     }).catch(function(e){
       if(myToken !== rankRequestToken) return;
       container.innerHTML = "";
