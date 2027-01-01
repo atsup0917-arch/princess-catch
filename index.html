@@ -430,9 +430,6 @@ body{margin:0;background:var(--sky-bot);overscroll-behavior:none;word-break:keep
     <div class="rank-card" style="width:min(88vw,340px);">
       <h2>🎮 あそぶ</h2>
       <div class="gamegrid">
-        <button class="gamecard gamerow-catch" id="openGame" type="button">
-          <span class="gc-ic">👑</span><span class="gc-label">プリンセス<br>キャッチ</span>
-        </button>
         <button class="gamecard gamerow-unicorn" id="openUnicorn" type="button">
           <span class="gc-ic">🦄</span><span class="gc-label">ユニコーン<br>フラップ</span>
         </button>
@@ -441,9 +438,6 @@ body{margin:0;background:var(--sky-bot);overscroll-behavior:none;word-break:keep
         </button>
         <button class="gamecard gamerow-nyanko" id="openNyanko" type="button">
           <span class="gc-ic">🐱</span><span class="gc-label">にゃんこ<br>RUN</span>
-        </button>
-        <button class="gamecard gamerow-horse" id="openHorse" type="button">
-          <span class="gc-ic">🐴</span><span class="gc-label">ポニー<br>ダービー</span>
         </button>
         <button class="gamecard gamerow-marble" id="openMarble" type="button">
           <span class="gc-ic">🔮</span><span class="gc-label">ころころ<br>レース</span>
@@ -509,9 +503,6 @@ body{margin:0;background:var(--sky-bot);overscroll-behavior:none;word-break:keep
 
       <div id="rankSelectView">
         <div style="display:flex;flex-direction:column;gap:10px;margin-bottom:4px;">
-          <button class="gamerow gamerow-catch" id="rankSelectCatch" type="button">
-            <span class="ic">👑</span><span class="label">プリンセスキャッチ</span><span class="arrow">›</span>
-          </button>
           <button class="gamerow gamerow-unicorn" id="rankSelectUnicorn" type="button">
             <span class="ic">🦄</span><span class="label">ユニコーンフラップ</span><span class="arrow">›</span>
           </button>
@@ -520,9 +511,6 @@ body{margin:0;background:var(--sky-bot);overscroll-behavior:none;word-break:keep
           </button>
           <button class="gamerow gamerow-nyanko" id="rankSelectNyanko" type="button">
             <span class="ic">🐱</span><span class="label">にゃんこRUN</span><span class="arrow">›</span>
-          </button>
-          <button class="gamerow gamerow-horse" id="rankSelectHorse" type="button">
-            <span class="ic">🐴</span><span class="label">ポニーダービー</span><span class="arrow">›</span>
           </button>
           <button class="gamerow gamerow-pegasus" id="rankSelectPegasus" type="button">
             <span class="ic">🪽</span><span class="label">ペガサス 空のたび</span><span class="arrow">›</span>
@@ -1621,9 +1609,6 @@ body{margin:0;background:var(--sky-bot);overscroll-behavior:none;word-break:keep
     showRankSelect();
     rankOverlay.classList.add("show");
   });
-  document.getElementById("rankSelectCatch").addEventListener("click", function(){
-    showRankScoreFor("scores", "👑 プリンセスキャッチ");
-  });
   document.getElementById("rankSelectUnicorn").addEventListener("click", function(){
     showRankScoreFor("unicorn_scores", "🦄 ユニコーンフラップ");
   });
@@ -1632,9 +1617,6 @@ body{margin:0;background:var(--sky-bot);overscroll-behavior:none;word-break:keep
   });
   document.getElementById("rankSelectNyanko").addEventListener("click", function(){
     showRankScoreFor("nyanko_scores", "🐱 にゃんこRUN");
-  });
-  document.getElementById("rankSelectHorse").addEventListener("click", function(){
-    showRankScoreFor("horse_scores", "🐴 ポニーダービー");
   });
   document.getElementById("rankSelectPegasus").addEventListener("click", function(){
     showRankScoreFor("breaker_scores", "🪽 ペガサス 空のたび");
@@ -1915,10 +1897,6 @@ body{margin:0;background:var(--sky-bot);overscroll-behavior:none;word-break:keep
     stopMusic();
     gameOverlay.classList.remove("show");
   }
-  document.getElementById("openGame").addEventListener("click", function(){
-    gameSelectOverlay.classList.remove("show");
-    openGame();
-  });
   document.getElementById("btnCatchStart").addEventListener("click", beginCatchPlay);
   document.getElementById("quitGame").addEventListener("click", closeGameOverlay);
   document.getElementById("playAgain").addEventListener("click", beginCatchPlay);
@@ -2115,9 +2093,6 @@ body{margin:0;background:var(--sky-bot);overscroll-behavior:none;word-break:keep
   });
   document.getElementById("openNyanko").addEventListener("click", function(){
     window.location.href = "nyanko-run.html";
-  });
-  document.getElementById("openHorse").addEventListener("click", function(){
-    window.location.href = "horse-race.html";
   });
   document.getElementById("openMarble").addEventListener("click", function(){
     window.location.href = "marble-race.html";
