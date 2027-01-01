@@ -437,7 +437,8 @@
     lastCannonAt: -9999, // G.distance value when the last cannon was placed
     firstCannonDone: false,
     lastDiveAt: -9999,   // G.distance value when the last dive pad was placed
-    firstDiveDone: false
+    firstDiveDone: false,
+    lastHillAt: -9999    // G.distance value when the last sustained hill was placed
   };
 
   function tierForDistance(d){
@@ -555,10 +556,38 @@
     GEN.lastDiveAt = distAtSpawn;
   }
 
+  // A sustained multi-segment hill: ramps up toward the crest over a couple
+  // of segments, holds briefly along the ridge, then ramps back down. Unlike
+  // the independent +/-40px wobbles the plain-ground branches use (which
+  // average out to flat over a few segments), this reads as an actual
+  // mountain the cat runs up and over - the "big hill climb" identity of the
+  // original Chari Sou that small per-segment noise alone couldn't produce.
+  function spawnHillChunk(){
+    var startY = GEN.currentY;
+    var crestY = ELEV_MIN + Math.random() * 20;
+    var steps = 2 + Math.floor(Math.random() * 2), i, t;
+    for (i = 1; i <= steps; i++){
+      t = i / steps;
+      spawnGround(95 + Math.random() * 45, startY + (crestY - startY) * t);
+    }
+    spawnGround(90 + Math.random() * 70); // hold the ridge briefly
+    steps = 2 + Math.floor(Math.random() * 2);
+    for (i = 1; i <= steps; i++){
+      t = i / steps;
+      spawnGround(100 + Math.random() * 55, crestY + (GROUND_Y - crestY) * t);
+    }
+  }
+
   function spawnNextChunk(){
     var d = G.distance;
     var tier = tierForDistance(d);
     if (tier === 0){ spawnGround(200 + Math.random() * 120); return; }
+
+    if ((d - GEN.lastHillAt) > 480 && Math.random() < 0.4){
+      spawnHillChunk();
+      GEN.lastHillAt = d;
+      return;
+    }
 
     if (!GEN.firstCannonDone && d > 700){
       spawnCannonChunk(d);
