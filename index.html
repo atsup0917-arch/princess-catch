@@ -153,6 +153,9 @@ body{margin:0;background:var(--sky-bot);overscroll-behavior:none;word-break:keep
 .gamerow-horse{background:linear-gradient(180deg,#C8F2B8,#5aa851);}
 .gamerow-marble{background:linear-gradient(180deg,#BDE6FF,#4fa8e8);}
 .gamerow-pegasus{background:linear-gradient(180deg,#FFD3E8,#8f86e8);}
+.gamerow-pet{background:linear-gradient(180deg,#FFCF8A,#FF7FA8);text-decoration:none;}
+.petrow{display:flex;gap:10px;justify-content:center;padding:0 16px;margin:6px 0;position:relative;z-index:2;}
+.petrow a{flex:1;max-width:180px;text-align:center;text-decoration:none;font-family:var(--font-body);font-weight:700;font-size:14px;color:#fff;padding:9px 6px;border-radius:999px;background:linear-gradient(180deg,#FFCF8A,#FF7FA8);box-shadow:0 4px 0 rgba(0,0,0,.12);}
 
 /* ---------- shared overlay ---------- */
 .overlay{position:fixed;inset:0;z-index:30;display:none;}
@@ -400,6 +403,8 @@ body{margin:0;background:var(--sky-bot);overscroll-behavior:none;word-break:keep
     </div>
   </div>
 
+  <div class="petrow"><a href="pets.html">🥚 ガチャ</a><a href="pets.html">🐾 ペット・おせわ</a></div>
+
   <button class="playbtn" id="openGameSelect" type="button">
     <span class="ic">🎮</span><span class="label">あそぶ</span>
   </button>
@@ -436,6 +441,9 @@ body{margin:0;background:var(--sky-bot);overscroll-behavior:none;word-break:keep
         <button class="gamecard gamerow-pegasus" id="openPegasus" type="button">
           <span class="gc-ic">🪽</span><span class="gc-label">ペガサス<br>空のたび</span>
         </button>
+        <a class="gamecard gamerow-pet" href="pets.html#game">
+          <span class="gc-ic">🐾</span><span class="gc-label">ペット<br>アタック</span>
+        </a>
       </div>
       <button class="bigbtn secondary" id="closeGameSelect" style="margin-top:14px;">とじる</button>
     </div>
@@ -1066,7 +1074,7 @@ body{margin:0;background:var(--sky-bot);overscroll-behavior:none;word-break:keep
     document.getElementById("newStickerOverlay").classList.remove("show");
   });
   document.getElementById("resetConfirmYes").addEventListener("click", function(){
-    try{ localStorage.removeItem(STICKER_KEY); localStorage.removeItem("princesscatch-today"); localStorage.removeItem(HANKO_KEY); }catch(e){}
+    try{ localStorage.removeItem(STICKER_KEY); localStorage.removeItem("princesscatch-today"); localStorage.removeItem(HANKO_KEY); localStorage.removeItem("princesscatch-pets"); }catch(e){}
   }, true);
 
   document.getElementById("bigStamp").addEventListener("click", function(){
