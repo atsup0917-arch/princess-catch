@@ -249,7 +249,7 @@ delete save.stars;delete save.offset;if(typeof save.friend!=='string')delete sav
 var SKEY='princesscatch-save-v1';
 function wallet(){try{return JSON.parse(localStorage.getItem(SKEY)||'{}')||{}}catch(e){return{}}}
 Object.defineProperty(save,'stars',{enumerable:false,get:function(){return wallet().points||0},set:function(v){var w=wallet();w.points=v;try{localStorage.setItem(SKEY,JSON.stringify(w))}catch(e){}}});
-var admin=false;try{admin=localStorage.getItem('princesscatch-player-name')==='あつし'}catch(e){}
+var admin=false;try{admin=localStorage.getItem('princesscatch-dev-admin')==='1'}catch(e){}
 var mode=location.hash==='#game'?'game':location.hash==='#gacha'?'gacha':'room',room=mode==='room';
 function keep(){try{localStorage.setItem('princesscatch-pets',JSON.stringify(save))}catch(e){}publishPet()}
 var gc=null,shadows={};
