@@ -2,7 +2,7 @@
 <html lang="ja">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" type="image/png" sizes="32x32" href="icons/icon-32.png">
 <link rel="icon" type="image/png" sizes="16x16" href="icons/icon-16.png">
@@ -264,6 +264,10 @@
     border:3px solid transparent; border-radius:12px; padding:5px 0; cursor:pointer; }
   .rival-option img{ display:block; height:44px; max-width:100%; margin:0 auto 2px; object-fit:contain; }
   .rival-option.selected{ border-color:var(--pink-deep); background:#fff0f7; }
+/* iPhoneの時計・電池の下と、下のバーをよける */
+  .overlay{ padding:calc(14px + env(safe-area-inset-top,0px)) 14px calc(14px + env(safe-area-inset-bottom,0px)); box-sizing:border-box; }
+  @media (display-mode: standalone){ html,body{ height:100vh; } }
+  .tilt-buttons .tilt-btn{ margin-bottom:env(safe-area-inset-bottom,0px); }
 </style>
 </head>
 <body>

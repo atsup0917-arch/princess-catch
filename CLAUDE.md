@@ -59,6 +59,7 @@
   絵はファイル内に埋め込み。
 
 全ゲーム共通の決まり(2026-12-31):
+- 画面の上は iPhone の時計・電池の下になると押せないので、viewport に `viewport-fit=cover` を付け、上の部品に `env(safe-area-inset-top)` の余白を足す
 - 消音は `localStorage` の `princesscatch-muted`(1=消音)を全ゲームで共有する
 - ゲームを始めたら `princesscatch-today` に印を付ける(ホームの「今日のミッション」が数える)
 - 画面を切り替えたら音を止める(`visibilitychange`)。遊び方は文章でなく `.howto-pics` の絵で出す

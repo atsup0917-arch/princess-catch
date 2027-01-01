@@ -2,7 +2,7 @@
 <html lang="ja">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>プリンセスキャッチ</title>
 <link rel="manifest" href="manifest.json">
 <link rel="icon" type="image/png" sizes="32x32" href="icons/icon-32.png">
@@ -52,7 +52,7 @@ body{margin:0;background:var(--sky-bot);overscroll-behavior:none;word-break:keep
 .topbar{
   position:relative;z-index:5;
   display:flex;justify-content:space-between;align-items:center;
-  padding:14px 12px 0;gap:6px;
+  padding:calc(14px + env(safe-area-inset-top,0px)) 12px 0;gap:6px;
 }
 .pill{
   display:flex;align-items:center;gap:6px;cursor:pointer;border:none;
@@ -171,7 +171,7 @@ body{margin:0;background:var(--sky-bot);overscroll-behavior:none;word-break:keep
 #gameOverlay .backdrop-wash{backdrop-filter:blur(1.5px);}
 
 /* ---------- catch game ---------- */
-.game-hud{position:relative;z-index:2;display:flex;align-items:center;justify-content:space-between;padding:14px 16px 0;}
+.game-hud{position:relative;z-index:2;display:flex;align-items:center;justify-content:space-between;padding:calc(14px + env(safe-area-inset-top,0px)) 16px 0;}
 .hud-left{display:flex;flex-direction:column;gap:2px;}
 .lives{font-size:18px;letter-spacing:2px;}
 .score-row{display:flex;align-items:baseline;gap:6px;font-family:var(--font-display);}
@@ -374,6 +374,9 @@ body{margin:0;background:var(--sky-bot);overscroll-behavior:none;word-break:keep
   #bigStamp{ width:150px; height:150px; border-radius:50%; border:6px solid #ff5fa2; background:#fff0f7; font-size:80px; cursor:pointer;
     box-shadow:0 10px 0 #e8a8c6; margin:6px auto 16px; display:block; }
   #bigStamp.press{ transform:translateY(9px) scale(.94); box-shadow:0 1px 0 #e8a8c6; }
+  /* iPhoneの時計・電池の下をよける */
+  #gameSelectOverlay .rank-card, #rankOverlay .rank-card, .summary-card, .bonus-card, .rank-card{ max-height:calc(100% - 2 * env(safe-area-inset-top,0px) - 12px); overflow-y:auto; }
+  @media (display-mode: standalone){ #app{ min-height:100vh; } }
 </style>
 </head>
 <body>
