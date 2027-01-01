@@ -154,6 +154,9 @@ body{margin:0;background:var(--sky-bot);overscroll-behavior:none;word-break:keep
 .gamerow-marble{background:linear-gradient(180deg,#BDE6FF,#4fa8e8);}
 .gamerow-pegasus{background:linear-gradient(180deg,#FFD3E8,#8f86e8);}
 .gamerow-pet{background:linear-gradient(180deg,#FFCF8A,#FF7FA8);text-decoration:none;}
+#homePet{position:absolute;right:4%;bottom:7%;z-index:2;width:28%;max-width:130px;display:none;-webkit-tap-highlight-color:transparent;}
+#homePet img{display:block;width:100%;filter:drop-shadow(0 6px 6px rgba(80,50,120,.25));animation:petHop 2.4s ease-in-out infinite;}
+@keyframes petHop{0%,100%{transform:translateY(0)}50%{transform:translateY(-7px)}}
 .petrow{display:flex;gap:10px;justify-content:center;padding:0 16px;margin:6px 0;position:relative;z-index:2;}
 .petrow a{flex:1;max-width:180px;text-align:center;text-decoration:none;font-family:var(--font-body);font-weight:700;font-size:14px;color:#fff;padding:9px 6px;border-radius:999px;background:linear-gradient(180deg,#FFCF8A,#FF7FA8);box-shadow:0 4px 0 rgba(0,0,0,.12);}
 
@@ -397,6 +400,7 @@ body{margin:0;background:var(--sky-bot);overscroll-behavior:none;word-break:keep
     <span class="petal" style="left:68%;font-size:11px;animation-duration:10s;animation-delay:1.2s;">🌷</span>
     <span class="petal" style="left:85%;font-size:14px;animation-duration:12s;animation-delay:7s;">🌸</span>
     <div id="hankoLayer"></div>
+    <a id="homePet" href="pets.html" aria-label="ペットのおへや"><img alt="ペット"></a>
     <button type="button" id="openHanko">🖌️<span>はんこ</span></button>
     <div class="princess-stage" id="princessStage">
       <img class="princess-img" id="princessImg" src="" alt="プリンセス">
@@ -2119,5 +2123,28 @@ body{margin:0;background:var(--sky-bot);overscroll-behavior:none;word-break:keep
 })();
 </script>
 
+<script>
+// ホームに、ペットのおへやで選んでいる子を出す(記録は princesscatch-pets)
+(function(){
+  function show(){
+    var a = document.getElementById("homePet"), save = null, admin = false;
+    try{ save = JSON.parse(localStorage.getItem("princesscatch-pets")); admin = localStorage.getItem("princesscatch-player-name") === "あつし"; }catch(e){}
+    var own = (save && save.own) || {}, i = save ? save.pick : undefined;
+    if(!(i >= 0 && i <= 3) || (!admin && own[i] === undefined)){
+      i = -1;
+      for(var k=0;k<4;k++){ if(admin || own[k] !== undefined){ i = k; break; } }
+    }
+    if(i < 0){ a.style.display = "none"; return; }
+    var days = (save && save.days && save.days[i]) || 0;
+    if(admin) days = Math.max(7, days);
+    var st = days >= 7 ? 2 : days >= 3 ? 1 : 0;
+    a.querySelector("img").src = "pets/p" + i + "_" + st + ".webp";
+    a.style.width = [24,28,36][st] + "%";
+    a.style.display = "block";
+  }
+  show();
+  window.addEventListener("pageshow", show);
+})();
+</script>
 </body>
 </html>

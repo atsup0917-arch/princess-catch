@@ -49,6 +49,7 @@
   自己ベストは `princesscatch-pegasus-best`。家族ランキングは `breaker_scores` を再利用(ルール変更なしで書けるため。
   `index.html` 側で2027-01-01 12:00より前=フルーツブレイカーの記録を除き、ひとり1行)。自動確認は `window.__sky`
 
+- ホームには選んでいるペットを表示(`#homePet`、絵は `pets/p{種類0-3}_{段階0-2}.webp`。pets.html の絵を変えたらこちらも作り直す)
 - `pets.html` — ペットのおへや(ガチャ・おせわ)と「ペットアタック」(9本目、2027-01-01)。`#game` がゲーム、なしがおへや。
   ペットの記録は `princesscatch-pets`(本体の `loadState()` が知らない項目を捨てるので別キー)、⭐は `princesscatch-save-v1` の points。
   3日分で中間・7日分で最終進化。ガチャでかぶると成長+1日(最終進化後はひっさつハート)。
