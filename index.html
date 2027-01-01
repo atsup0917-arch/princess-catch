@@ -167,13 +167,9 @@ body{margin:0;background:var(--sky-bot);overscroll-behavior:none;word-break:keep
 .overlay{position:fixed;inset:0;z-index:30;display:none;}
 .overlay.show{display:block;}
 .backdrop-wash{position:absolute;inset:0;background:linear-gradient(180deg,rgba(255,236,246,.95),rgba(217,240,255,.95));}
-#gameOverlay{
-  background-image:var(--home-bg);background-size:cover;background-position:center bottom;
-  background-color:var(--sky-bot);
-}
-#gameOverlay .backdrop-wash{backdrop-filter:blur(1.5px);}
 
-/* ---------- catch game ---------- */
+/* ---------- catch game (CSSのみ、対応するDOM/JSは削除済み。他の画面と共用の
+   .summary-card/.bigbtn/.ranklist等はこの節の下の方に混在しているため未整理) ---------- */
 .game-hud{position:relative;z-index:2;display:flex;align-items:center;justify-content:space-between;padding:calc(14px + env(safe-area-inset-top,0px)) 16px 0;}
 .hud-left{display:flex;flex-direction:column;gap:2px;}
 .lives{font-size:18px;letter-spacing:2px;}
@@ -397,6 +393,7 @@ body{margin:0;background:var(--sky-bot);overscroll-behavior:none;word-break:keep
       <button class="pill" id="namePill" type="button">👤 とうろく</button>
     </div>
     <div class="topbar-right">
+      <button class="pill pill-icon" id="muteBtn" type="button" aria-label="おとの きりかえ">🔊</button>
       <button class="pill pill-icon" id="openWardrobe" type="button" aria-label="きがえ">👗</button>
       <button class="pill" id="rankPill" type="button">🏆 ランキング</button>
     </div>
@@ -458,47 +455,6 @@ body{margin:0;background:var(--sky-bot);overscroll-behavior:none;word-break:keep
     </div>
   </div>
 
-  <!-- catch / bomb score game -->
-  <div class="overlay" id="gameOverlay">
-    <div class="backdrop-wash" id="gameBackdropWash"></div>
-    <div class="game-hud">
-      <div class="hud-left">
-        <div class="lives" id="livesRow"><span id="livesHearts">❤❤❤</span><span class="shield-badge" id="shieldBadge"></span></div>
-        <div class="score-row"><span class="num" id="scoreNum">0</span><span class="combo-tag" id="comboTag">×2</span></div>
-      </div>
-      <div style="display:flex;gap:8px;">
-        <button class="quitbtn" id="muteBtn">🔊</button>
-        <button class="quitbtn" id="quitGame">とじる</button>
-      </div>
-    </div>
-    <div class="catchzone" id="catchzone"></div>
-    <div class="stage-banner" id="stageBanner"></div>
-
-    <div class="summary-card" id="catchStartCard">
-      <h2>👑 プリンセスキャッチ</h2>
-      <p style="font-size:13px;color:var(--ink-soft);margin:0 0 10px;">おちてくる ものを タップで キャッチしよう!</p>
-      <div class="howto-pics">
-            <div><b>👆</b>タッチして<br>キャッチ</div>
-            <div><b>⭐💖</b>5てん</div>
-            <div><b>🍬</b>1てん</div>
-            <div><b>🪄</b>ゆっくりに<br>なる</div>
-            <div><b>🛡️</b>まもって<br>くれる</div>
-            <div><b>💣</b>さわらないで!</div>
-          </div>
-      <div class="rank-note" style="font-size:12px;margin:0 0 4px;">これまでの きろく TOP5</div>
-      <ul class="ranklist" id="startRankList"></ul>
-      <button class="bigbtn" id="btnCatchStart">あそぶ</button>
-    </div>
-
-    <div class="summary-card" id="summaryCard" style="display:none;">
-      <h2 id="summaryTitle">ゲームオーバー</h2>
-      <div class="bignum" id="summaryScore">0</div>
-      <div class="rank-note" id="summaryRankNote"></div>
-      <ul class="ranklist" id="rankList"></ul>
-      <button class="bigbtn" id="playAgain">もういちど</button>
-      <button class="bigbtn secondary" id="closeSummary">とじる</button>
-    </div>
-  </div>
 
   <!-- ranking viewer -->
   <div class="overlay" id="rankOverlay">
@@ -1093,8 +1049,6 @@ body{margin:0;background:var(--sky-bot);overscroll-behavior:none;word-break:keep
   function stickerImg(set, n){ return "stickers/" + set + n + ".webp"; }
   // あそんだ記録(T)から スタンプとシールを わたす。1日1回ずつ
   function syncStickers(T){
-    // キャッチで あそんでいる最中は じゃましない(とじたときに わたす)
-    if (document.getElementById("gameOverlay").classList.contains("show")) return;
     if (!T || !T.d || !Object.keys(T.g||{}).length) return;
     var b = loadBook(), fresh = [];
     if (b.stampDay !== T.d){
@@ -1160,8 +1114,15 @@ body{margin:0;background:var(--sky-bot);overscroll-behavior:none;word-break:keep
     document.getElementById("newStickerOverlay").classList.remove("show");
   });
   document.getElementById("resetConfirmYes").addEventListener("click", function(){
-    try{ localStorage.removeItem(STICKER_KEY); localStorage.removeItem("princesscatch-today"); localStorage.removeItem(HANKO_KEY); localStorage.removeItem("princesscatch-pets"); }catch(e){}
-  }, true);
+    try{
+      localStorage.removeItem(STICKER_KEY);
+      localStorage.removeItem("princesscatch-today");
+      localStorage.removeItem(HANKO_KEY);
+      localStorage.removeItem("princesscatch-pets");
+      localStorage.removeItem(STORAGE_KEY);
+    }catch(e){}
+    window.location.reload();
+  });
 
   document.getElementById("bigStamp").addEventListener("click", function(){
     var btn = this, b = loadBook(), today = new Date().toDateString(), fresh = [];
@@ -1737,272 +1698,6 @@ body{margin:0;background:var(--sky-bot);overscroll-behavior:none;word-break:keep
   document.getElementById("resetConfirmNo").addEventListener("click", function(){
     resetConfirmOverlay.classList.remove("show");
   });
-  document.getElementById("resetConfirmYes").addEventListener("click", function(){
-    try{ localStorage.removeItem(STORAGE_KEY); }catch(e){}
-    window.location.reload();
-  });
-
-  /* ---- catch / bomb score game ---- */
-  var gameOverlay = document.getElementById("gameOverlay");
-  var catchzone = document.getElementById("catchzone");
-  var livesRow = document.getElementById("livesRow");
-  var livesHearts = document.getElementById("livesHearts");
-  var shieldBadge = document.getElementById("shieldBadge");
-  var scoreNum = document.getElementById("scoreNum");
-  var comboTag = document.getElementById("comboTag");
-  var stageBanner = document.getElementById("stageBanner");
-  var summaryCard = document.getElementById("summaryCard");
-  var catchStartCard = document.getElementById("catchStartCard");
-  var summaryTitle = document.getElementById("summaryTitle");
-  var summaryScore = document.getElementById("summaryScore");
-  var summaryRankNote = document.getElementById("summaryRankNote");
-  var rankList = document.getElementById("rankList");
-
-  var SMALL_EMOJI_SETS = [
-    ["🍬","🍭","🍓"],
-    ["🍬","🍭","🍇"],
-    ["🍰","🧁","🍪"],
-    ["🍉","🍑","🍒"],
-    ["🍩","🍫","🍊"],
-    ["🎀","🌸","💎"]
-  ];
-  var STAGE_TABLE = [
-    {threshold:0,   spawnMs:1500, durMin:4.0, durMax:5.2, w:{small:60,star:16,heart:16,bomb:6, wand:3,shield:3}},
-    {threshold:30,  spawnMs:1350, durMin:3.5, durMax:4.6, w:{small:53,star:18,heart:18,bomb:9, wand:3,shield:3}},
-    {threshold:70,  spawnMs:1200, durMin:3.1, durMax:4.1, w:{small:48,star:19,heart:19,bomb:12,wand:3,shield:3}},
-    {threshold:120, spawnMs:1050, durMin:2.7, durMax:3.6, w:{small:43,star:20,heart:20,bomb:15,wand:3,shield:3}},
-    {threshold:180, spawnMs:930,  durMin:2.4, durMax:3.2, w:{small:38,star:21,heart:21,bomb:18,wand:4,shield:4}},
-    {threshold:260, spawnMs:820,  durMin:2.1, durMax:2.8, w:{small:34,star:22,heart:22,bomb:20,wand:4,shield:4}}
-  ];
-  var STAGE_TINTS = [
-    "linear-gradient(180deg,rgba(255,236,246,.6),rgba(217,240,255,.62))",
-    "linear-gradient(180deg,rgba(255,232,220,.6),rgba(217,236,255,.62))",
-    "linear-gradient(180deg,rgba(255,224,200,.6),rgba(214,224,255,.62))",
-    "linear-gradient(180deg,rgba(255,210,190,.62),rgba(206,210,255,.64))",
-    "linear-gradient(180deg,rgba(255,196,196,.64),rgba(186,188,250,.66))",
-    "linear-gradient(180deg,rgba(236,176,220,.68),rgba(150,150,235,.7))"
-  ];
-  function getStageIndex(score){
-    for(var i=STAGE_TABLE.length-1;i>=0;i--){ if(score>=STAGE_TABLE[i].threshold) return i; }
-    return 0;
-  }
-  function pickType(weights){
-    var total=0, k;
-    for(k in weights) total+=weights[k];
-    var r = Math.random()*total;
-    for(k in weights){ if(r<weights[k]) return k; r-=weights[k]; }
-    return "small";
-  }
-
-  var gameActive=false, score=0, misses=0, combo=0, curStageIdx=0, spawnTimer=null;
-  var shieldCount=0, slowMoActive=false, slowMoTimer=null, lastMultTier=1;
-  var gameBackdropWash = document.getElementById("gameBackdropWash");
-
-  function livesHtml(){ return "❤".repeat(3-misses) + "🤍".repeat(misses); }
-  function multiplierFor(c){ if(c>=15) return 5; if(c>=10) return 3; if(c>=5) return 2; return 1; }
-
-  function updateHud(){
-    livesHearts.textContent = livesHtml();
-    shieldBadge.textContent = shieldCount>0 ? " 🛡️×"+shieldCount : "";
-    scoreNum.textContent = score;
-    var mult = multiplierFor(combo);
-    if(mult>1){ comboTag.textContent = "×"+mult; comboTag.classList.add("show"); }
-    else { comboTag.classList.remove("show"); }
-    if(mult !== lastMultTier){
-      if(mult>lastMultTier && mult>=3){
-        comboTag.classList.remove("pop"); void comboTag.offsetWidth; comboTag.classList.add("pop");
-        chime(mult>=5?1175:988, .22);
-      }
-      gameOverlay.classList.toggle("combo-x3", mult===3);
-      gameOverlay.classList.toggle("combo-x5", mult===5);
-      lastMultTier = mult;
-    }
-  }
-
-  function maybeStageUp(){
-    var idx = getStageIndex(score);
-    if(idx !== curStageIdx){
-      curStageIdx = idx;
-      gameBackdropWash.style.background = STAGE_TINTS[Math.min(idx,STAGE_TINTS.length-1)];
-      stageBanner.textContent = "ステージ " + (idx+1) + "！";
-      stageBanner.classList.add("show");
-      chime(880,.12); setTimeout(function(){ chime(1047,.18); },120);
-      setTimeout(function(){ stageBanner.classList.remove("show"); }, 1100);
-    }
-  }
-
-  function activateSlowMo(){
-    slowMoActive = true;
-    clearTimeout(slowMoTimer);
-    stageBanner.textContent = "🪄 スローモーション！";
-    stageBanner.classList.add("show");
-    setTimeout(function(){ stageBanner.classList.remove("show"); }, 1000);
-    slowMoTimer = setTimeout(function(){ slowMoActive = false; }, 5000);
-  }
-
-  function popItem(el){
-    el.classList.add("popping");
-    setTimeout(function(){ el.remove(); }, 220);
-  }
-
-  function spawnItem(){
-    var stage = STAGE_TABLE[curStageIdx];
-    var type = pickType(stage.w);
-    var el = document.createElement("span");
-    el.className = "falling";
-    var size = 22 + Math.random()*20;
-    el.style.fontSize = size+"px";
-    var isBomb = type==="bomb";
-    var isBonus = type==="wand" || type==="shield";
-    var value = 1;
-    if(type==="small"){
-      var smallSet = SMALL_EMOJI_SETS[Math.min(curStageIdx, SMALL_EMOJI_SETS.length-1)];
-      el.textContent = smallSet[Math.floor(Math.random()*smallSet.length)];
-      value=1;
-    }
-    else if(type==="star"){ el.textContent = "⭐"; value=5; }
-    else if(type==="heart"){ el.textContent = "💖"; value=5; }
-    else if(type==="wand"){ el.textContent = "🪄"; el.classList.add("wand-item"); el.style.width=(size+14)+"px"; el.style.height=(size+14)+"px"; value=3; }
-    else if(type==="shield"){ el.textContent = "🛡️"; el.classList.add("shield-item"); el.style.width=(size+14)+"px"; el.style.height=(size+14)+"px"; value=3; }
-    else { el.textContent = "💣"; el.classList.add("bomb-item"); el.style.width=(size+14)+"px"; el.style.height=(size+14)+"px"; value=0; }
-
-    var leftPct = 8 + Math.random()*78;
-    var dur = stage.durMin + Math.random()*(stage.durMax-stage.durMin);
-    if(slowMoActive) dur *= 1.8;
-    el.style.left = leftPct+"vw";
-    el.style.animationDuration = isBonus ? (dur+"s, 1s") : (dur+"s");
-    catchzone.appendChild(el);
-
-    var done = false;
-    function onGround(){
-      if(done) return; done = true;
-      el.remove();
-      if(!isBomb && !isBonus){
-        misses++; combo=0; updateHud();
-        if(misses>=3){ endGame("miss"); }
-      }
-    }
-    el.addEventListener("animationend", onGround);
-    el.addEventListener("pointerdown", function(){
-      if(done) return; done = true;
-      var rect = el.getBoundingClientRect();
-      if(isBomb && shieldCount<=0){
-        el.remove();
-        endGame("bomb");
-        return;
-      }
-      popItem(el);
-      if(isBomb){
-        shieldCount--;
-        spawnParticle("🛡️", rect.left+rect.width/2, rect.top);
-        chime(880,.2);
-        updateHud();
-        return;
-      }
-      if(type==="wand"){
-        activateSlowMo();
-        addPoints(value); score += value;
-        spawnParticle("+"+value, rect.left+rect.width/2, rect.top);
-        chime(1047,.2);
-        updateHud();
-        return;
-      }
-      if(type==="shield"){
-        shieldCount = Math.min(shieldCount+1, 2);
-        addPoints(value); score += value;
-        spawnParticle("🛡️+1", rect.left+rect.width/2, rect.top);
-        chime(784,.18);
-        updateHud();
-        return;
-      }
-      combo++;
-      var pts = value * multiplierFor(combo);
-      score += pts;
-      addPoints(pts);
-      spawnParticle("+"+pts, rect.left+rect.width/2, rect.top);
-      chime(700 + Math.min(combo,10)*30, .12);
-      updateHud();
-      maybeStageUp();
-    });
-  }
-
-  function startSpawning(){
-    if(!gameActive) return;
-    spawnItem();
-    var ms = STAGE_TABLE[curStageIdx].spawnMs;
-    if(slowMoActive) ms *= 1.8;
-    spawnTimer = setTimeout(startSpawning, ms);
-  }
-
-  function openGame(){
-    gameActive = false;
-    catchzone.innerHTML = "";
-    summaryCard.style.display = "none";
-    gameOverlay.classList.remove("combo-x3","combo-x5","game-shake");
-    gameBackdropWash.style.background = STAGE_TINTS[0];
-    renderRankList(document.getElementById("startRankList"));
-    catchStartCard.style.display = "block";
-    gameOverlay.classList.add("show");
-  }
-  function beginCatchPlay(){
-    try{ var T = JSON.parse(localStorage.getItem("princesscatch-today")||"{}"), D = new Date().toDateString(); if (T.d !== D) T = {d:D, g:{}, done:false}; T.g["catch"] = 1; localStorage.setItem("princesscatch-today", JSON.stringify(T)); }catch(e){}
-    score=0; misses=0; combo=0; curStageIdx=0; gameActive=true;
-    shieldCount=0; slowMoActive=false; clearTimeout(slowMoTimer); lastMultTier=1;
-    gameOverlay.classList.remove("combo-x3","combo-x5");
-    gameBackdropWash.style.background = STAGE_TINTS[0];
-    catchzone.innerHTML = "";
-    summaryCard.style.display = "none";
-    catchStartCard.style.display = "none";
-    updateHud();
-    startSpawning();
-    startMusic();
-  }
-  function endGame(reason){
-    gameActive = false;
-    clearTimeout(spawnTimer);
-    clearTimeout(slowMoTimer);
-    catchzone.innerHTML = "";
-    stopMusic();
-    if(reason==="bomb"){
-      gameOverlay.classList.add("game-shake");
-      chime(140,.4,"sawtooth");
-      setTimeout(function(){ gameOverlay.classList.remove("game-shake"); }, 420);
-    } else {
-      chime(220,.3,"triangle");
-    }
-    var today = new Date().toLocaleDateString("ja-JP",{month:"numeric",day:"numeric"});
-    state.highScores.forEach(function(e){ e.justAdded=false; });
-    state.highScores.push({score:score, date:today, justAdded:true});
-    state.highScores.sort(function(a,b){ return b.score-a.score; });
-    var rankIdx = state.highScores.findIndex(function(e){ return e.justAdded; });
-    state.highScores = state.highScores.slice(0,5);
-    saveState();
-
-    summaryTitle.textContent = reason==="bomb" ? "爆弾にあたっちゃった！" : "ゲームオーバー";
-    summaryScore.textContent = "⭐ "+score;
-    if(rankIdx>=0 && rankIdx<5){
-      summaryRankNote.textContent = (rankIdx===0) ? "🎉 1い！ あたらしいきろく！" : (rankIdx+1)+"いに ランクイン！";
-      spawnConfettiBurst(16);
-    } else {
-      summaryRankNote.textContent = "";
-    }
-    renderRankList(rankList, score);
-    submitSharedScore(score);
-    setTimeout(function(){ summaryCard.style.display = "block"; }, reason==="bomb" ? 450 : 50);
-  }
-  function closeGameOverlay(){
-    setTimeout(updateGoalBar, 0);
-    gameActive = false;
-    clearTimeout(spawnTimer);
-    clearTimeout(slowMoTimer);
-    catchzone.innerHTML = "";
-    stopMusic();
-    gameOverlay.classList.remove("show");
-  }
-  document.getElementById("btnCatchStart").addEventListener("click", beginCatchPlay);
-  document.getElementById("quitGame").addEventListener("click", closeGameOverlay);
-  document.getElementById("playAgain").addEventListener("click", beginCatchPlay);
-  document.getElementById("closeSummary").addEventListener("click", closeGameOverlay);
 
   /* ---- game select ---- */
   var gameSelectOverlay = document.getElementById("gameSelectOverlay");
