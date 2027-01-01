@@ -848,8 +848,9 @@ body{margin:0;background:var(--sky-bot);overscroll-behavior:none;word-break:keep
   // and overwriting the list with stale data from the tab the user already
   // switched away from.
   var rankRequestToken = 0;
-  // ゲーム そうごう: ゲームごとの ひとりの いちばん いい点を そのまま たす(ころころレースは タイムなので 入れない)
-  var TOTAL_GAMES = ["unicorn_scores","jewel_scores","nyanko_scores","breaker_scores"];
+  // ゲーム そうごう: どのゲームも 1い=100てん に そろえて(ころころレースは はやい人ほど たかい)、
+  // 全ゲームの 平均を 出す。あそんでいない ゲームは 0てん
+  var TOTAL_GAMES = ["unicorn_scores","jewel_scores","nyanko_scores","breaker_scores","marble_ghosts"];
   function gameRanking(name, weekOnly){
     var byTime = name === "marble_ghosts";
     var dateField = byTime ? "updatedAt" : "createdAt";
@@ -900,13 +901,16 @@ body{margin:0;background:var(--sky-bot);overscroll-behavior:none;word-break:keep
       if(myToken !== rankRequestToken) return;
       container.innerHTML = "";
       var total = {};
-      games.forEach(function(rows){
+      games.forEach(function(rows, g){
+        if(!rows.length) return;
+        var top = rows[0].v, byTime = TOTAL_GAMES[g] === "marble_ghosts"; // タイムは マイナスで 入っている
         rows.forEach(function(r){
           var k = "_" + r.name;
           if(!total[k]) total[k] = { name: r.name, pt: 0 };
-          total[k].pt += r.v;
+          total[k].pt += byTime ? 100 * top / r.v : top > 0 ? 100 * r.v / top : 0;
         });
       });
+      Object.keys(total).forEach(function(k){ total[k].pt = Math.round(total[k].pt / TOTAL_GAMES.length); });
       var list = Object.keys(total).map(function(k){ return total[k]; }).sort(function(a,b){ return b.pt - a.pt; }).slice(0,10);
       if(list.length === 0){ addRankNote(container, weekOnly ? "こんしゅうは まだ きろくが ないよ" : "まだきろくが ないよ。あそんでみよう！"); return; }
       var rank = 0;
@@ -914,7 +918,7 @@ body{margin:0;background:var(--sky-bot);overscroll-behavior:none;word-break:keep
         if(i === 0 || r.pt !== list[i-1].pt) rank = i + 1;
         addRankRow(container, String(rank), r.name, "🎖️" + r.pt + "てん");
       });
-      addRankNote(container, "ゲームごとの いちばん いい点を たしたよ(ころころレースは のぞく)");
+      addRankNote(container, "どのゲームも 1いを100てんにして、5つの 平均だよ");
     }).catch(function(e){
       if(myToken !== rankRequestToken) return;
       container.innerHTML = "";
