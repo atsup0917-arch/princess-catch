@@ -126,9 +126,12 @@ function gachaMenu(t){text('ペットガチャ',W/2,82,30);
  text('▶',154,208,24,'#ff9ecb');text(NAMES[3]+'（レア）',W/2,286,20);text(trait(3),W/2,311,14);text('ひっさつ：'+SPECIAL[3]+'（'+DESC[3]+'）',W/2,334,11,'#ffe36e');
  box(16,358,328,104,'rgba(255,255,255,.75)');text('でる かくりつ',W/2,378,13,'#ffe36e');var r=odds();
  for(var i=0;i<4;i++){var x=57+i*82;face(i,x,407,42,true,0);text(NAMES[i],x,438,11);text(Math.round(r[i]*10)/10+'%',x,456,14,i===3?'#ff9ecb':'#fff')}
- text('ドラゴンは 10かいめまでに かならず でるよ',W/2,482,12);
+ var pity=save.pity||0,pulls=[0,1,2,3].reduce(function(n,i){return n+(save.own[i]!==undefined?save.own[i]+1:0)},0);
+ text(pity>=9?'つぎは ドラゴン かくてい！':'ドラゴン かくていまで あと '+(10-pity)+'かい',W/2,483,15,'#ffe36e');
+ for(var n=0;n<10;n++){var cx=54+n*28;g.fillStyle=n<pity?'#ff6fae':'#fff';g.strokeStyle='#4a2f63';g.lineWidth=2;g.beginPath();g.arc(cx,583,n===9?12:9,0,7);g.fill();g.stroke();if(n===9){g.fillStyle='#ffd166';star(cx,583,9,'#ffd166')}}
+ text('これまで '+pulls+'かい ひいたよ',W/2,614,13);
  box(60,496,240,66,save.free||save.stars>=100?'#8f5fd6':'#a99cc4');text(save.free?'ガチャ（はじめは むりょう）':'ガチャ ⭐100',W/2,537,save.free?17:26);
- if(bannerT>0)text(banner,W/2,592,18,'#ff9ecb')}
+ if(bannerT>0)text(banner,W/2,636,15,'#ff9ecb')}
 function pickTap(p){var any=has(0)||has(1)||has(2)||has(3);
  if(p.y<60&&p.x<100){location.href='index.html';return}
  if(p.y<60&&p.x>110&&p.x<165){muted=!muted;try{localStorage.setItem('princesscatch-muted',muted?'1':'0')}catch(e){}return}
