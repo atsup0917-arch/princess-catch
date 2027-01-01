@@ -116,16 +116,24 @@ function friendsTap(p){
  if(f.tier===0){tone(200,.15,'square',.06);return}
  if(save.friend===f.name){delete save.friend;keep();tone(500,.15,'triangle',.12);return}
  save.friend=f.name;keep();tone(880,.2,'triangle',.14,1320);state='pick'}
-function gachaMenu(t){text('ペットガチャ',W/2,90,34);
- g.save();g.translate(180+Math.sin(t*3)*3,290);g.rotate(Math.sin(t*3)*.05);egg(0,'#ffd166',false);g.restore();
- text('なにが うまれるかな？',W/2,440,18,'#ffe36e');
- box(60,470,240,70,save.free||save.stars>=100?'#8f5fd6':'#a99cc4');text(save.free?'ガチャ（はじめは むりょう）':'ガチャ ⭐100',W/2,514,save.free?17:26);
- if(bannerT>0)text(banner,W/2,580,18,'#ff9ecb')}
+// いまの 排出率(startGacha の決まりと同じ): ドラゴン10%(10回目は必ず)、のこりは まだいない子が出やすい
+function odds(){if((save.pity||0)>=9)return[0,0,0,100];
+ var left=[0,1,2].filter(function(i){return !has(i)}),k=left.length,r=[0,1,2].map(function(i){var q=k===0||k===3?1/3:.3/3+(left.indexOf(i)>=0?.7/k:0);return q*90});
+ r.push(10);return r}
+function gachaMenu(t){text('ペットガチャ',W/2,82,30);
+ box(16,98,328,250,'rgba(255,255,255,.75)');text('★ こんかいの ピックアップ ★',W/2,122,17,'#ffe36e');
+ var j=Math.abs(Math.sin(t*3))*6;face(3,78,200,82,true,j);var fin=imgs[FINAL[3]];if(fin.complete&&fin.width){var z=fit2(fin,140);g.drawImage(fin,262-z[0]/2,196-z[1]/2-j/2,z[0],z[1])}
+ text('▶',154,208,24,'#ff9ecb');text(NAMES[3]+'（レア）',W/2,286,20);text(trait(3),W/2,311,14);text('ひっさつ：'+SPECIAL[3]+'（'+DESC[3]+'）',W/2,334,11,'#ffe36e');
+ box(16,358,328,104,'rgba(255,255,255,.75)');text('でる かくりつ',W/2,378,13,'#ffe36e');var r=odds();
+ for(var i=0;i<4;i++){var x=57+i*82;face(i,x,407,42,true,0);text(NAMES[i],x,438,11);text(Math.round(r[i]*10)/10+'%',x,456,14,i===3?'#ff9ecb':'#fff')}
+ text('ドラゴンは 10かいめまでに かならず でるよ',W/2,482,12);
+ box(60,496,240,66,save.free||save.stars>=100?'#8f5fd6':'#a99cc4');text(save.free?'ガチャ（はじめは むりょう）':'ガチャ ⭐100',W/2,537,save.free?17:26);
+ if(bannerT>0)text(banner,W/2,592,18,'#ff9ecb')}
 function pickTap(p){var any=has(0)||has(1)||has(2)||has(3);
  if(p.y<60&&p.x<100){location.href='index.html';return}
  if(p.y<60&&p.x>110&&p.x<165){muted=!muted;try{localStorage.setItem('princesscatch-muted',muted?'1':'0')}catch(e){}return}
  var inBtn=function(y,h){return p.x>60&&p.x<300&&p.y>y&&p.y<y+h};
- if(mode==='gacha'){if(inBtn(470,70))startGacha();return}
+ if(mode==='gacha'){if(inBtn(496,66))startGacha();return}
  if(room){for(var i=0;i<4;i++)if(has(i)&&Math.abs(p.x-(48+i*88))<43&&Math.abs(p.y-280)<75){team=[i];save.pick=i;keep();tone(600+i*120,.15,'triangle',.12)}
   if(any&&inBtn(430,60)){openCare(team[0]);tone(900,.15,'triangle',.12)}return}
  if(p.y>178&&p.y<212){var n=Math.floor((p.x-33)/100);if(n>=0&&n<3&&n<=cleared()){stage=n;tone(700,.12,'triangle',.12)}return}
