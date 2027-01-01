@@ -295,6 +295,7 @@ body{margin:0;background:var(--sky-bot);overscroll-behavior:none;word-break:keep
 .dcard.equipped{border-color:var(--accent-pink-deep);background:#FFE6F2;box-shadow:0 0 0 3px rgba(245,113,174,.18);}
 .dcard .cost{display:flex;align-items:center;gap:2px;color:var(--accent-gold);text-shadow:0 1px 0 rgba(0,0,0,.08);}
 .dcard .dname{text-align:center;line-height:1.25;}
+.gift-chip small{display:block;font-size:11px;color:var(--accent-pink-deep);line-height:1.3;}
 .gift-chip{border:2px solid var(--line);border-radius:999px;padding:8px 14px;
   font-family:var(--font-body);font-weight:700;font-size:14px;color:var(--ink);
   background:rgba(255,255,255,.9);cursor:pointer;}
@@ -375,6 +376,8 @@ body{margin:0;background:var(--sky-bot);overscroll-behavior:none;word-break:keep
     box-shadow:0 10px 0 #e8a8c6; margin:6px auto 16px; display:block; }
   #bigStamp.press{ transform:translateY(9px) scale(.94); box-shadow:0 1px 0 #e8a8c6; }
   /* iPhoneの時計・電池の下をよける */
+  #giftOverlay .rank-card{ max-height:calc(100% - 2 * env(safe-area-inset-top,0px) - 12px); overflow-y:auto; }
+  #giftRecipientChips{ max-height:30vh; overflow-y:auto; }
   #gameSelectOverlay .rank-card, #rankOverlay .rank-card, .summary-card, .bonus-card, .rank-card{ max-height:calc(100% - 2 * env(safe-area-inset-top,0px) - 12px); overflow-y:auto; }
   @media (display-mode: standalone){ #app{ min-height:100vh; } }
 </style>
@@ -665,6 +668,7 @@ body{margin:0;background:var(--sky-bot);overscroll-behavior:none;word-break:keep
       <h2>⭐ ともだちに あげる</h2>
       <p style="font-weight:700;font-size:13px;color:var(--ink-soft);margin:0 0 14px;">いま ⭐<span id="giftBalance">0</span> もってるよ</p>
       <div id="giftRecipientChips" style="display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin:0 0 10px;"></div>
+      <p id="giftBondInfo" style="font-weight:700;font-size:13px;color:var(--accent-pink-deep);margin:0 0 8px;min-height:18px;"></p>
       <div style="margin:0 0 12px;">
         <input type="text" id="giftToName" maxlength="8" placeholder="あげる あいての なまえ"
           style="width:100%;box-sizing:border-box;border:2px solid var(--line);border-radius:14px;
@@ -1389,7 +1393,42 @@ body{margin:0;background:var(--sky-bot);overscroll-behavior:none;word-break:keep
 
   var giftRecipientChipsEl = document.getElementById("giftRecipientChips");
   var knownGiftRecipientNames = []; // names seen on the shared "players" list this session
+  // なかよし度 = おくった⭐ + もらった⭐(pets.html と同じ数え方。50/150/300で ペットが 変わる)
+  var giftBond = {};
+  function bondLabel(b){ return b >= 300 ? "💕MAX" : "💗 " + b; }
+  function showBondInfo(name){
+    var el = document.getElementById("giftBondInfo");
+    if(!name || giftBond["_" + name] === undefined){ el.textContent = ""; return; }
+    var b = giftBond["_" + name];
+    el.textContent = b >= 300 ? "💕 " + name + "と なかよし MAX！"
+      : b >= 150 ? "あと ⭐" + (300 - b) + " で ペットが さいしゅうしんか"
+      : b >= 50 ? "あと ⭐" + (150 - b) + " で ペットが こどもに"
+      : "あと ⭐" + (50 - b) + " で ペットを よべるよ";
+  }
+  function loadGiftBonds(){
+    var me = getPlayerName();
+    giftBond = {};
+    if(!sharedDb || !me) return;
+    var col = sharedDb.collection("giftTransfers");
+    Promise.all([col.where("fromName","==",me).get(), col.where("toName","==",me).get()]).then(function(r){
+      var sum = {};
+      r.forEach(function(snap, i){
+        snap.forEach(function(doc){
+          var d = doc.data(), k = "_" + (i === 0 ? d.toName : d.fromName);
+          sum[k] = (sum[k] || 0) + (d.amount || 0);
+        });
+      });
+      knownGiftRecipientNames.forEach(function(n){ sum["_" + n] = sum["_" + n] || 0; });
+      giftBond = sum;
+      Array.prototype.forEach.call(giftRecipientChipsEl.querySelectorAll(".gift-chip"), function(c){
+        var small = c.querySelector("small");
+        if(small) small.textContent = bondLabel(giftBond["_" + c.getAttribute("data-name")] || 0);
+      });
+      showBondInfo(giftToNameInput.value.trim());
+    }).catch(function(e){ /* 読めないときは なかよし度を出さない */ });
+  }
   function selectGiftRecipient(name, chipEl){
+    showBondInfo(name);
     giftToNameInput.value = name;
     giftErrorEl.textContent = "";
     Array.prototype.forEach.call(giftRecipientChipsEl.querySelectorAll(".gift-chip"), function(c){
@@ -1417,9 +1456,12 @@ body{margin:0;background:var(--sky-bot);overscroll-behavior:none;word-break:keep
         chip.type = "button";
         chip.className = "gift-chip";
         chip.textContent = n;
+        chip.setAttribute("data-name", n);
+        chip.appendChild(document.createElement("small"));
         chip.addEventListener("click", function(){ selectGiftRecipient(n, chip); });
         giftRecipientChipsEl.appendChild(chip);
       });
+      loadGiftBonds();
     }).catch(function(e){ /* offline or blocked: just fall back to typing a name */ });
   }
   function openGiftOverlay(){
@@ -1427,10 +1469,12 @@ body{margin:0;background:var(--sky-bot);overscroll-behavior:none;word-break:keep
     giftToNameInput.value = "";
     giftAmountInput.value = "";
     giftBalanceEl.textContent = state.points;
+    showBondInfo("");
     loadGiftRecipientChips();
     giftOverlay.classList.add("show");
   }
   document.getElementById("pointsPill").addEventListener("click", openGiftOverlay);
+  giftToNameInput.addEventListener("input", function(){ showBondInfo(giftToNameInput.value.trim()); });
   // ペットのおへやの「⭐を おくりに いく」から来たとき
   if(location.hash === "#gift"){ history.replaceState(null, "", location.pathname); window.addEventListener("load", openGiftOverlay); }
   document.getElementById("closeGiftOverlay").addEventListener("click", function(){
