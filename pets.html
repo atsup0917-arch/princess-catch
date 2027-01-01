@@ -3,6 +3,7 @@
 <title>ペットアタック</title>
 <style>
 html,body{margin:0;height:100%;background:#4a2f63;overflow:hidden;font-family:system-ui,sans-serif;user-select:none;-webkit-user-select:none}
+@media (display-mode: standalone){html,body{height:100vh}}
 canvas{display:block;margin:0 auto;touch-action:none;position:relative}
 #safe{position:fixed;visibility:hidden;padding:env(safe-area-inset-top,0px) 0 env(safe-area-inset-bottom,0px)}
 canvas.edge{position:fixed;left:50%;transform:translateX(-50%);pointer-events:none}
@@ -17,8 +18,8 @@ var cv=document.getElementById('c'),g=cv.getContext('2d'),W=360,H=640,S=1;
 var safe=document.body.appendChild(document.createElement('div'));safe.id='safe';
 var edges=[0,1].map(function(){var c=document.body.insertBefore(document.createElement('canvas'),document.body.firstChild);c.className='edge';c.width=12;c.height=1;return c});
 function paintEdges(){if(!cv.width)return;edges.forEach(function(c,i){c.getContext('2d').drawImage(cv,0,i?cv.height-2:0,cv.width,2,0,0,12,1)})}
-function fit(){var cs=getComputedStyle(safe),st=parseFloat(cs.paddingTop)||0,sb=parseFloat(cs.paddingBottom)||0,avail=innerHeight-st-sb;S=Math.min(innerWidth/W,avail/H);var off=st+Math.max(0,(avail-H*S)/2);
-cv.style.marginTop=off+'px';edges[0].style.top='0';edges[0].style.height=off+1+'px';edges[1].style.top=off+H*S-1+'px';edges[1].style.height=Math.max(0,innerHeight-off-H*S)+1+'px';edges.forEach(function(c){c.style.width=W*S+'px'});
+function fit(){var cs=getComputedStyle(safe),st=parseFloat(cs.paddingTop)||0,sb=parseFloat(cs.paddingBottom)||0,vh=Math.max(innerHeight,document.body.clientHeight),avail=vh-st-sb;S=Math.min(innerWidth/W,avail/H);var off=st+Math.max(0,(avail-H*S)/2);
+cv.style.marginTop=off+'px';edges[0].style.top='0';edges[0].style.height=off+1+'px';edges[1].style.top=off+H*S-1+'px';edges[1].style.height=Math.max(0,vh-off-H*S)+1+'px';edges.forEach(function(c){c.style.width=W*S+'px'});
 var d=Math.min(devicePixelRatio||1,3);
 cv.style.width=W*S+'px';cv.style.height=H*S+'px';cv.width=W*S*d;cv.height=H*S*d;g.setTransform(S*d,0,0,S*d,0,0)}
 addEventListener('resize',fit);fit();
@@ -115,18 +116,21 @@ function friendsTap(p){
  if(f.tier===0){tone(200,.15,'square',.06);return}
  if(save.friend===f.name){delete save.friend;keep();tone(500,.15,'triangle',.12);return}
  save.friend=f.name;keep();tone(880,.2,'triangle',.14,1320);state='pick'}
+function gachaMenu(t){text('ペットガチャ',W/2,90,34);
+ g.save();g.translate(180+Math.sin(t*3)*3,290);g.rotate(Math.sin(t*3)*.05);egg(0,'#ffd166',false);g.restore();
+ text('なにが うまれるかな？',W/2,440,18,'#ffe36e');
+ box(60,470,240,70,save.free||save.stars>=100?'#8f5fd6':'#a99cc4');text(save.free?'ガチャ（はじめは むりょう）':'ガチャ ⭐100',W/2,514,save.free?17:26);
+ if(bannerT>0)text(banner,W/2,580,18,'#ff9ecb')}
 function pickTap(p){var any=has(0)||has(1)||has(2)||has(3);
  if(p.y<60&&p.x<100){location.href='index.html';return}
  if(p.y<60&&p.x>110&&p.x<165){muted=!muted;try{localStorage.setItem('princesscatch-muted',muted?'1':'0')}catch(e){}return}
  var inBtn=function(y,h){return p.x>60&&p.x<300&&p.y>y&&p.y<y+h};
+ if(mode==='gacha'){if(inBtn(470,70))startGacha();return}
  if(room){for(var i=0;i<4;i++)if(has(i)&&Math.abs(p.x-(48+i*88))<43&&Math.abs(p.y-280)<75){team=[i];save.pick=i;keep();tone(600+i*120,.15,'triangle',.12)}
-  if(any&&p.x>90&&p.x<270&&p.y>395&&p.y<431){openCare(team[0]);tone(900,.15,'triangle',.12);return}
-  if(any&&inBtn(434,60)){room=false;location.hash='game';return}
-  if(inBtn(510,60)){startGacha();return}
-  if(p.y>576&&p.y<630&&p.x>40&&p.x<320){state='friends';palPage=0;loadPals();tone(800,.15,'triangle',.12)}return}
+  if(any&&inBtn(430,60)){openCare(team[0]);tone(900,.15,'triangle',.12)}return}
  if(p.y>178&&p.y<212){var n=Math.floor((p.x-33)/100);if(n>=0&&n<3&&n<=cleared()){stage=n;tone(700,.12,'triangle',.12)}return}
  if(any&&inBtn(434,60)){markToday();reset();intro=2.2;tone(880,.25,'triangle',.14,1320);return}
- if(inBtn(510,46)){room=true;location.hash=''}}
+ if(inBtn(505,52)){state='friends';palPage=0;loadPals();tone(800,.15,'triangle',.12)}}
 function pos(e){var b=cv.getBoundingClientRect();return{x:(e.clientX-b.left)/S,y:(e.clientY-b.top)/S}}
 cv.addEventListener('pointerdown',function(e){var p=pos(e);tone(1,.01,'sine',.001);
  if(state==='end'){if(endT>1){stage=Math.min(2,stage+1);reset();state='pick'}return}
@@ -211,25 +215,21 @@ function face(i,x,y,w,mine,j){var im=imgs[i];if(!im.complete||!im.width)return;v
 function pick(t){fixTeam();var any=has(0)||has(1)||has(2)||has(3),me=team[0];
  var bg=g.createLinearGradient(0,0,0,H);bg.addColorStop(0,'#ffd9ec');bg.addColorStop(1,'#d9c8ff');g.fillStyle=bg;g.fillRect(0,0,W,H);
  text('◀ もどる',50,34,16);text(muted?'🔇':'🔊',135,36,20);text('⭐ '+save.stars,300,34,20,'#ffd166');
- if(room){text('ペットの おへや',W/2,90,30);text(any?'どの子を なかまに する？':'ガチャで おともだちを むかえよう',W/2,150,any?22:17,'#ffe36e');
+ if(mode==='gacha'){gachaMenu(t)}
+ else if(room){text('ペットの おへや',W/2,90,30);text(any?'どの子を なかまに する？':'ホームの ガチャで むかえよう',W/2,150,any?22:17,'#ffe36e');
   for(var i=0;i<4;i++){var x=48+i*88,mine=has(i),sel=mine&&me===i;
    g.fillStyle=sel?'#fff':'rgba(255,255,255,.35)';g.beginPath();g.arc(x,280,40,0,7);g.fill();if(sel){g.strokeStyle='#ff6fae';g.lineWidth=6;g.stroke()}
    g.globalAlpha=mine?(sel?1:.7):.3;face(i,x,280,66,mine,sel?Math.abs(Math.sin(t*4))*8:0);g.globalAlpha=1;
    text(mine?NAMES[i]:'？？？',x,345,15);
    if(mine){text(['あかちゃん','こども','★さいしゅう'][stageOf(i)],x,226,11,'#ffe36e');if(stageOf(i)===2&&heartsOf(i))text('♥'+heartsOf(i),x+28,240,16,'#ff9ecb')}}
-  if(any){box(30,353,300,32,'rgba(255,255,255,.85)');text(trait(me),W/2,374,16);box(90,397,180,32,'#ffa63d');text('🍓 おせわする',W/2,419,17)}
-  box(60,434,240,60,any?'#ff6fae':'#c3b6d8');text('ペットアタックで あそぶ',W/2,472,18);
-  box(60,510,240,60,save.free||save.stars>=100?'#8f5fd6':'#a99cc4');text(save.free?'ガチャ（はじめは むりょう）':'ガチャ ⭐100',W/2,549,save.free?17:24);
-  var f=activePal();box(40,576,280,54,'#fff');box(43,579,274,48,'#ff8fc4');
-  if(f){text('🤝 '+f.name+'の '+NAMES[f.pet]+'を よんでるよ',W/2,599,14);text('タップで かえる ▶',W/2,620,12,'#ffe36e')}
-  else{text('🤝 おともだちを よぶ ▶',W/2,610,18)}
+  if(any){box(30,353,300,32,'rgba(255,255,255,.85)');text(trait(me),W/2,374,16);box(60,430,240,60,'#ffa63d');text('🍓 おせわする',W/2,468,22)}
  }else{text('ペットアタック',W/2,90,34);
   if(stage>cleared())stage=cleared();
   for(var n=0;n<3;n++){var open=n<=cleared();box(35+n*100,180,90,30,n===stage?'#ff6fae':open?'rgba(255,255,255,.75)':'rgba(150,130,180,.5)');text((open?'':'🔒')+'ステージ'+(n+1),80+n*100,200,13)}
-  if(any){text('いっしょに たたかう 子',W/2,150,20,'#ffe36e');face(me,W/2,290,110,true,Math.abs(Math.sin(t*4))*8);text(NAMES[me]+'（'+['あかちゃん','こども','さいしゅうしんか'][stageOf(me)]+'）',W/2,365,16);box(30,380,300,32,'rgba(255,255,255,.85)');text(trait(me),W/2,401,16);var ap=activePal();if(ap)text('🤝 '+ap.name+'の '+NAMES[ap.pet]+'も いっしょ',W/2,427,13,'#ff9ecb')}
-  else text('さきに ガチャで なかまを みつけよう',W/2,290,17,'#ffe36e');
+  if(any){text('いっしょに たたかう 子',W/2,150,20,'#ffe36e');face(me,W/2,290,110,true,Math.abs(Math.sin(t*4))*8);text(NAMES[me]+'（'+['あかちゃん','こども','さいしゅうしんか'][stageOf(me)]+'）',W/2,365,16);box(30,380,300,32,'rgba(255,255,255,.85)');text(trait(me),W/2,401,16);}
+  else text('ホームの ガチャで なかまを みつけよう',W/2,290,16,'#ffe36e');
   box(60,434,240,60,any?'#ff6fae':'#c3b6d8');text('スタート',W/2,473,28);
-  box(60,510,240,46,'#8f5fd6');text('🐾 ペットの おへやへ',W/2,540,17);
+  var ap=activePal();box(40,505,280,52,'#fff');box(43,508,274,46,'#ff8fc4');text(ap?'🤝 '+ap.name+'の '+NAMES[ap.pet]+'も いっしょ ▶':'🤝 おともだちを よぶ ▶',W/2,538,ap?14:18);
   [['👆','ひっぱって はなす'],['🧱','かべ3かいで わざ'],['★','そだてると ひっさつ']].forEach(function(h,n){box(12+n*114,566,108,62,'rgba(255,255,255,.8)');text(h[0],66+n*114,594,22,'#ffd166');text(h[1],66+n*114,618,10)})}
 }
 var save={own:{},free:true};try{save=JSON.parse(localStorage.getItem('princesscatch-pets'))||save}catch(e){}
@@ -238,7 +238,7 @@ var SKEY='princesscatch-save-v1';
 function wallet(){try{return JSON.parse(localStorage.getItem(SKEY)||'{}')||{}}catch(e){return{}}}
 Object.defineProperty(save,'stars',{enumerable:false,get:function(){return wallet().points||0},set:function(v){var w=wallet();w.points=v;try{localStorage.setItem(SKEY,JSON.stringify(w))}catch(e){}}});
 var admin=false;try{admin=localStorage.getItem('princesscatch-player-name')==='あつし'}catch(e){}
-var room=location.hash!=='#game';
+var mode=location.hash==='#game'?'game':location.hash==='#gacha'?'gacha':'room',room=mode==='room';
 function keep(){try{localStorage.setItem('princesscatch-pets',JSON.stringify(save))}catch(e){}publishPet()}
 var gc=null,shadows={};
 function shadow(i){var im=imgs[i];if(!shadows[i]&&im.complete&&im.width){var c=document.createElement('canvas');c.width=im.width;c.height=im.height;var x=c.getContext('2d');x.drawImage(im,0,0);x.globalCompositeOperation='source-in';x.fillStyle='#000';x.fillRect(0,0,c.width,c.height);shadows[i]=c}return shadows[i]||im}
@@ -398,7 +398,7 @@ function loop(now){var dt=Math.min((now-last)/1000,.033);last=now;
  if(shake>0)shake-=dt;if(bannerT>0)bannerT-=dt;if(intro>0)intro-=dt;if(state==='end')endT+=dt;
  foes.forEach(function(f){if(f.hit>0)f.hit-=dt});cats.forEach(function(c){if(c.sq>0)c.sq-=dt});
  if(state==='gacha')gachaStep(dt);else if(state==='care')careStep(dt);else step(dt*k);draw(now/1000);paintEdges();requestAnimationFrame(loop)}
-reset();state='pick';requestAnimationFrame(loop);
+reset();state='pick';bannerT=0;requestAnimationFrame(loop);
 try{if(window.firebase){firebase.initializeApp({apiKey:'AIzaSyC8oJgP7Yf0z3X3_3TuxvosNOtomJGX1zk',authDomain:'princess-catch-game.firebaseapp.com',projectId:'princess-catch-game',storageBucket:'princess-catch-game.firebasestorage.app',messagingSenderId:'999869143031',appId:'1:999869143031:web:23c00fa82c6320601ac0f2'});db=firebase.firestore()}}catch(e){db=null}
 loadPals();publishPet();
 window.addEventListener('pageshow',function(){loadPals()});
