@@ -182,6 +182,17 @@ function whoosh(){
   g.gain.setValueAtTime(0.07, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.8);
   o.connect(g); g.connect(audio.destination); o.start(t); o.stop(t + 0.8);
 }
+// the HUD row's chip text (rank, timer) can push it to wrap on a narrow
+// phone, so the progress bar below it follows the HUD's actual measured
+// height instead of the CSS fallback's guessed constant - same fix as
+// nyanko-run's repositionBadges(), needed here for the same reason.
+function repositionBar(){
+  var hudBottom = document.querySelector(".hud").getBoundingClientRect().bottom;
+  document.querySelector(".bar").style.top = (hudBottom + 8) + "px";
+}
+window.addEventListener("resize", repositionBar);
+window.addEventListener("orientationchange", repositionBar);
+
 function updateMute(){ $("btnMute").textContent = muted ? "🔇" : "🔊"; }
 $("btnMute").onclick = function(){ muted = !muted; save(MUTE_KEY, muted ? "1" : "0"); updateMute(); ensureAudio(); };
 $("btnHome").onclick = $("btnBack").onclick = function(){ window.location.href = "index.html"; };
@@ -1075,6 +1086,7 @@ function frame(ts){
 }
 reset();
 syncGhosts();
+requestAnimationFrame(function(){ repositionBar(); });
 requestAnimationFrame(frame);
 
 // 自動テスト用
