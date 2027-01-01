@@ -328,6 +328,12 @@
 
   function speedForDistance(d){ return clamp(180 + d * 0.033, 180, 430); }
   function maxGapFor(speed){ return clamp(speed * JUMP_AIRTIME * 0.62, 44, 200); }
+  // minimum flat ground between landing from a gap and the next obstacle in a
+  // "combo" hazard - was a flat 70-100px regardless of speed, which gave a
+  // tier3 cat (up to 430px/s) as little as ~0.16s to react; scale it with
+  // speed so the reaction window stays roughly constant instead of shrinking
+  // as the run gets faster.
+  function reactionGapFor(speed){ return clamp(speed * 0.38, 70, 160); }
 
   var PX_PER_METER = 14; // display-only scale for the "distance traveled" HUD, not used in scoring
   var DIST_HUD_INTERVAL = 0.3; // seconds between distance chip text updates, to avoid a flickery every-frame readout
@@ -523,7 +529,7 @@
       spawnGroundWithObstacle();
     } else {
       spawnGap(44 + Math.random() * (maxGapFor(speed) - 44));
-      spawnGround(70 + Math.random() * 30);
+      spawnGround(reactionGapFor(speed) + Math.random() * 30);
       spawnGroundWithObstacle();
     }
     spawnGround(110 + Math.random() * 90, GEN.currentY + (Math.random() * 80 - 40));
@@ -1302,15 +1308,19 @@
       }
     }
 
-    // cannon / dive pad trigger - catches the cat even if a double-jump has
-    // it slightly airborne as it passes over the pad (only requiring
-    // "grounded" let a mistimed jump sail clean over the pad and then die in
-    // the big forced gap behind it with no launch to clear it)
+    // cannon / dive pad trigger - fires on horizontal overlap alone,
+    // regardless of height. A 36px "slightly airborne" margin used to gate
+    // this too, but a well-timed double-jump can clear a pad by 100-300px
+    // (see the physics: JUMP_VY2 stacks on top of the still-rising JUMP_VY),
+    // so that margin let the cat sail clean over an armed pad and land in
+    // the guaranteed-unclearable forced gap right behind it with no launch
+    // to save it. Every pad is always followed by exactly that kind of gap,
+    // so there is no legitimate way to "skip" a pad and survive - catching
+    // the cat as soon as it's horizontally over an armed pad, no matter how
+    // high it currently is, can only prevent unfair deaths, never cause one.
     for (var cni = 0; cni < G.cannons.length; cni++){
       var cn = G.cannons[cni];
-      var padGroundY = groundHeightAtX(cn.x + cn.w/2);
-      var nearPad = padGroundY !== null && Math.abs((cat.y + CAT_R) - padGroundY) < 36;
-      if (cn.armed && nearPad && CAT_X >= cn.x && CAT_X <= cn.x + cn.w){
+      if (cn.armed && CAT_X >= cn.x && CAT_X <= cn.x + cn.w){
         cn.armed = false;
         cat.grounded = false;
         if (cn.kind === "dive"){
