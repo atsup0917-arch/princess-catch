@@ -122,7 +122,7 @@ function odds(){if((save.pity||0)>=9)return[0,0,0,100];
  r.push(3);return r}
 function gachaMenu(t){text('ペットガチャ',W/2,82,30);
  box(16,98,328,250,'rgba(255,255,255,.75)');text('★ こんかいの ピックアップ ★',W/2,122,17,'#ffe36e');
- var j=Math.abs(Math.sin(t*3))*6;face(3,78,200,82,true,j);var fin=imgs[FINAL[3]];if(fin.complete&&fin.width){var z=fit2(fin,140);g.drawImage(fin,262-z[0]/2,196-z[1]/2-j/2,z[0],z[1])}
+ var j=Math.abs(Math.sin(t*3))*6;face(3,78,200,82,true,j);var fin=imgs[FINAL[3]];if(fin.complete&&fin.width){var z=fit2(fin,140);g.globalAlpha=.85;g.drawImage(shadow(FINAL[3]),262-z[0]/2,196-z[1]/2-j/2,z[0],z[1]);g.globalAlpha=1;text('？',262,212-j/2,48,'#ffe36e')}
  text('▶',154,208,24,'#ff9ecb');text(NAMES[3]+'（レア）',W/2,286,20);text(trait(3),W/2,311,14);text('ひっさつ：'+SPECIAL[3]+'（'+DESC[3]+'）',W/2,334,11,'#ffe36e');
  box(16,358,328,104,'rgba(255,255,255,.75)');text('でる かくりつ',W/2,378,13,'#ffe36e');var r=odds();
  for(var i=0;i<4;i++){var x=57+i*82;face(i,x,407,42,true,0);text(NAMES[i],x,438,11);text(Math.round(r[i]*10)/10+'%',x,456,14,i===3?'#ff9ecb':'#fff')}
