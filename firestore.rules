@@ -99,7 +99,7 @@ service cloud.firestore {
         && request.resource.data.name.size() > 0
         && request.resource.data.name.size() <= 8
         && request.resource.data.totalTime is number
-        && request.resource.data.totalTime > 0
+        && request.resource.data.totalTime >= 15
         && request.resource.data.totalTime <= 600
         && request.resource.data.data is string
         && request.resource.data.data.size() <= 200000
@@ -121,7 +121,7 @@ service cloud.firestore {
         && request.resource.data.name.size() > 0
         && request.resource.data.name.size() <= 8
         && request.resource.data.totalTime is number
-        && request.resource.data.totalTime > 0
+        && request.resource.data.totalTime >= 15
         && request.resource.data.totalTime <= 600
         && request.resource.data.data is string
         && request.resource.data.data.size() <= 200000
