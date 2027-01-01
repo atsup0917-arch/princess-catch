@@ -68,7 +68,7 @@ function palNote(f){return f.tier===3?'💕 なかよし MAX！':(f.tier===0?'�
 function reset(){
  var fp=activePal();team=[team[0]];if(friendId()>=0)team.push(friendId());duo=false;
  var xs=[[180],[120,240],[75,180,285]][team.length-1];cats=team.map(function(p,n){return{x:xs[n],y:510,r:29,p:p}});
- cats.forEach(function(c,i){c.friend=i===1;if(c.friend){c.tier=fp.tier;c.look=fp.look;c.who=fp.name;c.img=palImg(fp)}c.i=i;c.vx=0;c.vy=0;c.used=false;c.sq=0});
+ cats.forEach(function(c,i){c.friend=i===1;if(c.friend){c.tier=fp.tier;c.look=fp.look;c.who=fp.name}c.i=i;c.vx=0;c.vy=0;c.used=false;c.sq=0});
  foes=STAGES[stage].f.map(function(d){return{x:d[0],y:d[1],r:d[2],hp:d[3],boss:d[4]}});
  foes.forEach(function(f){f.max=f.hp;f.hit=0});
  fx=[];done={};turn=0;shots=0;state='aim';drag=null;slow=0;shake=0;special=false;banner='かべに 3かい あてると わざ！';bannerT=2.5;endT=0;
