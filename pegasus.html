@@ -199,6 +199,8 @@ var world=0,warp=0; // world 0=空 1=トンネル 2=星の世界
 function setWorld(w){world=w;scroll.forEach(function(o){o.o.visible=!o.low});ground.visible=true;hills.forEach(function(m){m.visible=true});sky(0)}
 function reset(){gems=chain=crowns=crownNext=0;plusT=0;crown.visible=false;$("plus").textContent="";party=false;pt=0;rockets=[];bits.forEach(function(b){S.remove(b.o);b.o.material.dispose()});bits.length=0;confetti.visible=false;lamps.forEach(function(o){o.visible=false});dusk(0);$("ov").className="";mult=perfect=0;tx=ty=0;time=40;score=combo=0;seq=0;hits=misses=0;roll=0;trail=[[],[]];spd=15;vy=0;boost=0;fin=0;landing=false;pad.visible=false;shade.material.opacity=0;K.position.y=0;K.visible=false;setWorld(0);$("flash").style.opacity=0;U.position.set(0,0,0);rings.forEach(function(r,i){place(r,-40-i*36)});stars.forEach(function(s,i){starAt(s,-18-i*9)});$("sc").textContent=0;$("tm").textContent=40}
 var muted=false;try{muted=localStorage.getItem("princesscatch-muted")==="1"}catch(e){}
+function repositionTools(){var b=document.querySelector(".hud").getBoundingClientRect().bottom;$("tools").style.top=(b+8)+"px"}
+addEventListener("resize",repositionTools);addEventListener("orientationchange",repositionTools);
 function showMute(){$("btnMute").textContent=muted?"🔇":"🔊"}showMute();
 $("btnMute").onclick=function(){muted=!muted;try{localStorage.setItem("princesscatch-muted",muted?"1":"0")}catch(e){}showMute();if(ac){if(muted)ac.suspend();else ac.resume()}};
 $("btnHome").onclick=function(){location.href="index.html"};
@@ -294,6 +296,6 @@ function step(dt){
  if(on){time-=dt;$("tm").textContent=Math.max(0,Math.ceil(time));if(time<=0){on=false;fin=7.5;boom=0;party=true;pt=0;camA.copy(C.position);lookA.set(U.position.x*.8,U.position.y*.94,-6);var off=Math.abs(U.position.x),bonus=off<1.2?100:off<3.2?50:20;msg=off<1.2?"どまんなか！":off<3.2?"じょうず！":"ちゃくち！";score+=bonus;$("sc").textContent=score;burst(new T.Vector3(U.position.x,PY+.3,0),40);pop(msg+" +"+bonus);popT=3.5;tone(130,.25);[523,523,523,659,784,659,784,1047].forEach(function(n,i){tone(n,i===7?.9:.18,i*.16)})}}
 }
 var last=null;function frame(t){var dt=last===null?0:Math.min(.05,(t-last)/1000);last=t;if(!window.__hold){step(dt);R.render(S,C)}requestAnimationFrame(frame)}
-reset();requestAnimationFrame(frame);
+reset();requestAnimationFrame(function(){repositionTools()});requestAnimationFrame(frame);
 window.__sky={set:function(a,b){tx=a;ty=b},next:function(){var r=rings.filter(function(r){return !r.done&&r.g.visible}).sort(function(a,b){return b.g.position.z-a.g.position.z})[0];return r&&{x:r.g.position.x,y:r.g.position.y}},step:function(n){for(var i=0;i<n;i++)step(1/60);R.render(S,C)},aim:function(){var r=rings.filter(function(r){return !r.done}).sort(function(a,b){return b.g.position.z-a.g.position.z})[0];tx=r.g.position.x;ty=r.g.position.y},state:function(){return{gems:gems,crowns:crowns,pf:perfect,m:mult,hit:hits,miss:misses,x:U.position.x,tm:time,land:landing,v:spd,score:score,time:time,y:U.position.y,w:world}}};
 </script></body></html>
