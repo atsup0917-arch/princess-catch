@@ -1473,8 +1473,7 @@ body{margin:0;background:var(--sky-bot);overscroll-behavior:none;word-break:keep
     if(!name || giftBond["_" + name] === undefined){ el.textContent = ""; return; }
     var b = giftBond["_" + name];
     el.textContent = b >= 300 ? "💕 " + name + "と なかよし MAX！"
-      : b >= 150 ? "あと ⭐" + (300 - b) + " で ペットが さいしゅうしんか"
-      : b >= 50 ? "あと ⭐" + (150 - b) + " で ペットが こどもに"
+      : b >= 50 ? "あと ⭐" + (300 - b) + " で なかよし MAX"
       : "あと ⭐" + (50 - b) + " で ペットを よべるよ";
   }
   function loadGiftBonds(){

@@ -44,7 +44,7 @@ function prize(){return starsGot()*10+STAGES[stage].bonus}
 var TRAIT=['とおくまで とぶ','王様に 3ばい ダメージ','てきを すりぬける','かべに あてると つよくなる'],duo=false,intro=0,ICON=['💨','👑','👻','💪'];
 function trait(i){return ICON[i]+' '+TRAIT[i]}
 function card(y,h,col){g.fillStyle=col;g.beginPath();g.roundRect?g.roundRect(30,y,300,h,16):g.rect(30,y,300,h);g.fill()}
-// おともだち: ⭐を 送った・もらった 合計(giftTransfers)で なかよし度。50=あかちゃん 150=こども 300=最終進化
+// おともだち: ⭐を 送った・もらった 合計(giftTransfers)で なかよし度。50=呼べる 300=仲良しひっさつ。姿は友達が育てた段階(pets の stage)
 var pals=[],NEED=[50,150,300],db=null;
 function tierOf(b){return b>=300?3:b>=150?2:b>=50?1:0}
 function pal(){for(var i=0;i<pals.length;i++)if(pals[i].name===save.friend)return pals[i];return null}
@@ -53,27 +53,28 @@ function friendId(){var f=activePal();return f?f.pet:-1}
 function myName(){try{return localStorage.getItem('princesscatch-player-name')||null}catch(e){return null}}
 function docId(n){var id=String(n).replace(/\//g,'_');return id==='.'||id==='..'?'_'+id:id}
 var published=null;
-function publishPet(){var me=myName(),p=save.pick;if(!db||!me||p===undefined||published===p||!has(p))return;published=p;
- db.collection('pets').doc(docId(me)).set({name:me,pet:p,updatedAt:firebase.firestore.FieldValue.serverTimestamp()}).catch(function(){published=null})}
-function loadPals(){var me=myName(),list=admin?[{name:'みほん',pet:1,bond:300,tier:3}]:[];pals=list;if(!db||!me)return;
+function publishPet(){var me=myName(),p=save.pick;if(!db||!me||p===undefined||!has(p))return;var key=p+'/'+stageOf(p);if(published===key)return;published=key;
+ var ref=db.collection('pets').doc(docId(me)),doc={name:me,pet:p,stage:stageOf(p),updatedAt:firebase.firestore.FieldValue.serverTimestamp()};
+ ref.set(doc).catch(function(){delete doc.stage;return ref.set(doc).then(function(){published=null})}).catch(function(){published=null})}
+function loadPals(){var me=myName(),list=admin?[{name:'みほん',pet:1,bond:300,tier:3,look:2}]:[];pals=list;if(!db||!me)return;
  var g1=db.collection('giftTransfers').where('fromName','==',me).get(),g2=db.collection('giftTransfers').where('toName','==',me).get();
  Promise.all([db.collection('pets').get(),g1,g2]).then(function(r){var bond={};
   r[1].forEach(function(d){var x=d.data();bond['_'+x.toName]=(bond['_'+x.toName]||0)+(x.amount||0)});
   r[2].forEach(function(d){var x=d.data();bond['_'+x.fromName]=(bond['_'+x.fromName]||0)+(x.amount||0)});
-  var out=[];r[0].forEach(function(d){var x=d.data();if(x&&typeof x.name==='string'&&x.name!==me&&[0,1,2,3].indexOf(x.pet)>=0){var b=bond['_'+x.name]||0;out.push({name:x.name,pet:x.pet,bond:b,tier:tierOf(b)})}});
+  var out=[];r[0].forEach(function(d){var x=d.data();if(x&&typeof x.name==='string'&&x.name!==me&&[0,1,2,3].indexOf(x.pet)>=0){var b=bond['_'+x.name]||0;var t=tierOf(b);out.push({name:x.name,pet:x.pet,bond:b,tier:t,look:[0,1,2].indexOf(x.stage)>=0?x.stage:Math.max(0,t-1)})}});
   out.sort(function(a,b){return b.bond-a.bond});pals=out.concat(list)}).catch(function(){})}
-function palImg(f){return f.tier===3?imgs[FINAL[f.pet]]:f.tier===2?imgs[8+f.pet]:imgs[f.pet]}
-function palNote(f){return f.tier===3?'💕 なかよし MAX！':(f.tier===0?'⭐を おくろう！':'なかよし！')+' あと⭐'+(NEED[f.tier]-f.bond)+'で '+['かりられる','こども','さいしゅうしんか'][f.tier]}
+function palImg(f){return f.look===2?imgs[FINAL[f.pet]]:f.look===1?imgs[8+f.pet]:imgs[f.pet]}
+function palNote(f){return f.tier===3?'💕 なかよし MAX！':(f.tier===0?'⭐を おくろう！ あと⭐'+(50-f.bond)+'で よべる':'なかよし！ あと⭐'+(300-f.bond)+'で MAX')}
 function reset(){
  var fp=activePal();team=[team[0]];if(friendId()>=0)team.push(friendId());duo=false;
  var xs=[[180],[120,240],[75,180,285]][team.length-1];cats=team.map(function(p,n){return{x:xs[n],y:510,r:29,p:p}});
- cats.forEach(function(c,i){c.friend=i===1;if(c.friend){c.tier=fp.tier;c.who=fp.name;c.img=palImg(fp)}c.i=i;c.vx=0;c.vy=0;c.used=false;c.sq=0});
+ cats.forEach(function(c,i){c.friend=i===1;if(c.friend){c.tier=fp.tier;c.look=fp.look;c.who=fp.name;c.img=palImg(fp)}c.i=i;c.vx=0;c.vy=0;c.used=false;c.sq=0});
  foes=STAGES[stage].f.map(function(d){return{x:d[0],y:d[1],r:d[2],hp:d[3],boss:d[4]}});
  foes.forEach(function(f){f.max=f.hp;f.hit=0});
  fx=[];done={};turn=0;shots=0;state='aim';drag=null;slow=0;shake=0;special=false;banner='かべに 3かい あてると わざ！';bannerT=2.5;endT=0;
 }
 function ready(){if(state!=='aim'||!cats[turn]||done.sp||stageOf(cats[0].p)!==2)return false;return !duoCap()&&shots>=3}
-function duoCap(){return cats.length>1&&cats[1].tier===3}
+function duoCap(){return cats.length>1&&cats[1].tier===3&&cats[1].look===2}
 function duoOn(){return duoCap()&&!done.sp&&stageOf(cats[0].p)===2}
 function duoArmed(){return duoOn()&&(state==='fly'?shots>=5:shots>=4)}
 function alive(){return foes.filter(function(f){return f.hp>0})}
@@ -101,8 +102,8 @@ function friendsScreen(){var bg=g.createLinearGradient(0,0,0,H);bg.addColorStop(
   box(14,y,332,86,on?'#ff8fc4':'rgba(255,255,255,.85)');
   var im=palImg(f);if(im.complete&&im.width){var z=fit2(im,70);g.drawImage(im,58-z[0]/2,y+43-z[1]/2,z[0],z[1])}
   text(f.name+'の '+NAMES[f.pet],170,y+32,15);
-  text(f.tier===3?'💕 なかよし MAX！':'あと ⭐'+(NEED[f.tier]-f.bond),170,y+55,13,'#ffe36e');
-  if(f.tier<3)text('で '+['よべる','こどもに','さいしゅうしんか'][f.tier],170,y+73,11);
+  text(f.tier===3?'💕 なかよし MAX！':'あと ⭐'+((f.tier===0?50:300)-f.bond),170,y+55,13,'#ffe36e');
+  if(f.tier<3)text(f.tier===0?'で よべる':'で なかよし MAX',170,y+73,11);
   box(256,y+23,80,40,f.tier===0?'#a99cc4':on?'#4a2f63':'#8f5fd6');text(f.tier===0?'🔒':on?'やめる':'よぶ',296,y+49,16)});
  if(pals.length>4){box(120,478,120,30,'#a99cc4');text('つぎ ▶ '+(palPage+1)+'/'+Math.ceil(pals.length/4),W/2,498,13)}
  text('⭐を おくると なかよしに なるよ',W/2,540,14,'#ffe36e');
