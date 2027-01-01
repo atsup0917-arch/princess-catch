@@ -237,7 +237,7 @@ function pick(t){fixTeam();var any=has(0)||has(1)||has(2)||has(3),me=team[0];
  }else{text('ペットアタック',W/2,90,34);
   if(stage>cleared())stage=cleared();
   for(var n=0;n<3;n++){var open=n<=cleared();box(35+n*100,180,90,30,n===stage?'#ff6fae':open?'rgba(255,255,255,.75)':'rgba(150,130,180,.5)');text((open?'':'🔒')+'ステージ'+(n+1),80+n*100,200,13)}
-  if(any){text('いっしょに たたかう 子',W/2,150,20,'#ffe36e');face(me,W/2,290,110,true,Math.abs(Math.sin(t*4))*8);text(NAMES[me]+'（'+['あかちゃん','こども','さいしゅうしんか'][stageOf(me)]+'）',W/2,365,16);box(30,380,300,32,'rgba(255,255,255,.85)');text(trait(me),W/2,401,16);}
+  if(any){text('いっしょに たたかう 子',W/2,150,20,'#ffe36e');face(me,W/2,290,110,true,Math.abs(Math.sin(t*4))*8);text(NAMES[me]+'（'+['あかちゃん','こども','さいしゅうしんか'][stageOf(me)]+'）',W/2,365,16);box(30,380,300,32,'rgba(255,255,255,.85)');text(trait(me),W/2,401,16);var fin=stageOf(me)===2;box(12,414,336,18,fin?'#8f5fd6':'#ff3d7f');text(fin?'★ ひっさつが つかえるよ！':'★ ひっさつは さいしゅうしんかで つかえるよ',W/2,428,14,'#ffe36e');}
   else text('ホームの ガチャで なかまを みつけよう',W/2,290,16,'#ffe36e');
   box(60,434,240,60,any?'#ff6fae':'#c3b6d8');text('スタート',W/2,473,28);
   var ap=activePal();box(40,505,280,52,'#fff');box(43,508,274,46,'#ff8fc4');text(ap?'🤝 '+ap.name+'の '+NAMES[ap.pet]+'も いっしょ ▶':'🤝 おともだちを よぶ ▶',W/2,538,ap?14:18);
