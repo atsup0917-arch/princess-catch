@@ -147,6 +147,7 @@ body{margin:0;background:var(--sky-bot);overscroll-behavior:none;word-break:keep
 .gamerow .label{flex:1;}
 .gamerow .arrow{font-size:20px;opacity:.85;}
 .gamerow-catch{background:linear-gradient(180deg,#FFB4D6,var(--accent-pink-deep));}
+.gamerow-total{background:linear-gradient(180deg,#FFE08A,#F2A93B);}
 .gamerow-unicorn{background:linear-gradient(180deg,#D9C4FF,var(--accent-lav));}
 .gamerow-jewel{background:linear-gradient(180deg,#8FEADB,#2ec4b6);}
 .gamerow-nyanko{background:linear-gradient(180deg,#FFF0D9,#E8A765);}
@@ -378,6 +379,7 @@ body{margin:0;background:var(--sky-bot);overscroll-behavior:none;word-break:keep
   /* iPhoneの時計・電池の下をよける */
   #giftOverlay .rank-card{ max-height:calc(100% - 2 * env(safe-area-inset-top,0px) - 12px); overflow-y:auto; }
   #giftRecipientChips{ max-height:30vh; overflow-y:auto; }
+  #rankListView{ max-height:46vh; overflow-y:auto; }
   #gameSelectOverlay .rank-card, #rankOverlay .rank-card, .summary-card, .bonus-card, .rank-card{ max-height:calc(100% - 2 * env(safe-area-inset-top,0px) - 12px); overflow-y:auto; }
   @media (display-mode: standalone){ #app{ min-height:100vh; } }
 </style>
@@ -503,6 +505,9 @@ body{margin:0;background:var(--sky-bot);overscroll-behavior:none;word-break:keep
 
       <div id="rankSelectView">
         <div style="display:flex;flex-direction:column;gap:10px;margin-bottom:4px;">
+          <button class="gamerow gamerow-total" id="rankSelectTotal" type="button">
+            <span class="ic">🎖️</span><span class="label">ゲーム そうごう</span><span class="arrow">›</span>
+          </button>
           <button class="gamerow gamerow-unicorn" id="rankSelectUnicorn" type="button">
             <span class="ic">🦄</span><span class="label">ユニコーンフラップ</span><span class="arrow">›</span>
           </button>
@@ -843,6 +848,83 @@ body{margin:0;background:var(--sky-bot);overscroll-behavior:none;word-break:keep
   // and overwriting the list with stale data from the tab the user already
   // switched away from.
   var rankRequestToken = 0;
+  // ゲーム そうごう: ゲームごとの じゅんい(ひとりの いちばん いい記録)を ポイントにして たす
+  var TOTAL_POINTS = [10,8,6,5,4,3,2]; // 8い いかは 1てん
+  var TOTAL_GAMES = ["unicorn_scores","jewel_scores","nyanko_scores","breaker_scores","marble_ghosts"];
+  function gameRanking(name, weekOnly){
+    var byTime = name === "marble_ghosts";
+    var dateField = byTime ? "updatedAt" : "createdAt";
+    var since = name === "jewel_scores" ? "2026-12-31T22:57:00+09:00" : name === "breaker_scores" ? "2027-01-01T12:00:00+09:00" : null;
+    var col = sharedDb.collection(name);
+    var query = since ? col.where("createdAt",">=",new Date(since)).orderBy("createdAt","desc").limit(1000)
+      : weekOnly ? col.orderBy(dateField,"desc").limit(1000)
+      : col.orderBy(byTime ? "totalTime" : "score", byTime ? "asc" : "desc").limit(1000);
+    return query.get().then(function(snap){
+      var best = {}, weekStart = startOfWeek();
+      snap.forEach(function(doc){
+        var d = doc.data();
+        if(!d || typeof d.name !== "string") return;
+        if(weekOnly && !(d[dateField] && typeof d[dateField].toDate === "function" && d[dateField].toDate() >= weekStart)) return;
+        var v;
+        if(byTime){
+          try{ if(JSON.parse(d.data).course !== 2) return; }catch(e){ return; } // marble-race.html の COURSE と そろえる
+          v = -d.totalTime;
+        }else{
+          v = d.score;
+          if(name === "jewel_scores" && v > 90) return;
+        }
+        if(typeof v !== "number" || isNaN(v)) return;
+        var k = "_" + d.name;
+        if(!best[k] || v > best[k].v) best[k] = { name: d.name, v: v };
+      });
+      return Object.keys(best).map(function(k){ return best[k]; }).sort(function(a,b){ return b.v - a.v; });
+    });
+  }
+  function addRankRow(container, rank, name, score){
+    var li = document.createElement("li");
+    [["rk", rank], ["rdate", name], ["rscore", score]].forEach(function(c){
+      var el = document.createElement("span");
+      el.className = c[0];
+      el.textContent = c[1];
+      li.appendChild(el);
+    });
+    container.appendChild(li);
+  }
+  function addRankNote(container, text){
+    var li = document.createElement("li");
+    li.className = "rank-empty";
+    li.textContent = text;
+    container.appendChild(li);
+  }
+  function renderTotalRank(container, weekOnly, myToken){
+    Promise.all(TOTAL_GAMES.map(function(g){ return gameRanking(g, weekOnly); })).then(function(games){
+      if(myToken !== rankRequestToken) return;
+      container.innerHTML = "";
+      var total = {};
+      games.forEach(function(rows){
+        var place = 0;
+        rows.forEach(function(r, i){
+          if(i === 0 || r.v !== rows[i-1].v) place = i; // 同じ点は 同じ順位
+          var k = "_" + r.name;
+          if(!total[k]) total[k] = { name: r.name, pt: 0 };
+          total[k].pt += TOTAL_POINTS[place] || 1;
+        });
+      });
+      var list = Object.keys(total).map(function(k){ return total[k]; }).sort(function(a,b){ return b.pt - a.pt; }).slice(0,10);
+      if(list.length === 0){ addRankNote(container, weekOnly ? "こんしゅうは まだ きろくが ないよ" : "まだきろくが ないよ。あそんでみよう！"); return; }
+      var rank = 0;
+      list.forEach(function(r, i){
+        if(i === 0 || r.pt !== list[i-1].pt) rank = i + 1;
+        addRankRow(container, String(rank), r.name, "🎖️" + r.pt + "てん");
+      });
+      addRankNote(container, "ゲームごとの じゅんいで 1い10てん・2い8てん・3い6てん…を たしたよ");
+    }).catch(function(e){
+      if(myToken !== rankRequestToken) return;
+      container.innerHTML = "";
+      addRankNote(container, "いまは つながれないよ");
+    });
+  }
+
   function renderSharedRankList(collectionName, weekOnly){
     collectionName = collectionName || "scores";
     var container = document.getElementById("rankListView");
@@ -861,6 +943,7 @@ body{margin:0;background:var(--sky-bot);overscroll-behavior:none;word-break:keep
     liLoad.className = "rank-empty";
     liLoad.textContent = "よみこみちゅう…";
     container.appendChild(liLoad);
+    if(collectionName === "total"){ renderTotalRank(container, weekOnly, myToken); return; }
     // Weekly view: reuse the existing createdAt field (already written on
     // every score) instead of a second collection - pull a generous recent
     // batch by time (a single-field index, no composite index/deploy
@@ -1608,6 +1691,9 @@ body{margin:0;background:var(--sky-bot);overscroll-behavior:none;word-break:keep
   document.getElementById("rankPill").addEventListener("click", function(){
     showRankSelect();
     rankOverlay.classList.add("show");
+  });
+  document.getElementById("rankSelectTotal").addEventListener("click", function(){
+    showRankScoreFor("total", "🎖️ ゲーム そうごう");
   });
   document.getElementById("rankSelectUnicorn").addEventListener("click", function(){
     showRankScoreFor("unicorn_scores", "🦄 ユニコーンフラップ");
