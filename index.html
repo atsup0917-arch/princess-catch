@@ -810,10 +810,15 @@ body{margin:0;background:var(--sky-bot);overscroll-behavior:none;word-break:keep
   // ゲーム そうごう: どのゲームも 1い=100てん に そろえて(ころころレースは はやい人ほど たかい)、
   // 全ゲームの 平均を 出す。あそんでいない ゲームは 0てん
   var TOTAL_GAMES = ["unicorn_scores","jewel_scores","nyanko_scores","breaker_scores","marble_ghosts"];
+  // ほうせきれんさ/ペガサスは「作り直した/切り替えた日時」より後の記録だけを見る
+  // (同じコレクション名を前の別ゲームが使っていたため)。gameRanking()と
+  // renderSharedRankList()の両方で使うので1箇所にまとめておく。
+  var RANK_CUTOFFS = { jewel_scores: "2026-12-31T22:57:00+09:00", breaker_scores: "2027-01-01T12:00:00+09:00" };
+  function rankCutoffFor(name){ return RANK_CUTOFFS[name] || null; }
   function gameRanking(name, weekOnly){
     var byTime = name === "marble_ghosts";
     var dateField = byTime ? "updatedAt" : "createdAt";
-    var since = name === "jewel_scores" ? "2026-12-31T22:57:00+09:00" : name === "breaker_scores" ? "2027-01-01T12:00:00+09:00" : null;
+    var since = rankCutoffFor(name);
     var col = sharedDb.collection(name);
     var query = since ? col.where("createdAt",">=",new Date(since)).orderBy("createdAt","desc").limit(1000)
       : weekOnly ? col.orderBy(dateField,"desc").limit(1000)
@@ -917,7 +922,7 @@ body{margin:0;background:var(--sky-bot);overscroll-behavior:none;word-break:keep
     var jewel = collectionName === "jewel_scores";
     // ペガサスは breaker_scores を使う(前の記録はフルーツブレイカーの点数)。これも ひとり1行
     var pegasus = collectionName === "breaker_scores";
-    var since = jewel ? "2026-12-31T22:57:00+09:00" : "2027-01-01T12:00:00+09:00";
+    var since = rankCutoffFor(collectionName);
     var query = (jewel || pegasus)
       ? sharedDb.collection(collectionName).where("createdAt",">=",new Date(since)).orderBy("createdAt","desc").limit(1000)
       : weekOnly
@@ -1620,16 +1625,6 @@ body{margin:0;background:var(--sky-bot);overscroll-behavior:none;word-break:keep
   }
 
   /* ---- ranking ---- */
-  function renderRankList(container, currentScore){
-    container.innerHTML = "";
-    var list = state.highScores.slice(0,5);
-    list.forEach(function(entry, i){
-      var li = document.createElement("li");
-      if(currentScore!==undefined && entry.justAdded) li.className = "me";
-      li.innerHTML = '<span class="rk">'+(i+1)+'</span><span class="rdate">'+entry.date+'</span><span class="rscore">⭐'+entry.score+'</span>';
-      container.appendChild(li);
-    });
-  }
   var rankOverlay = document.getElementById("rankOverlay");
   var rankListView = document.getElementById("rankListView");
   var rankSelectView = document.getElementById("rankSelectView");
@@ -1933,6 +1928,23 @@ body{margin:0;background:var(--sky-bot);overscroll-behavior:none;word-break:keep
   checkDailyBonus();
   checkIncomingGifts();
   if(getPlayerName()) registerPlayerPresence(getPlayerName());
+  // ホームを開きっぱなしの間に届いたギフトにも気づけるよう、表示中だけ
+  // 60秒おきに再確認する(裏に回ったら止めて無駄な読み取りを避け、
+  // 戻ってきた瞬間にも即確認する)
+  var giftPollTimer = null;
+  function startGiftPolling(){
+    if(giftPollTimer) return;
+    giftPollTimer = setInterval(checkIncomingGifts, 60000);
+  }
+  function stopGiftPolling(){
+    clearInterval(giftPollTimer);
+    giftPollTimer = null;
+  }
+  if(!document.hidden) startGiftPolling();
+  document.addEventListener("visibilitychange", function(){
+    if(document.hidden){ stopGiftPolling(); }
+    else { checkIncomingGifts(); startGiftPolling(); }
+  });
 
   /* ---- PWA: keep localStorage from being evicted on iOS home-screen launches ---- */
   if("serviceWorker" in navigator){
