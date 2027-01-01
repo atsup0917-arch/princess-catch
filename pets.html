@@ -90,6 +90,31 @@ function nakayoshi(c){
  else if(c.p===3){banner='にじの ブレス！';tone(160,.7,'sawtooth',.14,600);shake=.35;fx.push({k:'ring',x:c.x,y:c.y,rad:10,t:.6,done:alive()});alive().forEach(function(f){fx.push({k:'mstar',x:c.x,y:c.y,f:f,t:3});if(f.boss)fx.push({k:'mstar',x:c.x,y:c.y-40,f:f,t:3})})}
  else{banner='ぴょんぴょん ぼし！';tone(900,.35,'triangle',.14,1800);alive().forEach(function(f){fx.push({k:'mstar',x:c.x,y:c.y,f:f,t:3})})}
 }
+// おともだちを えらぶ画面
+var palPage=0;
+function friendsScreen(){var bg=g.createLinearGradient(0,0,0,H);bg.addColorStop(0,'#ffd9ec');bg.addColorStop(1,'#d9c8ff');g.fillStyle=bg;g.fillRect(0,0,W,H);
+ text('◀ もどる',50,34,16);text('おともだちを よぶ',W/2,78,26);
+ if(!myName()){text('ホームで なまえを とうろくしてね',W/2,240,15)}
+ else if(!pals.length){text('おともだちは まだ いないよ',W/2,230,18);text('おともだちも ペットのおへやを',W/2,270,14,'#ffe36e');text('ひらくと ここに でるよ',W/2,292,14,'#ffe36e')}
+ pals.slice(palPage*4,palPage*4+4).forEach(function(f,k){var y=100+k*94,on=save.friend===f.name&&f.tier>0;
+  box(14,y,332,86,on?'#ff8fc4':'rgba(255,255,255,.85)');
+  var im=palImg(f);if(im.complete&&im.width){var z=fit2(im,70);g.drawImage(im,58-z[0]/2,y+43-z[1]/2,z[0],z[1])}
+  text(f.name+'の '+NAMES[f.pet],170,y+32,15);
+  text(f.tier===3?'💕 なかよし MAX！':'あと ⭐'+(NEED[f.tier]-f.bond),170,y+55,13,'#ffe36e');
+  if(f.tier<3)text('で '+['よべる','こどもに','さいしゅうしんか'][f.tier],170,y+73,11);
+  box(256,y+23,80,40,f.tier===0?'#a99cc4':on?'#4a2f63':'#8f5fd6');text(f.tier===0?'🔒':on?'やめる':'よぶ',296,y+49,16)});
+ if(pals.length>4){box(120,478,120,30,'#a99cc4');text('つぎ ▶ '+(palPage+1)+'/'+Math.ceil(pals.length/4),W/2,498,13)}
+ text('⭐を おくると なかよしに なるよ',W/2,540,14,'#ffe36e');
+ box(60,560,240,52,'#ff6fae');text('⭐を おくりに いく',W/2,593,18)}
+function friendsTap(p){
+ if(p.y<60&&p.x<100){state='pick';return}
+ if(p.y>555&&p.y<615&&p.x>60&&p.x<300){location.href='index.html#gift';return}
+ if(pals.length>4&&p.y>474&&p.y<512&&p.x>110&&p.x<250){palPage=(palPage+1)%Math.ceil(pals.length/4);return}
+ var k=Math.floor((p.y-100)/94),f=p.y>=100&&k<4?pals[palPage*4+k]:null;
+ if(!f||!myName())return;
+ if(f.tier===0){tone(200,.15,'square',.06);return}
+ if(save.friend===f.name){delete save.friend;keep();tone(500,.15,'triangle',.12);return}
+ save.friend=f.name;keep();tone(880,.2,'triangle',.14,1320);state='pick'}
 function pickTap(p){var any=has(0)||has(1)||has(2)||has(3);
  if(p.y<60&&p.x<100){location.href='index.html';return}
  if(p.y<60&&p.x>110&&p.x<165){muted=!muted;try{localStorage.setItem('princesscatch-muted',muted?'1':'0')}catch(e){}return}
@@ -98,8 +123,7 @@ function pickTap(p){var any=has(0)||has(1)||has(2)||has(3);
   if(any&&p.x>90&&p.x<270&&p.y>395&&p.y<431){openCare(team[0]);tone(900,.15,'triangle',.12);return}
   if(any&&inBtn(434,60)){room=false;location.hash='game';return}
   if(inBtn(510,60)){startGacha();return}
-  if(p.y>576&&p.y<630&&p.x>40&&p.x<320&&myName()&&pals.length){var at=-1;for(var j=0;j<pals.length;j++)if(pals[j].name===save.friend)at=j;
-   if(at+1<pals.length)save.friend=pals[at+1].name;else delete save.friend;keep();tone(800,.15,'triangle',.12)}return}
+  if(p.y>576&&p.y<630&&p.x>40&&p.x<320){state='friends';palPage=0;loadPals();tone(800,.15,'triangle',.12)}return}
  if(p.y>178&&p.y<212){var n=Math.floor((p.x-33)/100);if(n>=0&&n<3&&n<=cleared()){stage=n;tone(700,.12,'triangle',.12)}return}
  if(any&&inBtn(434,60)){markToday();reset();intro=2.2;tone(880,.25,'triangle',.14,1320);return}
  if(inBtn(510,46)){room=true;location.hash=''}}
@@ -109,6 +133,7 @@ cv.addEventListener('pointerdown',function(e){var p=pos(e);tone(1,.01,'sine',.00
  if(state==='gacha'){gachaTap();return}
  if(state==='care'){careTap(p);return}
  if(state==='pick'){pickTap(p);return}
+ if(state==='friends'){friendsTap(p);return}
  if(state!=='aim')return;
  if(p.y<60&&p.x>280){state='pick';drag=null;fx=[];return}
  if(p.y<60&&p.x<60){muted=!muted;try{localStorage.setItem('princesscatch-muted',muted?'1':'0')}catch(e){}return}
@@ -195,10 +220,9 @@ function pick(t){fixTeam();var any=has(0)||has(1)||has(2)||has(3),me=team[0];
   if(any){box(30,353,300,32,'rgba(255,255,255,.85)');text(trait(me),W/2,374,16);box(90,397,180,32,'#ffa63d');text('🍓 おせわする',W/2,419,17)}
   box(60,434,240,60,any?'#ff6fae':'#c3b6d8');text('ペットアタックで あそぶ',W/2,472,18);
   box(60,510,240,60,save.free||save.stars>=100?'#8f5fd6':'#a99cc4');text(save.free?'ガチャ（はじめは むりょう）':'ガチャ ⭐100',W/2,549,save.free?17:24);
-  var f=pal();box(40,576,280,54,'rgba(255,255,255,.85)');
-  if(!myName()){text('ホームで なまえを とうろくすると',W/2,598,12);text('おともだちと あそべるよ',W/2,620,12)}
-  else if(f){text('🤝 '+f.name+'の '+NAMES[f.pet],W/2,598,15);text(palNote(f),W/2,620,12,'#ffe36e')}
-  else{text(pals.length?'🤝 おともだちを よぶ':'🤝 おともだちは まだ いないよ',W/2,598,15);text('⭐を おくると なかよしに なれるよ',W/2,620,12,'#ffe36e')}
+  var f=activePal();box(40,576,280,54,'#fff');box(43,579,274,48,'#ff8fc4');
+  if(f){text('🤝 '+f.name+'の '+NAMES[f.pet]+'を よんでるよ',W/2,599,14);text('タップで かえる ▶',W/2,620,12,'#ffe36e')}
+  else{text('🤝 おともだちを よぶ ▶',W/2,610,18)}
  }else{text('ペットアタック',W/2,90,34);
   if(stage>cleared())stage=cleared();
   for(var n=0;n<3;n++){var open=n<=cleared();box(35+n*100,180,90,30,n===stage?'#ff6fae':open?'rgba(255,255,255,.75)':'rgba(150,130,180,.5)');text((open?'':'🔒')+'ステージ'+(n+1),80+n*100,200,13)}
@@ -328,7 +352,7 @@ function drawCare(t){var i=care.p,d=daysOf(i),ev=care.evo;
  text(care.msg,W/2,590,17);if(stageOf(i)===2){var lv=lvOf(i),h=heartsOf(i);text('ひっさつ Lv.'+lv+' '+'★'.repeat(lv),W/2,145,16,'#ff9ecb');text(DESC[i],W/2,187,13,'#ffe36e');text(lv===3?'ひっさつ さいだい！':'♥あと '+((lv===1?1:3)-h)+'こで レベルアップ',W/2,167,13)}}
 var whites={};
 function whiteOf(im){var k=im.src.length+':'+im.width+'x'+im.height;if(!whites[k]){var c=document.createElement('canvas');c.width=im.width;c.height=im.height;var x=c.getContext('2d');x.drawImage(im,0,0);x.globalCompositeOperation='source-in';x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);whites[k]=c}return whites[k]}
-function draw(t){if(state==='care'){drawCare(t);return}if(state==='gacha'){gacha(t);return}if(state==='pick'){pick(t);return}
+function draw(t){if(state==='care'){drawCare(t);return}if(state==='gacha'){gacha(t);return}if(state==='pick'){pick(t);return}if(state==='friends'){friendsScreen();return}
  var bg=g.createLinearGradient(0,0,0,H);bg.addColorStop(0,'#ffd9ec');bg.addColorStop(1,'#d9c8ff');
  g.fillStyle=bg;g.fillRect(0,0,W,H);
  var bi=BGS[stage];if(bi.complete&&bi.width)g.drawImage(bi,0,0,W,H);

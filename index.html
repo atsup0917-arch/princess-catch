@@ -1431,6 +1431,8 @@ body{margin:0;background:var(--sky-bot);overscroll-behavior:none;word-break:keep
     giftOverlay.classList.add("show");
   }
   document.getElementById("pointsPill").addEventListener("click", openGiftOverlay);
+  // ペットのおへやの「⭐を おくりに いく」から来たとき
+  if(location.hash === "#gift"){ history.replaceState(null, "", location.pathname); window.addEventListener("load", openGiftOverlay); }
   document.getElementById("closeGiftOverlay").addEventListener("click", function(){
     giftOverlay.classList.remove("show");
   });
