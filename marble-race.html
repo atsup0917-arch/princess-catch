@@ -161,18 +161,29 @@ function beep(freq, dur, type, vol, delay){
   o.connect(g); g.connect(audio.destination);
   o.start(t); o.stop(t + dur);
 }
-// BGM(音のファイルは使わず、その場で鳴らす)
-var MELODY = [659,0,784,880, 784,659,587,0, 523,587,659,784, 659,587,523,0];
-var BASS = [131,175,196,131], note = 0;
-setInterval(function(){
-  if (document.hidden || !G || (G.state !== "race" && G.state !== "count")) return;
-  var n = MELODY[note % 16], fast = G.state === "race" && me.s > GOAL*0.8 ? 1.122 : 1;   // 終わりが近いと 音が高くなる
-  if (n) beep(n*fast, 0.17, "triangle", 0.04);
-  if (note % 4 === 0) beep(BASS[(note/4) % 4]*fast, 0.32, "sine", 0.08);
-  note++;
-}, 185);
+// BGM(レース中のみ、全ゲーム共通の4曲、CC0)
+var BGM_TRACKS = ["bgm/childrens-march-theme.mp3", "bgm/happy-adventure-loop.mp3", "bgm/jump.mp3", "bgm/flowerbed-fields-loop.mp3"];
+var bgmAudio = null, lastBgmTrack = null;
+function pickNextBgmTrack(){
+  if (BGM_TRACKS.length <= 1) return BGM_TRACKS[0];
+  var pick;
+  do { pick = BGM_TRACKS[Math.floor(Math.random() * BGM_TRACKS.length)]; } while (pick === lastBgmTrack);
+  return pick;
+}
+function startMusic(){
+  if (muted) return;
+  if (bgmAudio) bgmAudio.pause();
+  lastBgmTrack = pickNextBgmTrack();
+  bgmAudio = new Audio(lastBgmTrack);
+  bgmAudio.loop = true;
+  bgmAudio.volume = 0.3;
+  bgmAudio.play().catch(function(){});
+}
+function stopMusic(){ if (bgmAudio) bgmAudio.pause(); }
 document.addEventListener("visibilitychange", function(){
   if (audio){ if (document.hidden) audio.suspend(); else audio.resume(); }
+  if (document.hidden){ if (bgmAudio) bgmAudio.pause(); }
+  else if (bgmAudio && !muted){ bgmAudio.play().catch(function(){}); }
 });
 function whoosh(){
   if (muted || !audio) return;
@@ -194,7 +205,7 @@ window.addEventListener("resize", repositionBar);
 window.addEventListener("orientationchange", repositionBar);
 
 function updateMute(){ $("btnMute").textContent = muted ? "🔇" : "🔊"; }
-$("btnMute").onclick = function(){ muted = !muted; save(MUTE_KEY, muted ? "1" : "0"); updateMute(); ensureAudio(); };
+$("btnMute").onclick = function(){ muted = !muted; save(MUTE_KEY, muted ? "1" : "0"); updateMute(); ensureAudio(); if (muted) stopMusic(); else if (G.state === "race" || G.state === "count") startMusic(); };
 $("btnHome").onclick = $("btnBack").onclick = function(){ window.location.href = "index.html"; };
 updateMute();
 
@@ -711,7 +722,7 @@ function reset(){
 function startRace(){
   ensureAudio(); reset();
   try{ var T = JSON.parse(localStorage.getItem("princesscatch-today")||"{}"), D = new Date().toDateString(); if (T.d !== D) T = {d:D, g:{}, done:false}; T.g["marble"] = 1; localStorage.setItem("princesscatch-today", JSON.stringify(T)); }catch(e){}
-  note = 0;
+  startMusic();
   tilt.zero = null;
   $("startOverlay").hidden = true; $("endOverlay").hidden = true;
   G.state = "count"; G.t = 3; $("msg").className = "msg"; setHint(); $("hint").hidden = false;
@@ -937,6 +948,7 @@ function ranking(){
 
 function finishRace(){
   G.state = "goal"; G.t = 2.2;
+  stopMusic();
   [523,659,784,1047].forEach(function(f,i){ beep(f, i === 3 ? .5 : .15, "triangle", .14, i*.13); });
   flash(me.done === 1 ? "ゆうしょう!" : "ゴール!", 3);
   confetti();

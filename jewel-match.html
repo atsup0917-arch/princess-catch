@@ -188,8 +188,18 @@ function solve(b, depth){      // depth手いないで ぜんぶ消せる さい
 
 // ---------- 音 ----------
 var muted = false; try{ muted = localStorage.getItem(MUTE_KEY) === "1"; }catch(e){}
-var audio = null, bgm = null, bgmWasOn = false;
-var TRACKS = ["bgm/childrens-march-theme.mp3", "bgm/happy-adventure-loop.mp3", "bgm/jump.mp3"];
+var audio = null, bgmWasOn = false;
+// BGM曲一覧(全ゲーム共通、OpenGameArt.org・CC0): Children's March Theme
+// (Cleyton Kauffman), Happy Adventure (Loop), Jump (ThePixel),
+// Flowerbed Fields [Loop] (Zane Little Music)
+var BGM_TRACKS = ["bgm/childrens-march-theme.mp3", "bgm/happy-adventure-loop.mp3", "bgm/jump.mp3", "bgm/flowerbed-fields-loop.mp3"];
+var bgm = null, lastBgmTrack = null;
+function pickNextBgmTrack(){
+  if (BGM_TRACKS.length <= 1) return BGM_TRACKS[0];
+  var pick;
+  do { pick = BGM_TRACKS[Math.floor(Math.random() * BGM_TRACKS.length)]; } while (pick === lastBgmTrack);
+  return pick;
+}
 function tone(f, dur, delay, type, vol){
   if (muted) return;
   try{
@@ -206,9 +216,12 @@ function chainSound(n){        // れんさが つづくほど 音が 高くな�
   tone(base, .18); tone(base*1.26, .18, .06); tone(base*1.5, .3, .12, "triangle");
 }
 function startMusic(){
-  if (muted || bgm) { if (bgm && !muted) bgm.play().catch(function(){}); return; }
-  bgm = new Audio(TRACKS[Math.floor(Math.random()*TRACKS.length)]); bgm.loop = true; bgm.volume = .25; bgm.play().catch(function(){});
+  if (muted) return;
+  if (bgm) bgm.pause();
+  lastBgmTrack = pickNextBgmTrack();
+  bgm = new Audio(lastBgmTrack); bgm.loop = true; bgm.volume = .25; bgm.play().catch(function(){});
 }
+function stopMusic(){ if (bgm) bgm.pause(); }
 document.addEventListener("visibilitychange", function(){
   if (document.hidden){ bgmWasOn = !!(bgm && !bgm.paused); if (bgmWasOn) bgm.pause(); }
   else if (bgmWasOn){ bgmWasOn = false; bgm.play().catch(function(){}); }

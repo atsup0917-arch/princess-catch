@@ -202,9 +202,15 @@ var muted=false;try{muted=localStorage.getItem("princesscatch-muted")==="1"}catc
 function repositionTools(){var b=document.querySelector(".hud").getBoundingClientRect().bottom;$("tools").style.top=(b+8)+"px"}
 addEventListener("resize",repositionTools);addEventListener("orientationchange",repositionTools);
 function showMute(){$("btnMute").textContent=muted?"🔇":"🔊"}showMute();
-$("btnMute").onclick=function(){muted=!muted;try{localStorage.setItem("princesscatch-muted",muted?"1":"0")}catch(e){}showMute();if(ac){if(muted)ac.suspend();else ac.resume()}};
+// BGM(飛行中のみ、全ゲーム共通の4曲、CC0)
+var BGM_TRACKS=["bgm/childrens-march-theme.mp3","bgm/happy-adventure-loop.mp3","bgm/jump.mp3","bgm/flowerbed-fields-loop.mp3"];
+var bgmAudio=null,lastBgmTrack=null;
+function pickNextBgmTrack(){if(BGM_TRACKS.length<=1)return BGM_TRACKS[0];var p;do{p=BGM_TRACKS[Math.floor(Math.random()*BGM_TRACKS.length)]}while(p===lastBgmTrack);return p}
+function startMusic(){if(muted)return;if(bgmAudio)bgmAudio.pause();lastBgmTrack=pickNextBgmTrack();bgmAudio=new Audio(lastBgmTrack);bgmAudio.loop=true;bgmAudio.volume=.3;bgmAudio.play().catch(function(){})}
+function stopMusic(){if(bgmAudio)bgmAudio.pause()}
+$("btnMute").onclick=function(){muted=!muted;try{localStorage.setItem("princesscatch-muted",muted?"1":"0")}catch(e){}showMute();if(ac){if(muted)ac.suspend();else ac.resume()}if(muted)stopMusic();else if(on)startMusic();};
 $("btnHome").onclick=function(){location.href="index.html"};
-document.addEventListener("visibilitychange",function(){if(ac){if(document.hidden)ac.suspend();else if(!muted)ac.resume()}px=null});
+document.addEventListener("visibilitychange",function(){if(ac){if(document.hidden)ac.suspend();else if(!muted)ac.resume()}px=null;if(document.hidden){if(bgmAudio)bgmAudio.pause()}else if(bgmAudio&&!muted&&on){bgmAudio.play().catch(function(){})}});
 var firebaseConfig = {
   apiKey: "AIzaSyC8oJgP7Yf0z3X3_3TuxvosNOtomJGX1zk",
   authDomain: "princess-catch-game.firebaseapp.com",
@@ -229,7 +235,7 @@ function sendRank(){try{var name=localStorage.getItem("princesscatch-player-name
 sendRank();
 function awardStars(n){var K="princesscatch-save-v1",st={};try{st=JSON.parse(localStorage.getItem(K)||"{}")}catch(e){}st.points=(st.points||0)+n;try{localStorage.setItem(K,JSON.stringify(st))}catch(e){}return n}
 function markToday(){try{var t=JSON.parse(localStorage.getItem("princesscatch-today")||"{}"),d=new Date().toDateString();if(t.d!==d)t={d:d,g:{},done:false};t.g.pegasus=1;localStorage.setItem("princesscatch-today",JSON.stringify(t))}catch(e){}}
-function start(){markToday();try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();if(muted)ac.suspend();else ac.resume()}catch(e){}reset();$("ov").hidden=true;on=true}
+function start(){markToday();try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();if(muted)ac.suspend();else ac.resume()}catch(e){}reset();$("ov").hidden=true;on=true;startMusic()}
 $("go").onclick=start;
 function pop(t){$("pop").textContent=t;popT=1}
 function step(dt){
@@ -293,7 +299,7 @@ function step(dt){
  // 5) やさしい音楽(オリジナル)
  if(on){beat-=dt;if(beat<=0){beat=.42;var ch=[[262,330,392,523],[220,262,330,440],[175,220,262,349],[196,247,294,392]][(note/8|0)%4];soft(ch[[0,1,2,3,2,1,2,1][note%8]]*(world===2?2:1),1.1);note++}}
  popT-=dt;if(popT<=0)$("pop").textContent="";
- if(on){time-=dt;$("tm").textContent=Math.max(0,Math.ceil(time));if(time<=0){on=false;fin=7.5;boom=0;party=true;pt=0;camA.copy(C.position);lookA.set(U.position.x*.8,U.position.y*.94,-6);var off=Math.abs(U.position.x),bonus=off<1.2?100:off<3.2?50:20;msg=off<1.2?"どまんなか！":off<3.2?"じょうず！":"ちゃくち！";score+=bonus;$("sc").textContent=score;burst(new T.Vector3(U.position.x,PY+.3,0),40);pop(msg+" +"+bonus);popT=3.5;tone(130,.25);[523,523,523,659,784,659,784,1047].forEach(function(n,i){tone(n,i===7?.9:.18,i*.16)})}}
+ if(on){time-=dt;$("tm").textContent=Math.max(0,Math.ceil(time));if(time<=0){on=false;stopMusic();fin=7.5;boom=0;party=true;pt=0;camA.copy(C.position);lookA.set(U.position.x*.8,U.position.y*.94,-6);var off=Math.abs(U.position.x),bonus=off<1.2?100:off<3.2?50:20;msg=off<1.2?"どまんなか！":off<3.2?"じょうず！":"ちゃくち！";score+=bonus;$("sc").textContent=score;burst(new T.Vector3(U.position.x,PY+.3,0),40);pop(msg+" +"+bonus);popT=3.5;tone(130,.25);[523,523,523,659,784,659,784,1047].forEach(function(n,i){tone(n,i===7?.9:.18,i*.16)})}}
 }
 var last=null;function frame(t){var dt=last===null?0:Math.min(.05,(t-last)/1000);last=t;if(!window.__hold){step(dt);R.render(S,C)}requestAnimationFrame(frame)}
 reset();requestAnimationFrame(function(){repositionTools()});requestAnimationFrame(frame);
