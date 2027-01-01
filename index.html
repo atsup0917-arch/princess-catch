@@ -155,8 +155,10 @@ body{margin:0;background:var(--sky-bot);overscroll-behavior:none;word-break:keep
 .gamerow-marble{background:linear-gradient(180deg,#BDE6FF,#4fa8e8);}
 .gamerow-pegasus{background:linear-gradient(180deg,#FFD3E8,#8f86e8);}
 .gamerow-pet{background:linear-gradient(180deg,#FFCF8A,#FF7FA8);text-decoration:none;}
-#homePet{position:absolute;right:4%;bottom:7%;z-index:2;width:28%;max-width:130px;display:none;-webkit-tap-highlight-color:transparent;}
-#homePet img{display:block;width:100%;filter:drop-shadow(0 6px 6px rgba(80,50,120,.25));animation:petHop 2.4s ease-in-out infinite;}
+#homePet{position:absolute;right:4%;bottom:7%;z-index:2;width:28%;max-width:130px;display:none;-webkit-tap-highlight-color:transparent;padding:0;border:0;background:none;touch-action:manipulation;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;}
+#homePet img{display:block;width:100%;filter:drop-shadow(0 6px 6px rgba(80,50,120,.25));transform-origin:50% 100%;pointer-events:none;animation:petHop 2.4s ease-in-out infinite;}
+.petfx{position:absolute;z-index:4;pointer-events:none;line-height:1;transform:translate(-50%,-50%);}
+.petsay{position:absolute;z-index:5;pointer-events:none;transform:translate(-50%,-100%);white-space:nowrap;background:#fff;border:2px solid #FF9EC4;border-radius:999px;padding:6px 12px;font-family:var(--font-body);font-weight:700;font-size:15px;color:#D94F86;box-shadow:0 4px 10px rgba(80,50,120,.2);}
 @keyframes petHop{0%,100%{transform:translateY(0)}50%{transform:translateY(-7px)}}
 .petrow{display:flex;gap:10px;justify-content:center;padding:0 16px;margin:6px 0;position:relative;z-index:2;}
 .petrow a{flex:1;max-width:180px;text-align:center;text-decoration:none;font-family:var(--font-body);font-weight:700;font-size:14px;color:#fff;padding:9px 6px;border-radius:999px;background:linear-gradient(180deg,#FFCF8A,#FF7FA8);box-shadow:0 4px 0 rgba(0,0,0,.12);}
@@ -409,7 +411,7 @@ body{margin:0;background:var(--sky-bot);overscroll-behavior:none;word-break:keep
     <span class="petal" style="left:68%;font-size:11px;animation-duration:10s;animation-delay:1.2s;">🌷</span>
     <span class="petal" style="left:85%;font-size:14px;animation-duration:12s;animation-delay:7s;">🌸</span>
     <div id="hankoLayer"></div>
-    <a id="homePet" href="pets.html" aria-label="ペットのおへや"><img alt="ペット"></a>
+    <button type="button" id="homePet" aria-label="ペットと あそぶ"><img alt="ペット" draggable="false"></button>
     <button type="button" id="openHanko">🖌️<span>はんこ</span></button>
     <div class="princess-stage" id="princessStage">
       <img class="princess-img" id="princessImg" src="" alt="プリンセス">
@@ -2268,6 +2270,101 @@ body{margin:0;background:var(--sky-bot);overscroll-behavior:none;word-break:keep
   }
   show();
   window.addEventListener("pageshow", show);
+
+  // タップすると よろこぶ(ページは 開かない。おへやは「ペット・おせわ」から)
+  var pet = document.getElementById("homePet"), img = pet.querySelector("img"), scene = pet.parentNode;
+  var ac = null, last = -1, combo = 0, lastTap = 0, running = null, bubble = null;
+  var VOICE = [["にゃ〜ん♡","ごろごろ…","にゃっ！"],["わん わん！","くぅ〜ん♡","わふっ！"],["ぴょん ぴょん♪","きゅ〜♡","ぷぅ！"],["きゅる〜ん♪","がお♡","ぴかぴか！"]];
+  var PITCH = [760, 520, 960, 420];
+  function kind(){ var m = /p(\d)_(\d)/.exec(img.src); return m ? [+m[1], +m[2]] : [0, 0]; }
+  function cry(k, happy){
+    try{
+      if(localStorage.getItem("princesscatch-muted") === "1") return;
+      if(!ac) ac = new (window.AudioContext || window.webkitAudioContext)();
+      if(ac.state === "suspended") ac.resume();
+      var notes = happy ? [1, 1.25, 1.5, 2] : [1, 1.5];
+      notes.forEach(function(n, j){
+        var t = ac.currentTime + j * .11, o = ac.createOscillator(), g = ac.createGain();
+        o.type = k === 3 ? "triangle" : "sine";
+        o.frequency.setValueAtTime(PITCH[k] * n, t);
+        o.frequency.exponentialRampToValueAtTime(PITCH[k] * n * 1.35, t + .1);
+        g.gain.setValueAtTime(.0001, t);
+        g.gain.exponentialRampToValueAtTime(.14, t + .02);
+        g.gain.exponentialRampToValueAtTime(.0001, t + .17);
+        o.connect(g); g.connect(ac.destination); o.start(t); o.stop(t + .18);
+      });
+    }catch(e){}
+  }
+  function center(){ return [pet.offsetLeft + pet.offsetWidth / 2, pet.offsetTop + pet.offsetHeight / 2]; }
+  function burst(chars, n, power){
+    var c = center();
+    for(var j = 0; j < n; j++){
+      var el = document.createElement("span");
+      el.className = "petfx"; el.textContent = chars[j % chars.length];
+      el.style.left = c[0] + "px"; el.style.top = c[1] + "px"; el.style.fontSize = (14 + Math.random() * 14) + "px";
+      scene.appendChild(el);
+      if(!el.animate){ el.remove(); continue; }
+      var a = -Math.PI / 2 + (j / n - .5 + (Math.random() - .5) / n) * 3.6, r = power * (.7 + Math.random() * .5);
+      var x = Math.cos(a) * r, y = Math.sin(a) * r;
+      el.animate([
+        {transform:"translate(-50%,-50%) scale(.2)", opacity:0},
+        {transform:"translate(calc(-50% + " + x * .8 + "px),calc(-50% + " + y * .8 + "px)) scale(1.2) rotate(" + (x / 4) + "deg)", opacity:1, offset:.45},
+        {transform:"translate(calc(-50% + " + x + "px),calc(-50% + " + (y - 24) + "px)) scale(.9)", opacity:0}
+      ], {duration:900 + Math.random() * 400, easing:"cubic-bezier(.2,.8,.4,1)", fill:"forwards"});
+      setTimeout(function(e){ e.remove(); }, 1400, el);
+    }
+  }
+  function say(text){
+    if(bubble) bubble.remove();
+    var el = bubble = document.createElement("div"), c = center();
+    el.className = "petsay"; el.textContent = text;
+    scene.appendChild(el);
+    var half = el.offsetWidth / 2;
+    el.style.left = Math.min(c[0], scene.clientWidth - half - 6) + "px";
+    el.style.top = (pet.offsetTop - 4) + "px";
+    if(el.animate) el.animate([{transform:"translate(-50%,-60%) scale(.3)"},{transform:"translate(-50%,-108%) scale(1.08)",offset:.7},{transform:"translate(-50%,-100%) scale(1)"}], {duration:320, easing:"ease-out"});
+    setTimeout(function(){ el.remove(); }, 1500);
+  }
+  function move(frames, ms){
+    if(!img.animate) return;
+    if(running) running.cancel();
+    running = img.animate(frames, {duration:ms, easing:"ease-in-out"});
+  }
+  function f(y, sx, sy, rot, x, turn){ return {transform:"translate(" + (x || 0) + "px," + y + "px) rotate(" + (rot || 0) + "deg) rotateY(" + (turn || 0) + "deg) scale(" + sx + "," + sy + ")"}; }
+  var ACTS = [
+    function(){ // ぴょーんと 大ジャンプ
+      move([f(0,1,1), f(0,1.2,.75), f(-70,.88,1.16), f(-82,1,1), f(0,1.18,.8), f(-22,.96,1.05), f(0,1,1)], 950);
+      burst(["⭐","✨"], 8, 80);
+    },
+    function(){ // くるんと 宙返り
+      move([f(0,1,1), f(0,1.15,.82), f(-45,1,1,0,0,180), f(-55,1,1,0,0,360), f(0,1.15,.82,0,0,360), f(0,1,1,0,0,360)], 900);
+      burst(["🎵","🎶","✨"], 8, 80);
+    },
+    function(){ // すりすり
+      move([f(0,1,1), f(0,1.08,.94,-14,-10), f(0,1.08,.94,14,10), f(0,1.08,.94,-12,-8), f(0,1.08,.94,12,8), f(0,1,1)], 1100);
+      burst(["💕","💗"], 7, 70);
+    },
+    function(){ // ぷるぷる よろこび
+      move([f(0,1,1), f(0,1.18,.84), f(-14,.86,1.18), f(0,1.14,.88), f(-10,.92,1.1), f(0,1.06,.95), f(0,1,1)], 850);
+      burst(["💖","🌸","✨"], 10, 85);
+    }
+  ];
+  pet.addEventListener("click", function(){
+    var tray = document.getElementById("hankoTray");
+    if(tray && !tray.hidden) return; // はんこを おしている ときは うごかない
+    var k = kind(), now = Date.now();
+    combo = now - lastTap < 1600 ? combo + 1 : 1; lastTap = now;
+    if(combo >= 5){ // 5かい つづけて なでると 大よろこび
+      combo = 0;
+      move([f(0,1,1), f(0,1.25,.7), f(-90,1.1,1.1), f(-90,1.2,1.2,0,0,360), f(-90,1.2,1.2,0,0,720), f(0,1.2,.78,0,0,720), f(0,1,1,0,0,720)], 1500);
+      burst(["💖","🌈","⭐","🎀","✨"], 26, 130); say("だ〜いすき！💕"); cry(k[0], true);
+      return;
+    }
+    var n; do{ n = Math.floor(Math.random() * ACTS.length); }while(n === last); last = n;
+    ACTS[n]();
+    if(k[1] === 2) burst(["✨","🌟"], 6, 100); // 最終進化は きらきら 多め
+    say(VOICE[k[0]][Math.floor(Math.random() * 3)]); cry(k[0], false);
+  });
 })();
 </script>
 </body>
