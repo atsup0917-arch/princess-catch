@@ -152,6 +152,7 @@ body{margin:0;background:var(--sky-bot);overscroll-behavior:none;word-break:keep
 .gamerow-nyanko{background:linear-gradient(180deg,#FFF0D9,#E8A765);}
 .gamerow-horse{background:linear-gradient(180deg,#C8F2B8,#5aa851);}
 .gamerow-marble{background:linear-gradient(180deg,#BDE6FF,#4fa8e8);}
+.gamerow-pegasus{background:linear-gradient(180deg,#FFD3E8,#8f86e8);}
 
 /* ---------- shared overlay ---------- */
 .overlay{position:fixed;inset:0;z-index:30;display:none;}
@@ -431,6 +432,9 @@ body{margin:0;background:var(--sky-bot);overscroll-behavior:none;word-break:keep
         </button>
         <button class="gamecard gamerow-marble" id="openMarble" type="button">
           <span class="gc-ic">🔮</span><span class="gc-label">ころころ<br>レース</span>
+        </button>
+        <button class="gamecard gamerow-pegasus" id="openPegasus" type="button">
+          <span class="gc-ic">🪽</span><span class="gc-label">ペガサス<br>空のたび</span>
         </button>
       </div>
       <button class="bigbtn secondary" id="closeGameSelect" style="margin-top:14px;">とじる</button>
@@ -2031,6 +2035,9 @@ body{margin:0;background:var(--sky-bot);overscroll-behavior:none;word-break:keep
   });
   document.getElementById("openUnicorn").addEventListener("click", function(){
     window.location.href = "unicorn-flap.html";
+  });
+  document.getElementById("openPegasus").addEventListener("click", function(){
+    window.location.href = "pegasus.html";
   });
   document.getElementById("openJewel").addEventListener("click", function(){
     window.location.href = "jewel-match.html";
