@@ -843,7 +843,16 @@
     if (e.key === " " || e.key === "ArrowUp") { e.preventDefault(); flap(); }
   });
 
-  document.addEventListener("touchmove", function(e){ e.preventDefault(); }, { passive: false });
+  // Scoped to the canvas only (not document-wide): see nyanko-run.html's
+  // identical fix for why - a page-wide touchmove preventDefault can make
+  // the browser drop the synthetic click for whatever a touch started on
+  // (even a plain <button>) whenever the finger drifts even slightly during
+  // the tap, which is common on a kid's real touch and wasn't reproducible
+  // with a synthetic/desktop click. html/body already have touch-action:none
+  // for the scroll/bounce prevention this was also trying to do.
+  document.addEventListener("touchmove", function(e){
+    if (e.target === canvas || canvas.contains(e.target)) e.preventDefault();
+  }, { passive: false });
   document.addEventListener("gesturestart", function(e){ e.preventDefault(); });
 
   document.getElementById("btnStart").addEventListener("click", startGame);

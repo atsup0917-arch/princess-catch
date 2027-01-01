@@ -1127,7 +1127,17 @@
   window.addEventListener("keydown", function(e){
     if (e.key === " " || e.key === "ArrowUp"){ e.preventDefault(); tryJump(G.nowT); }
   });
-  document.addEventListener("touchmove", function(e){ e.preventDefault(); }, { passive:false });
+  // Scoped to the canvas only (not document-wide): a page-wide touchmove
+  // preventDefault stops iOS scroll/bounce during gameplay, but it also
+  // fires for the tiny finger-drift that happens on almost any real tap -
+  // especially a kid's - and that can make the browser drop the synthetic
+  // click for whatever the touch started on, even a plain <button>. Since
+  // html/body already have touch-action:none (see the <style> block) for
+  // the scroll/bounce prevention, this only needs to additionally stop
+  // default touch-scroll gestures while actually dragging on the canvas.
+  document.addEventListener("touchmove", function(e){
+    if (e.target === canvas || canvas.contains(e.target)) e.preventDefault();
+  }, { passive:false });
   document.addEventListener("gesturestart", function(e){ e.preventDefault(); });
 
   document.getElementById("btnStart").addEventListener("click", startGame);
